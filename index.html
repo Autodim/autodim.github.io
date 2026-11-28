@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auto-Dim | Mozaik rooms to finished LayOut shop drawings</title>
-<meta name="description" content="Auto-Dim turns Mozaik room exports into fully dimensioned SketchUp LayOut shop-drawing packets: elevations, plans, 3D views, notes and title blocks, in minutes.">
-<meta property="og:title" content="Auto-Dim: Mozaik to finished LayOut shop drawings">
+<title>Auto-Dim | Mozaik rooms to finished shop drawings</title>
+<meta name="description" content="Auto-Dim turns Mozaik rooms into fully dimensioned shop-drawing packets: elevations, plans, 3D views, notes and title blocks, in minutes. In SketchUp + LayOut, or with no SketchUp at all.">
+<meta property="og:title" content="Auto-Dim: Mozaik to finished shop drawings">
 <meta property="og:description" content="Elevations, plans, 3D views, dimensions and notes on every sheet, built for you from your Mozaik export.">
 <meta property="og:image" content="img/range-wall.jpg">
 <style>
@@ -30,6 +30,9 @@
   .lead{font-size:19px;color:var(--muted);margin:0 0 26px}
   .cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
   .note{font-size:14px;color:var(--muted);margin-top:14px}
+  .tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .card ul{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:16px}
+  .card li{margin:4px 0}
   video{width:100%;border-radius:10px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(31,41,51,.14);background:#000;display:block}
   .proof{background:var(--ink);color:#fff;padding:26px 0}
   .proof .wrap{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
@@ -82,9 +85,9 @@
 
 <div class="hero"><div class="wrap">
   <div>
-    <div class="eyebrow">For Mozaik shops using SketchUp + LayOut</div>
+    <div class="eyebrow">For Mozaik shops, with or without SketchUp</div>
     <h1>Mozaik room in. Finished shop drawings out.</h1>
-    <p class="lead">Auto-Dim builds your elevations, plans and 3D views, then places every dimension, note and title block for you. A full, client-ready LayOut packet in minutes, not hours.</p>
+    <p class="lead">Auto-Dim builds your elevations, plans and 3D views, then places every dimension, note and title block for you. A full, client-ready drawing packet in minutes, not hours.</p>
     <div class="cta-row">
       <a class="btn js-form" href="#join">Join the free beta</a>
       <a class="btn ghost" href="#samples">See real sheets</a>
@@ -102,18 +105,46 @@
 
 <section id="walkthrough"><div class="wrap">
   <h2>Watch the full walkthrough</h2>
-  <p>Four minutes, start to finish: a Mozaik room goes in, a dimensioned LayOut packet comes out.</p>
+  <p>Four minutes, start to finish: a Mozaik room goes in, a dimensioned LayOut packet comes out. (This is the SketchUp version; the no-SketchUp version makes the same sheets as a PDF.)</p>
   <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/EKCtAB4bgNY?rel=0" title="Auto-Dim full walkthrough" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 </div></section>
 
 <section><div class="wrap">
   <h2>How it works</h2>
-  <p class="sub">No new software to learn. It runs inside the SketchUp you already use, on the rooms you already export from Mozaik.</p>
+  <p class="sub">No new software to learn. It works from the rooms you already design in Mozaik.</p>
   <div class="steps">
-    <div class="step"><b>1</b><h3>Export from Mozaik</h3><p>Send the room to SketchUp the way you do now.</p></div>
+    <div class="step"><b>1</b><h3>Export from Mozaik</h3><p>Design the room the way you do now. If you use SketchUp, send it there as usual.</p></div>
     <div class="step"><b>2</b><h3>Auto-Dim sets up the views</h3><p>One elevation per wall, a plan, and 3D views, with only the cabinets that belong in each.</p></div>
-    <div class="step"><b>3</b><h3>Get the packet</h3><p>Pick the rooms, click Build. Dimensions, notes, finish schedule, cover and title blocks, ready to review and send.</p></div>
+    <div class="step"><b>3</b><h3>Get the packet</h3><p>Pick the rooms and build. Dimensions, notes, finish schedule, cover and title blocks, ready to review and send.</p></div>
   </div>
+</div></section>
+
+<section id="versions"><div class="wrap">
+  <h2>Two ways to use it</h2>
+  <p class="sub">Same rules, same sheets. Pick the one that fits how your shop already works.</p>
+  <div class="two">
+    <div class="card">
+      <div class="tag">With SketchUp + LayOut</div>
+      <h3>Inside the SketchUp you already use</h3>
+      <p>Auto-Dim runs in SketchUp and builds a normal LayOut packet you can keep editing by hand.</p>
+      <ul>
+        <li>Best if you already draw in LayOut</li>
+        <li>Your own edits are kept when you re-run a room</li>
+        <li>Needs Windows and SketchUp Pro with LayOut</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag">No SketchUp needed</div>
+      <h3>Straight from your Mozaik job</h3>
+      <p>Auto-Dim reads the Mozaik room itself and makes the packet as a PDF, with a simple online editor for adding your own notes and dimensions.</p>
+      <ul>
+        <li>Best if you don't have, or don't want, SketchUp Pro</li>
+        <li>During the beta: send us the job, we send back the packet and editor link</li>
+        <li>An install-it-yourself version is coming</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Drawing in AutoCAD instead of Mozaik? We're working on that too. Tell us on the beta form.</p>
 </div></section>
 
 <section class="alt" id="samples"><div class="wrap">
@@ -160,18 +191,19 @@
       <h3>Founding shops</h3>
       <div class="price">$50 <small>/ month per shop, locked in</small></div>
       <p>Beta shops that send feedback keep this price for as long as they stay subscribed, after paid plans launch.</p>
-      <p class="note">Requires Windows, SketchUp Pro with LayOut, and Mozaik. Drawings are in inches.</p>
+      <p class="note">Requires Mozaik. The SketchUp version also needs Windows and SketchUp Pro with LayOut. Drawings are in inches.</p>
     </div>
   </div>
 </div></section>
 
 <section><div class="wrap">
   <h2>Questions</h2>
-  <details><summary>Does it change anything in my Mozaik jobs?</summary><p>No. Auto-Dim only reads the room you export to SketchUp. It writes its packet and its own backups into the job folder and never edits your Mozaik files.</p></details>
-  <details><summary>Can I still edit the drawings?</summary><p>Yes. The packet is a normal LayOut file. Add notes or dimensions by hand. When you re-run a room, your hand-added items are kept and flagged so you can check them against the new drawing.</p></details>
+  <details><summary>Do I need SketchUp?</summary><p>No. If you have SketchUp Pro with LayOut, Auto-Dim can run inside it and give you a LayOut packet. If you don't, the no-SketchUp version reads your Mozaik job directly and gives you the same sheets as a PDF, with an online editor for your own additions.</p></details>
+  <details><summary>Does it change anything in my Mozaik jobs?</summary><p>No. Auto-Dim only reads your rooms. It writes its packet and its own backups into the job folder and never edits your Mozaik files.</p></details>
+  <details><summary>Can I still edit the drawings?</summary><p>Yes. In the SketchUp version the packet is a normal LayOut file: add notes or dimensions by hand, and when you re-run a room your hand-added items are kept and flagged so you can check them against the new drawing. In the no-SketchUp version you add text, dimensions, clouds and labels in the editor on top of Auto-Dim's sheets.</p></details>
   <details><summary>Will it work with my Mozaik library?</summary><p>It reads Mozaik's own room data, so most libraries work as-is. The beta exists to find the ones that don't. Every problem report makes it better for everyone.</p></details>
   <details><summary>Can I use my own title block?</summary><p>The beta uses a clean standard template with your shop name, address and logo. Support for your own LayOut template is planned.</p></details>
-  <details><summary>Does my job data get sent anywhere?</summary><p>No. Auto-Dim runs entirely on your computer. It only sends something if you choose to email us a problem report.</p></details>
+  <details><summary>Does my job data get sent anywhere?</summary><p>The SketchUp version runs entirely on your computer and only sends something if you choose to email us a problem report. For the no-SketchUp version during the beta, you send us the job so we can make your packet. We use it only for that, never share it, and delete it when you ask. An old or test job is fine.</p></details>
   <details><summary>What does it cost after the beta?</summary><p>Founding beta shops keep $50/month. Pricing for everyone else will be announced at launch.</p></details>
 </div></section>
 
