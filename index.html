@@ -31,8 +31,11 @@
   .cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
   .note{font-size:14px;color:var(--muted);margin-top:14px}
   .tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
-  .card ul{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:16px}
+  .card ul,.card ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:16px}
   .card li{margin:4px 0}
+  .card .btn{margin-top:18px}
+  .cta-mid{text-align:center;margin-top:32px}
+  .two + .two{margin-top:24px}
   video{width:100%;border-radius:10px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(31,41,51,.14);background:#000;display:block}
   .proof{background:var(--ink);color:#fff;padding:26px 0}
   .proof .wrap{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
@@ -40,6 +43,7 @@
   .proof small{color:#c7ced6;display:block;font-size:14px;margin-top:4px}
   section{padding:64px 0}
   .yt{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .yt-box{max-width:800px}
   .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   section.alt{background:var(--soft)}
   h2{font-size:32px;letter-spacing:-.02em;margin:0 0 10px}
@@ -56,6 +60,10 @@
   .features{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 32px;padding:0;margin:0;list-style:none}
   .features li{padding-left:28px;position:relative}
   .features li::before{content:"";position:absolute;left:0;top:8px;width:14px;height:8px;border-left:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:rotate(-45deg)}
+  .rev{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;align-items:center}
+  .rev figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(31,41,51,.10)}
+  .rev img{width:100%;display:block;cursor:zoom-in}
+  .features.one{grid-template-columns:1fr}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
   .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px}
   .card h3{margin:0 0 8px}
@@ -69,7 +77,7 @@
   #zoom{position:fixed;inset:0;background:rgba(15,20,25,.9);display:none;align-items:center;justify-content:center;z-index:9;padding:20px;cursor:zoom-out}
   #zoom img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
   @media (max-width:860px){
-    .hero .wrap,.two,.steps,.gallery,.features{grid-template-columns:1fr}
+    .hero .wrap,.two,.steps,.gallery,.features,.rev{grid-template-columns:1fr}
     h1{font-size:34px}
     .hero{padding-top:36px}
     section{padding:48px 0}
@@ -94,26 +102,49 @@
     </div>
     <div class="note">Free until February 1, 2027. Founding shops keep $50/month for good.</div>
   </div>
-  <video controls preload="metadata" poster="img/video-poster.jpg" playsinline>
-    <source src="demo.mp4" type="video/mp4">
-  </video>
+  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/kaHKh80pxKs?rel=0" title="Auto-Dim: Mozaik to full shop drawings, no SketchUp needed" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 </div></div>
 
 <div class="proof"><div class="wrap">
   <div><q>It replaced a full-time drafter in our shop.</q><small>International Cabinetry, Hendersonville NC, where Auto-Dim was built and is used on every job</small></div>
 </div></div>
 
-<section id="walkthrough"><div class="wrap">
-  <h2>Watch the full walkthrough</h2>
-  <p>Four minutes, start to finish: a Mozaik room goes in, a dimensioned LayOut packet comes out. (This is the SketchUp version; the no-SketchUp version makes the same sheets as a PDF.)</p>
-  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/EKCtAB4bgNY?rel=0" title="Auto-Dim full walkthrough" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+<section class="alt" id="samples"><div class="wrap">
+  <h2>Real sheets, made by Auto-Dim</h2>
+  <p class="sub">These come straight from a real kitchen job, made by the Windows app with no hand edits. Customer details are blanked out. Click any sheet to see it full size.</p>
+  <div class="gallery">
+    <figure><img src="img/range-wall.jpg" alt="Kitchen range wall elevation with full dimensions, cabinet numbers and keyed notes" loading="lazy"><figcaption>Range wall: widths, heights, drawer heights, cabinet numbers and keyed appliance notes</figcaption></figure>
+    <figure><img src="img/fridge-wall.jpg" alt="Fridge wall elevation with panel-ready Sub-Zero columns" loading="lazy"><figcaption>Fridge wall: panel-ready Sub-Zero columns noted, glass doors shaded</figcaption></figure>
+    <figure><img src="img/plan.jpg" alt="Kitchen floor plan with dimensions" loading="lazy"><figcaption>Plan: run lengths, depths and held-off cabinets called out</figcaption></figure>
+    <figure><img src="img/kitchen-3d.jpg" alt="Hidden-line 3D view of the kitchen" loading="lazy"><figcaption>Hidden-line 3D views of every wall</figcaption></figure>
+    <figure><img src="img/cover.jpg" alt="Cover sheet with approval signatures" loading="lazy"><figcaption>Cover sheet ready for client sign-off</figcaption></figure>
+    <figure><img src="img/revision.jpg" alt="Revised elevation with the change clouded and a revision triangle" loading="lazy"><figcaption>A revision: the change clouded, numbered and logged</figcaption></figure>
+  </div>
+  <div class="cta-mid"><a class="btn js-form" href="#join">Join the free beta</a></div>
 </div></section>
 
-<section><div class="wrap">
+<section id="revisions"><div class="wrap">
+  <h2>Customer changed something? Re-run it.</h2>
+  <p class="sub">Change the job in Mozaik and Auto-Dim shows you what changed, redraws only those sheets and marks them as a revision. Your own touch-ups come along.</p>
+  <div class="rev">
+    <figure><img src="img/revision.jpg" alt="Kitchen elevation, revision 4: the hood clouded with a triangle, revision notes and the revisions box filled in" loading="lazy"></figure>
+    <ul class="features one">
+      <li>Lists every room you changed in Mozaik since the last sheets, down to a drawer front going from <span style="white-space:nowrap">6-1/2"</span> to 7"</li>
+      <li>Only the sheets that changed are redrawn and renamed Rev 1, Rev 2...</li>
+      <li>The change is clouded with a numbered triangle, with a note of what changed</li>
+      <li>Revisions box and reissue date filled in for you</li>
+      <li>Dimensions you drew by hand are checked against the new drawing: moved with the change when it's safe, pointed out when it isn't</li>
+      <li>A job check lists overlaps, small gaps, missing scribes and wrong finishes before the cut list</li>
+    </ul>
+  </div>
+  <div class="cta-mid"><a class="btn js-form" href="#join">Join the free beta</a></div>
+</div></section>
+
+<section class="alt"><div class="wrap">
   <h2>How it works</h2>
   <p class="sub">No new software to learn. It works from the rooms you already design in Mozaik.</p>
   <div class="steps">
-    <div class="step"><b>1</b><h3>Export from Mozaik</h3><p>Design the room the way you do now. If you use SketchUp, send it there as usual.</p></div>
+    <div class="step"><b>1</b><h3>Design in Mozaik</h3><p>Design the room the way you do now. With SketchUp, export it there as usual. Without it, the Windows app reads the Mozaik job directly.</p></div>
     <div class="step"><b>2</b><h3>Auto-Dim sets up the views</h3><p>One elevation per wall, a plan, and 3D views, with only the cabinets that belong in each.</p></div>
     <div class="step"><b>3</b><h3>Get the packet</h3><p>Pick the rooms and build. Dimensions, notes, finish schedule, cover and title blocks, ready to review and send.</p></div>
   </div>
@@ -129,32 +160,24 @@
       <p>Auto-Dim runs in SketchUp and builds a normal LayOut packet you can keep editing by hand.</p>
       <ul>
         <li>Best if you already draw in LayOut</li>
-        <li>Your own edits are kept when you re-run a room</li>
+        <li>Re-run a room and only that room's sheets update; your hand edits are kept and flagged for review</li>
+        <li>Revisions: changes clouded with a triangle, revision box filled in</li>
+        <li>Shop check packet: each wall again with doors off, bare boxes with W x H x D</li>
         <li>Needs Windows and SketchUp Pro with LayOut</li>
       </ul>
     </div>
     <div class="card">
       <div class="tag">No SketchUp needed</div>
       <h3>Straight from your Mozaik job</h3>
-      <p>Auto-Dim reads the Mozaik room itself and makes the packet as a PDF, with a simple online editor for adding your own notes and dimensions.</p>
+      <p>A Windows app you install on your own PC, with a signed installer. It finds your Mozaik folders by itself, reads the rooms and makes the packet as a PDF. Its Sheet Editor lets you move things, add notes, dimensions, clouds and comments, and sign the cover for approval.</p>
       <ul>
         <li>Best if you don't have, or don't want, SketchUp Pro</li>
-        <li>During the beta: send us the job, we send back the packet and editor link</li>
-        <li>An install-it-yourself version is coming</li>
+        <li>Revisions and packet updates: what changed in Mozaik is listed, clouded and numbered</li>
+        <li>Your touch-ups are saved with the job and kept when you re-run</li>
+        <li>Job check for overlaps, gaps, scribes and finishes</li>
+        <li>Works best on a PC with Mozaik installed: windows, doors and outlets are drawn from Mozaik's own models (otherwise plain boxes)</li>
       </ul>
     </div>
-  </div>
-  <p class="note">Drawing in AutoCAD instead of Mozaik? We're working on that too. Tell us on the beta form.</p>
-</div></section>
-
-<section class="alt" id="samples"><div class="wrap">
-  <h2>Real sheets, made by Auto-Dim</h2>
-  <p class="sub">These come straight from a real kitchen job with no hand edits. Click any sheet to see it full size.</p>
-  <div class="gallery">
-    <figure><img src="img/range-wall.jpg" alt="Kitchen range wall elevation with full dimensions and notes" loading="lazy"><figcaption>Range wall: widths, heights, appliance notes and drawer heights</figcaption></figure>
-    <figure><img src="img/fridge-wall.jpg" alt="Fridge wall elevation" loading="lazy"><figcaption>Fridge wall: glass doors shaded, stacked units measured once</figcaption></figure>
-    <figure><img src="img/plan.jpg" alt="Kitchen floor plan with dimensions" loading="lazy"><figcaption>Plan view: wall lengths and depths</figcaption></figure>
-    <figure><img src="img/kitchen-3d.jpg" alt="3D view of the kitchen" loading="lazy"><figcaption>3D views for client approval</figcaption></figure>
   </div>
 </div></section>
 
@@ -167,25 +190,36 @@
     <li>Fillers, panels and scribes measured where you see them</li>
     <li>Appliance and accessory notes pulled from Mozaik</li>
     <li>Door swings, glass doors and drawer heights shown</li>
+    <li>Cabinet numbers on every elevation, matching Mozaik</li>
     <li>Plans with wall lengths and depths</li>
     <li>3D views and a cover sheet for client sign-off</li>
     <li>Finish schedule from your Mozaik Room Notes</li>
     <li>Drawing index and title block filled in on every sheet</li>
     <li>Your shop's name, address and logo on the title block</li>
-    <li>Re-run a room and only that room's sheets update</li>
-    <li>Hand-added notes are kept and flagged for review</li>
+    <li>Revisions clouded and logged when the job changes</li>
   </ul>
 </div></section>
 
-<section class="alt" id="join"><div class="wrap">
+<section class="alt" id="walkthrough"><div class="wrap">
+  <h2>Using SketchUp? The LayOut walkthrough</h2>
+  <p class="sub">Four minutes, start to finish: a Mozaik room goes in, a dimensioned LayOut packet comes out, inside the SketchUp you already use.</p>
+  <div class="yt-box"><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/EKCtAB4bgNY?rel=0" title="Auto-Dim full walkthrough" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>
+</div></section>
+
+<section id="join"><div class="wrap">
   <h2>Join the free beta</h2>
   <p class="sub">We're bringing on a small group of Mozaik shops to use Auto-Dim on real jobs and tell us what to improve.</p>
   <div class="two">
     <div class="card">
       <h3>The beta</h3>
       <div class="price">Free <small>until February 1, 2027</small></div>
-      <p>Full use on real jobs, every update, and direct help from the people who built it. In return: use it, and tell us when a sheet comes out wrong.</p>
-      <a class="btn js-form" href="#">Apply for the beta</a>
+      <ul>
+        <li>Full use on real jobs, with every update</li>
+        <li>Both versions: SketchUp + LayOut, and the Windows app</li>
+        <li>Direct help from the people who built it</li>
+        <li>A getting-started sheet and a checklist</li>
+      </ul>
+      <a class="btn js-form" href="#join">Join the free beta</a>
     </div>
     <div class="card">
       <h3>Founding shops</h3>
@@ -194,23 +228,42 @@
       <p class="note">Requires Mozaik. The SketchUp version also needs Windows and SketchUp Pro with LayOut. Drawings are in inches.</p>
     </div>
   </div>
+  <div class="two">
+    <div class="card">
+      <h3>What happens after you apply</h3>
+      <ol>
+        <li>We get back to you with the download, a getting-started sheet and a checklist.</li>
+        <li>You install it and run a real job.</li>
+        <li>You mark up the PDF where a sheet is wrong and send it back with the job folder and the run log. We fix it.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>No risk to your jobs</h3>
+      <ul>
+        <li>Auto-Dim only reads your Mozaik jobs and never changes them</li>
+        <li>It saves its sheets in the job's own "INTC backups" folder</li>
+        <li>An old or test job is fine</li>
+        <li>What you send us is used only to fix problems, never shared, and deleted when you ask</li>
+      </ul>
+    </div>
+  </div>
 </div></section>
 
-<section><div class="wrap">
+<section class="alt"><div class="wrap">
   <h2>Questions</h2>
-  <details><summary>Do I need SketchUp?</summary><p>No. If you have SketchUp Pro with LayOut, Auto-Dim can run inside it and give you a LayOut packet. If you don't, the no-SketchUp version reads your Mozaik job directly and gives you the same sheets as a PDF, with an online editor for your own additions.</p></details>
-  <details><summary>Does it change anything in my Mozaik jobs?</summary><p>No. Auto-Dim only reads your rooms. It writes its packet and its own backups into the job folder and never edits your Mozaik files.</p></details>
-  <details><summary>Can I still edit the drawings?</summary><p>Yes. In the SketchUp version the packet is a normal LayOut file: add notes or dimensions by hand, and when you re-run a room your hand-added items are kept and flagged so you can check them against the new drawing. In the no-SketchUp version you add text, dimensions, clouds and labels in the editor on top of Auto-Dim's sheets.</p></details>
+  <details><summary>Do I need SketchUp?</summary><p>No. If you have SketchUp Pro with LayOut, Auto-Dim can run inside it and give you a LayOut packet. If you don't, the Windows app reads your Mozaik job directly and gives you the same sheets as a PDF, with its Sheet Editor for your own additions.</p></details>
+  <details><summary>Can I still edit the drawings?</summary><p>Yes. In the SketchUp version the packet is a normal LayOut file: add notes or dimensions by hand, and when you re-run a room your hand-added items are kept and flagged so you can check them against the new drawing. In the Windows app's Sheet Editor you move things and add notes, dimensions, clouds and comments on top of Auto-Dim's sheets; they're saved with the job and kept when you re-run, and any dimension a Mozaik change moved is checked and pointed out.</p></details>
   <details><summary>Will it work with my Mozaik library?</summary><p>It reads Mozaik's own room data, so most libraries work as-is. The beta exists to find the ones that don't. Every problem report makes it better for everyone.</p></details>
   <details><summary>Can I use my own title block?</summary><p>The beta uses a clean standard template with your shop name, address and logo. Support for your own LayOut template is planned.</p></details>
-  <details><summary>Does my job data get sent anywhere?</summary><p>The SketchUp version runs entirely on your computer and only sends something if you choose to email us a problem report. For the no-SketchUp version during the beta, you send us the job so we can make your packet. We use it only for that, never share it, and delete it when you ask. An old or test job is fine.</p></details>
+  <details><summary>Does my job data get sent anywhere?</summary><p>No. Both versions run on your own computer. Nothing is sent unless you choose to send it: during the beta, the marked-up PDF, job folder and run log when a sheet comes out wrong. We use them only to fix the problem, never share them, and delete them when you ask.</p></details>
+  <details><summary>Do you work with AutoCAD?</summary><p>Not yet. We're working on it. If you draw in AutoCAD instead of Mozaik, tell us on the beta form.</p></details>
   <details><summary>What does it cost after the beta?</summary><p>Founding beta shops keep $50/month. Pricing for everyone else will be announced at launch.</p></details>
 </div></section>
 
-<section class="alt final"><div class="wrap">
+<section class="final"><div class="wrap">
   <h2>Stop drawing what Mozaik already knows.</h2>
   <p class="sub" style="margin:0 auto 24px">Spend your time building cabinets, not dimension strings.</p>
-  <a class="btn js-form" href="#">Join the free beta</a>
+  <a class="btn js-form" href="#join">Join the free beta</a>
 </div></section>
 
 <footer><div class="wrap">
@@ -230,7 +283,7 @@
   });
   document.getElementById('yr').textContent = new Date().getFullYear();
   var z = document.getElementById('zoom');
-  document.querySelectorAll('.gallery img').forEach(function (img) {
+  document.querySelectorAll('.gallery img, .rev img').forEach(function (img) {
     img.addEventListener('click', function () { z.querySelector('img').src = img.src; z.style.display = 'flex'; });
   });
   z.addEventListener('click', function () { z.style.display = 'none'; });
