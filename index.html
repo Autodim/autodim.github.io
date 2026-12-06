@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auto-Dim | Mozaik rooms to finished shop drawings</title>
-<meta name="description" content="Auto-Dim is a Windows app that turns your Mozaik jobs into fully dimensioned shop-drawing packets: elevations, plans, 3D views, notes and title blocks, in minutes. No SketchUp needed.">
-<meta property="og:title" content="Auto-Dim: Mozaik to finished shop drawings">
+<title>SheetSmith | Mozaik rooms to finished shop drawings</title>
+<meta name="description" content="SheetSmith (formerly Auto-Dim) is a Windows app that turns your Mozaik jobs into fully dimensioned shop-drawing packets: elevations, plans, 3D views, notes and title blocks, in minutes. No SketchUp needed.">
+<meta property="og:title" content="SheetSmith: Mozaik to finished shop drawings">
 <meta property="og:description" content="Elevations, plans, 3D views, dimensions and notes on every sheet, built for you straight from your Mozaik job.">
+<link rel="icon" type="image/svg+xml" href="img/sheetsmith-icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
 <meta property="og:image" content="img/range-wall.jpg">
 <style>
   :root{--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;--bg:#ffffff;--soft:#f5f7fa;--accent:#b45309;--accent-dark:#8f4207}
@@ -17,7 +19,9 @@
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
   header.top{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:5}
   header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
-  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:9px}
+  .brand img{border-radius:7px;display:block}
+  .brand b{font-weight:800}
   .brand span{color:var(--accent)}
   .btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:8px;font-size:16px}
   .btn:hover{background:var(--accent-dark)}
@@ -87,7 +91,7 @@
 <body>
 
 <header class="top"><div class="wrap">
-  <a class="brand" href="#">Auto<span>-</span>Dim</a>
+  <a class="brand" href="#"><img src="img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a>
   <a class="btn small js-form" href="#join">Join the free beta</a>
 </div></header>
 
@@ -95,22 +99,22 @@
   <div>
     <div class="eyebrow">For Mozaik shops · Windows app · No SketchUp needed</div>
     <h1>Mozaik room in. Finished shop drawings out.</h1>
-    <p class="lead">Auto-Dim reads your Mozaik job, builds the elevations, plans and 3D views, then places every dimension, note and title block for you. A full, client-ready PDF packet in minutes, not hours.</p>
+    <p class="lead">SheetSmith reads your Mozaik job, builds the elevations, plans and 3D views, then places every dimension, note and title block for you. A full, client-ready PDF packet in minutes, not hours.</p>
     <div class="cta-row">
       <a class="btn js-form" href="#join">Join the free beta</a>
       <a class="btn ghost" href="#samples">See real sheets</a>
     </div>
     <div class="note">Free until February 1, 2027. Founding shops keep $50/month for good.</div>
   </div>
-  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/kaHKh80pxKs?rel=0" title="Auto-Dim: Mozaik to full shop drawings, no SketchUp needed" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/kaHKh80pxKs?rel=0" title="SheetSmith: Mozaik to full shop drawings, no SketchUp needed" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 </div></div>
 
 <div class="proof"><div class="wrap">
-  <div><q>It replaced a full-time drafter in our shop.</q><small>International Cabinetry, Hendersonville NC, where Auto-Dim was built and is used on every job</small></div>
+  <div><q>It replaced a full-time drafter in our shop.</q><small>International Cabinetry, Hendersonville NC, where SheetSmith was built and is used on every job</small></div>
 </div></div>
 
 <section class="alt" id="samples"><div class="wrap">
-  <h2>Real sheets, made by Auto-Dim</h2>
+  <h2>Real sheets, made by SheetSmith</h2>
   <p class="sub">These come straight from a real kitchen job with no hand edits. Customer details are blanked out. Click any sheet to see it full size.</p>
   <div class="gallery">
     <figure><img src="img/range-wall.jpg" alt="Kitchen range wall elevation with full dimensions, cabinet numbers and keyed notes" loading="lazy"><figcaption>Range wall: widths, heights, drawer heights, cabinet numbers and keyed appliance notes</figcaption></figure>
@@ -125,7 +129,7 @@
 
 <section id="revisions"><div class="wrap">
   <h2>Customer changed something? Re-run it.</h2>
-  <p class="sub">Change the job in Mozaik and Auto-Dim shows you what changed, redraws only those sheets and marks them as a revision. Your own touch-ups come along.</p>
+  <p class="sub">Change the job in Mozaik and SheetSmith shows you what changed, redraws only those sheets and marks them as a revision. Your own touch-ups come along.</p>
   <div class="rev">
     <figure><img src="img/revision.jpg" alt="Kitchen elevation, revision 4: the hood clouded with a triangle, revision notes and the revisions box filled in" loading="lazy"></figure>
     <ul class="features one">
@@ -144,8 +148,8 @@
   <h2>How it works</h2>
   <p class="sub">One small Windows app. It works from the jobs you already design in Mozaik.</p>
   <div class="steps">
-    <div class="step"><b>1</b><h3>Design in Mozaik</h3><p>Design the job the way you do now. Auto-Dim finds your Mozaik folders by itself, so there is nothing to export.</p></div>
-    <div class="step"><b>2</b><h3>Auto-Dim sets up the views</h3><p>One elevation per wall, a plan, and 3D views, with only the cabinets that belong in each.</p></div>
+    <div class="step"><b>1</b><h3>Design in Mozaik</h3><p>Design the job the way you do now. SheetSmith finds your Mozaik folders by itself, so there is nothing to export.</p></div>
+    <div class="step"><b>2</b><h3>SheetSmith sets up the views</h3><p>One elevation per wall, a plan, and 3D views, with only the cabinets that belong in each.</p></div>
     <div class="step"><b>3</b><h3>Get the packet</h3><p>Tick the rooms and click Make sheets. Touch anything up in the Sheet Editor, then export one PDF to review and send.</p></div>
   </div>
 </div></section>
@@ -198,7 +202,7 @@
 </div></section>
 <section id="join"><div class="wrap">
   <h2>Join the free beta</h2>
-  <p class="sub">We're bringing on a small group of Mozaik shops to use Auto-Dim on real jobs and tell us what to improve.</p>
+  <p class="sub">We're bringing on a small group of Mozaik shops to use SheetSmith on real jobs and tell us what to improve.</p>
   <div class="two">
     <div class="card">
       <h3>The beta</h3>
@@ -230,7 +234,7 @@
     <div class="card">
       <h3>No risk to your jobs</h3>
       <ul>
-        <li>Auto-Dim only reads your Mozaik jobs and never changes them</li>
+        <li>SheetSmith only reads your Mozaik jobs and never changes them</li>
         <li>It saves its sheets in the job's own "INTC backups" folder</li>
         <li>An old or test job is fine</li>
         <li>What you send us is used only to fix problems, never shared, and deleted when you ask</li>
@@ -241,11 +245,12 @@
 
 <section class="alt"><div class="wrap">
   <h2>Questions</h2>
-  <details><summary>Do I need SketchUp?</summary><p>No. Auto-Dim reads your Mozaik job directly and makes the sheets itself. No SketchUp, LayOut or CAD.</p></details>
-  <details><summary>Can I still edit the drawings?</summary><p>Yes. In the Sheet Editor you move things and add notes, dimensions, clouds and comments on top of Auto-Dim's sheets. They're saved with the job and kept when you re-run, and any dimension a Mozaik change moved is checked and pointed out.</p></details>
+  <details><summary>Is this Auto-Dim?</summary><p>Yes. Auto-Dim is now called SheetSmith - the same app with a new name. If you have Auto-Dim installed, the next update brings the new name; your jobs, sheets and settings stay as they are.</p></details>
+  <details><summary>Do I need SketchUp?</summary><p>No. SheetSmith reads your Mozaik job directly and makes the sheets itself. No SketchUp, LayOut or CAD.</p></details>
+  <details><summary>Can I still edit the drawings?</summary><p>Yes. In the Sheet Editor you move things and add notes, dimensions, clouds and comments on top of SheetSmith's sheets. They're saved with the job and kept when you re-run, and any dimension a Mozaik change moved is checked and pointed out.</p></details>
   <details><summary>Will it work with my Mozaik library?</summary><p>It reads Mozaik's own room data, so most libraries work as-is. The beta exists to find the ones that don't. Every problem report makes it better for everyone.</p></details>
   <details><summary>Can I use my own title block?</summary><p>The beta uses a clean standard title block with your shop name, address and logo.</p></details>
-  <details><summary>Does my job data get sent anywhere?</summary><p>No. Auto-Dim runs on your own computer. Nothing is sent unless you choose to send it: during the beta, the marked-up PDF, job folder and run log when a sheet comes out wrong. We use them only to fix the problem, never share them, and delete them when you ask.</p></details>
+  <details><summary>Does my job data get sent anywhere?</summary><p>No. SheetSmith runs on your own computer. Nothing is sent unless you choose to send it: during the beta, the marked-up PDF, job folder and run log when a sheet comes out wrong. We use them only to fix the problem, never share them, and delete them when you ask.</p></details>
   <details><summary>Does it work in metric?</summary><p>Yes. Pick inches or millimetres the first time the app opens (or later in Settings). Millimetre sheets read the way Mozaik shows them, and dates can be written day first.</p></details>
   <details><summary>Does it run on a Mac?</summary><p>Not yet. It's a Windows app, like Mozaik.</p></details>
   <details><summary>What does it cost after the beta?</summary><p>Founding beta shops keep $50/month. Pricing for everyone else will be announced at launch.</p></details>
@@ -259,7 +264,7 @@
 
 <footer><div class="wrap">
   © <span id="yr">2026</span> International Cabinetry · Hendersonville, NC · <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a><br>
-  Auto-Dim is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.
+  SheetSmith is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.
 </div></footer>
 
 <div id="zoom"><img alt=""></div>
