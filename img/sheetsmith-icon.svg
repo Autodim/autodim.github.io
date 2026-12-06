@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<title>SheetSmith</title>
+<rect width="1024" height="1024" rx="210" fill="#1B2A3A"/>
+<g fill="none" stroke="#ffffff" stroke-width="44" stroke-linejoin="miter">
+<rect x="196" y="352" width="632" height="484"/>
+<path d="M196 482H828M512.0 482V836"/>
+</g>
+<path d="M196 220H828M153.6 262.4L238.4 177.6M785.6 262.4L870.4 177.6" fill="none" stroke="#E8742A" stroke-width="44" stroke-linecap="butt"/>
+</svg>
