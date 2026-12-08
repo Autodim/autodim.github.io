@@ -175,7 +175,7 @@ aside { background: var(--panel); border-color: var(--line); border-style: solid
 <style>
 /* SheetSmith Crew: the Sheet Editor's drawing, made a read-only viewer for installers on an iPad, with punch items
    and mark-up on top. Only the crew's own controls show; the office's editing tools are hidden. */
-#tools, #undoBtn, #redoBtn, #setBtn, #setPop, #dxfBtn, #pdfBtn, #signBtn, #status, #props, #review, #editor, #hint { display: none !important; }
+#tools, #undoBtn, #redoBtn, #setBtn, #setPop, #dxfBtn, #pdfBtn, #printBtn, #signBtn, #status, #props, #review, #editor, #hint { display: none !important; }
 header { gap: 8px; flex-wrap: wrap; }
 main { grid-template-columns: 190px minmax(0, 1fr) !important; }
 @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr) !important; } #pages { display: none !important; } #pageSelect { display: block !important; } }
@@ -283,6 +283,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   <button class="hbtn signb" id="signBtn" title="Approve and sign the sheets" style="display:none"><svg viewBox="0 0 16 16"><path d="M2 12c2-1 3-5 5-5s0 5 2 5 2-3 3-3 1 2 2 2"/><path d="M2 14.5h12"/></svg><span>Sign</span></button>
   <button class="hbtn" id="setBtn" title="Sheet settings" aria-label="Sheet settings" aria-expanded="false"><svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="hbtn" id="dxfBtn" disabled title="Every plan, elevation and section full size, for AutoCAD / Rhino">Export CAD (DXF)</button>
+  <button class="hbtn" id="printBtn" disabled title="Print the sheets (printer, copies, pages, paper size, color, scale)">Print</button>
   <button class="primary" id="pdfBtn" disabled>Export PDF</button>
 </header>
 <div id="signDlg" class="dlg" role="dialog" aria-modal="true" aria-labelledby="signTitle" hidden>
@@ -2498,10 +2499,27 @@ function pdfFileName(style, now) {
   return n.replace(/[<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
 }
 let downloads = null;
-async function exportPdf() {
-  const btn = $('pdfBtn'); btn.disabled = true; btn.textContent = 'Building PDF…';
+// (user, Dec 8) Print: the same PDF as Export PDF, handed to the print window (printer, copies, pages, paper size,
+// orientation, color / black and white, scale, two-sided - whatever this computer's printers offer)
+function printPdf(src, done) {
+  const old = document.getElementById('printFrame'); if (old) old.remove();
+  const f = document.createElement('iframe'); f.id = 'printFrame'; f.title = 'Print';
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;border:0;opacity:0.01;pointer-events:none';
+  f.onload = () => setTimeout(() => {
+    try { f.contentWindow.focus(); f.contentWindow.print(); }
+    catch (e) { window.open(src, '_blank'); toast('Opened the PDF - print it from there (Ctrl+P)'); }
+    if (done) done();
+  }, 700);
+  f.src = src; document.body.appendChild(f);
+}
+window.SheetPrint = printPdf;
+async function printSheets() {
+  const btn = $('printBtn'); btn.disabled = true; btn.textContent = 'Getting ready…';
   await new Promise(r => setTimeout(r, 30));
-  try {
+  try { const blob = buildPdf(); printPdf(URL.createObjectURL(blob), () => { btn.disabled = false; btn.textContent = 'Print'; }); }
+  catch (e) { toast('Print failed: ' + e.message); btn.disabled = false; btn.textContent = 'Print'; }
+}
+function buildPdf() {
     const W = DOC.width, H = DOC.height, pdf = new MiniPDF(W, H);
     // (each page is drawn from its own data - the sheet on screen is never switched)
     DOC.pages.forEach(pg => {
@@ -2523,7 +2541,13 @@ async function exportPdf() {
       drawFrame(pg, R);
       for (const [, it] of pageItems(pg)) drawItem(it, R);
     });
-    const blob = pdf.output(), name = pdfFileName(window.AD_PDFNAME, new Date());
+    return pdf.output();
+}
+async function exportPdf() {
+  const btn = $('pdfBtn'); btn.disabled = true; btn.textContent = 'Building PDF…';
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const blob = buildPdf(), name = pdfFileName(window.AD_PDFNAME, new Date());
     if (downloads) {
       try { await downloads.save({ filename: name, data: blob }); toast('PDF saved'); }
       catch (e) { toast(e.code === 'declined' || e.code === 'dismissed' ? 'PDF not saved' : 'PDF not saved: ' + (e.code === 'save_failed' && e.message ? e.message : (e.code || 'error'))); }
@@ -2714,7 +2738,7 @@ async function exportDxf() {
 }
 $('dxfBtn').onclick = exportDxf;
 function toast(t) { const x = $('toast'); x.textContent = t; x.classList.add('on'); clearTimeout(x._t); x._t = setTimeout(() => x.classList.remove('on'), 2600); }
-$('pdfBtn').onclick = exportPdf;
+$('pdfBtn').onclick = exportPdf; $('printBtn').onclick = printSheets;
 $('undoBtn').onclick = () => doUndo(undo, redo); $('redoBtn').onclick = () => doUndo(redo, undo);
 $('zIn').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); };
 $('zOut').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); };
@@ -2726,7 +2750,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   buildTools(); setTool('select');
   try { DOC = await (await fetch('sheets.json')).json(); }
   catch (e) { $('loading').textContent = 'The sheet data did not load. Reload the page to try again.'; return; }
-  $('loading').remove();
+  $('loading').remove(); $('printBtn').disabled = false;
   $('jobName').textContent = `${DOC.job} · ${DOC.room}`;
   const k = DOC.pages.findIndex(p => /E\d/.test(p.name)); PI = k >= 0 ? k : 0;
   if (!window.claude || !window.claude.use) loadLocal();
@@ -2800,7 +2824,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setPop').hidden) { $('setPop').hidden = true; $('setBtn').setAttribute('aria-expanded', 'false'); } });
   status('Saved in this browser');
   connect();
-  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; $('pdfBtn').disabled = !d; $('dxfBtn').disabled = !d; if (!d) $('pdfBtn').title = 'Saving files is not available in this view'; }).catch(() => {});
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; $('pdfBtn').disabled = !d; $('printBtn').disabled = false; $('dxfBtn').disabled = !d; if (!d) $('pdfBtn').title = 'Saving files is not available in this view'; }).catch(() => {});
   else $('pdfBtn').title = 'Saving files is not available in this view';
 })();
 </script>
@@ -3306,9 +3330,10 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (DOC) { renderItems(); draw(); }
   };
 
-  // ---------- (user, Dec 8) hold the Pencil still for 2 seconds at the end of a line: it becomes the clean shape -
-  // a straight line, a right angle, a rectangle / square, a circle / ellipse, a triangle ----------
-  const HOLD_MS = 2000; let holdT = null, holdAt = null;
+  // ---------- (user, Dec 8) hold the Pencil still a moment at the end of a line (about half a second, like Notes and
+  // GoodNotes): it becomes the clean shape - a straight line, a right angle, a rectangle / square, a circle / ellipse,
+  // a triangle. A hand holding still still wobbles a little: up to 12 dots counts as still ----------
+  const HOLD_MS = 600, HOLD_SLOP = 12; let holdT = null, holdAt = null;
   function holdReset(p) { clearTimeout(holdT); holdAt = p; holdT = setTimeout(snapShape, HOLD_MS); }
   function snapShape() {
     holdT = null;
@@ -3317,8 +3342,29 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     live.pts = r; live.snapped = true; live.raw = null; inkClear(); liveLine(0);
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
   }
-  // ---------- (user, Dec 8) two fingers tapped twice: Undo ----------
-  let two = null, lastTwoTap = 0;
+  // ---------- (user, Dec 8) two fingers tapped twice: Undo. Read from the iPad's own touch events (fingers only,
+  // never the Pencil): two fingers down and up within half a second without sliding = one two-finger tap; two of
+  // them within 0.6 s = Undo, and the tiny zoom the taps made is put back ----------
+  let tt = null, lastTT = 0;
+  const fingers = e => [...(e.touches || [])].filter(t => t.touchType !== 'stylus');
+  stage.addEventListener('touchstart', e => {
+    const f = fingers(e);
+    if (f.length === 2 && !tt) tt = { t: Date.now(), p: f.map(t => [t.clientX, t.clientY]), moved: false, many: false, v: [view.s, view.x, view.y] };
+    else if (f.length > 2 && tt) tt.many = true;
+  }, { capture: true, passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (!tt) return;
+    for (const t of fingers(e)) if (tt.p.every(q => Math.hypot(q[0] - t.clientX, q[1] - t.clientY) > 25)) tt.moved = true;
+  }, { capture: true, passive: true });
+  stage.addEventListener('touchend', e => {
+    if (!tt || fingers(e).length) return;
+    const v = tt; tt = null;
+    if (v.moved || v.many || Date.now() - v.t > 500) { lastTT = 0; return; }
+    view.s = v.v[0]; view.x = v.v[1]; view.y = v.v[2]; applyView();
+    if (Date.now() - lastTT < 600) { lastTT = 0; $c('crewUndo').click(); toast('Undo'); }
+    else lastTT = Date.now();
+  }, { capture: true, passive: true });
+  stage.addEventListener('touchcancel', () => { tt = null; }, { capture: true, passive: true });
   // ---------- touch: the editor's tools never get a pointer ----------
   const pts = new Map(); let gest = null, live = null, tapStart = null;
   const scr = ev => { const r = svg.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
@@ -3351,12 +3397,11 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (pts.size === 2) {                      // two fingers: pinch, and drop a line just started
       if (live && live.erase && live.erase.length) { undo.push(step({ erase: live.erase }, live.sheet)); redo.length = 0; }
       live = null; tapStart = null; inkClear(); clearTimeout(holdT);
-      { const [a0, b0] = [...pts.values()]; two = (a0.touch && b0.touch) ? { t: Date.now(), a: [...a0], b: [...b0], moved: false, s: view.s, x: view.x, y: view.y } : null; }
       const [a, b] = [...pts.values()];
       gest = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: view.s, x: view.x, y: view.y };
       draw(); return;
     }
-    if (pts.size > 2) { gest = null; two = null; return; }
+    if (pts.size > 2) { gest = null; return; }
     tapStart = { p: scr(ev), t: Date.now(), moved: false, vx: view.x, vy: view.y, paper: toPaper(ev) };
     if (S.mode === 'draw' && DOC && !flipping && !animating && !(S.pen && ev.pointerType === 'touch')) {
       const pr = ev.pointerType === 'pen' ? (ev.pressure || 0.5) : 0.5, q = toPaper(ev).map(n => Math.round(n * 10000) / 10000);
@@ -3374,7 +3419,6 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     { const q = scr(ev), o = pts.get(ev.pointerId); q.pen = o.pen; q.touch = o.touch; pts.set(ev.pointerId, q); }
     if (pts.size === 2 && gest) {
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      if (two && !two.moved && (Math.hypot(a[0] - two.a[0], a[1] - two.a[1]) > 14 || Math.hypot(b[0] - two.b[0], b[1] - two.b[1]) > 14)) two.moved = true;
       const ns = Math.max(15, Math.min(4000, gest.s * d / gest.d));
       view.x = c[0] - (gest.c[0] - gest.x) * ns / gest.s; view.y = c[1] - (gest.c[1] - gest.y) * ns / gest.s; view.s = ns; applyView();
       return;
@@ -3384,7 +3428,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (Math.hypot(dx, dy) > 8) tapStart.moved = true;
     if (live) {
       if (live.snapped) return;                 // (a line made into its shape stays as it is until the Pencil lifts)
-      if (!live.erase && holdAt && Math.hypot(p[0] - holdAt[0], p[1] - holdAt[1]) > 5) holdReset(p);
+      if (!live.erase && holdAt && Math.hypot(p[0] - holdAt[0], p[1] - holdAt[1]) > HOLD_SLOP) holdReset(p);
       // (every point the screen saw, not just one per frame - fast strokes stay round)
       const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [], from = live.pts ? live.pts.length : 0;
       for (const e of (evs.length ? evs : [ev])) {
@@ -3413,17 +3457,6 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     pts.delete(ev.pointerId);
     if (pts.size) { if (pts.size === 1) { gest = null; const [q] = [...pts.values()]; tapStart = { p: q, t: Date.now(), moved: true, vx: view.x, vy: view.y }; } return; }
     gest = null; clearTimeout(holdT); holdT = null;
-    // (two fingers down and up quickly, without moving: a two-finger tap; two of them close together = Undo, and the
-    //  little zoom the taps made is put back)
-    if (two) {
-      const t2 = two; two = null;
-      if (!t2.moved && Date.now() - t2.t < 350) {
-        view.s = t2.s; view.x = t2.x; view.y = t2.y; applyView();
-        if (Date.now() - lastTwoTap < 450) { lastTwoTap = 0; $c('crewUndo').click(); toast('Undo'); }
-        else lastTwoTap = Date.now();
-      }
-      tapStart = null; return;
-    }
     if (live) {
       const m = live; live = null; inkClear();
       if (resizeLater) setTimeout(onResize, 0);
