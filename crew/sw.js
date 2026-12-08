@@ -1,6 +1,6 @@
 // SheetSmith Crew - keeps the app itself on the device so it opens with no signal (Dec 8). The jobs, punch
 // items and mark-ups are kept by Firebase on the device; this keeps the pages and the code they run.
-const V = 'crew-356930a41d';
+const V = 'crew-5f7980fd00';
 const SHELL = ['./', 'index.html', 'job.html', 'config.js', 'common.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',

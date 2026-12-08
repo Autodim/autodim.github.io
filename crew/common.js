@@ -5,12 +5,9 @@
   const cfg = Object.assign({}, window.CREW_FIREBASE);
   if (location.hostname === 'autodim.github.io') cfg.authDomain = 'autodim.github.io';
   firebase.initializeApp(cfg);
-  // (everything read is kept on this device: the app opens with no signal, changes go up when it's back)
-  //  (a big limit: a job's drawings must still be here at a site with no signal - review 4)
-  //  (500 MB: far more than a crew's jobs; only old drawings no page is using get cleared - review 5)
-  const db = firebase.firestore();
-  try { db.settings({ cacheSizeBytes: 500 * 1024 * 1024, merge: true }); } catch (e) {}
-  try { db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+  // (Dec 8, user: the iPad app hung on 'Loading sheets', then on 'Loading jobs'. The database's own offline store
+  //  (Safari's IndexedDB) is what hangs on iPads, so it's off: the app keeps what it needs itself - the jobs list,
+  //  each job's drawings, punch items and lines, and every change not up yet (crew.js's queue) - and opens from that)
   const standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   window.CREW_SIGN_IN = () => {
     const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
@@ -69,6 +66,10 @@
     })();
     busy.set(k, p); try { return await p; } finally { busy.delete(k); }
   }
+  // (small things kept per job: the job's record and its punch items / lines, so a job opens at once and offline)
+  async function keepJson(path, v) { try { const c = await open(); await c.put(path, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {} }
+  async function readJson(path) { try { const c = await open(); const r = await c.match(path); return r ? await r.json() : null; } catch (e) { return null; } }
+  window.CREW_KEEP = { put: (job, what, v) => keepJson(`/crew-keep/${job}/${what}`, v), get: (job, what) => readJson(`/crew-keep/${job}/${what}`) };
   window.CREW_DRAWINGS = { get, kept: async (job, kind, info) => (info && info.ver ? kept(job, kind, info) : null),
     // (the job list: each job's drawings fetched one after another in the background)
     async prefetch(jobs) { for (const j of jobs) { try { await get(j.id, 's', j.sheets); await get(j.id, 'o', j.office); } catch (e) {} } } };

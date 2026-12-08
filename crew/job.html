@@ -381,9 +381,15 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     liveSync: true,          // (it says itself when changes are up - Saved / waiting for signal)
     async load() {
       await signedIn;
-      const js = await job.get();
-      if (!js.exists) throw new Error('JOBGONE: this job is not on the crew app any more');
-      const j = js.data();
+      // (the job's record: from the database when it answers within a few seconds, else the copy kept on this iPad)
+      const K = window.CREW_KEEP, kept = await K.get(KEY, 'job');
+      let js = null; try { js = await Promise.race([job.get(), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), kept ? 4000 : 20000))]); } catch (e) { if (!kept) throw e; }
+      if (js && !js.exists) throw new Error('JOBGONE: this job is not on the crew app any more');
+      const j = js ? js.data() : kept;
+      if (js) K.put(KEY, 'job', j);
+      // (the punch items and lines kept on this iPad show straight away; the live view puts them right)
+      const ks = await K.get(KEY, 'crew');
+      if (ks && ks.punch && ks.marks) { state.punch = ks.punch; state.marks = ks.marks; }
       // (new drawings this iPad hasn't fetched yet and no signal: the last ones it opened fully - review 4)
       const LK = 'crew-last:' + KEY; let last = null; try { last = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {}
       let sv = j.sheets, ov = j.office, sheets;
@@ -410,6 +416,8 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       try { if (sv === j.sheets) localStorage.setItem(LK, JSON.stringify({ sheets: j.sheets, office: office ? ovGot : (last && last.sheets && last.sheets.ver === (sv || {}).ver ? last.office : null) })); } catch (e) {}
       return { sheets, office, job: Object.assign({ key: KEY }, j, { updated: j.updated || '' }), crew: out(), me: me(), common };
     },
+    // (resolves once the database has it: until then the change stays in crew.js's queue on this iPad - kept
+    //  through a reload or no signal, sent again when the app opens; a refusal is set aside and listed)
     save(kind, obj) {
       let w;
       if (kind === 'punch') {
@@ -429,7 +437,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       } else if (kind === 'unmark') w = job.collection('marks').doc(obj.id).update({ deleted: true, deletedBy: me(), updatedAt: TS() });
       else return Promise.reject(new Error('REFUSED: not a change the app knows'));
       pending(w);
-      return Promise.resolve(null);          // (kept on this iPad already - it goes up by itself)
+      return w.then(() => null, e => { throw new Error(e && e.code === 'permission-denied' ? 'REFUSED: not allowed for your account' : ((e && e.message) || String(e))); });
     },
     photo(dataUrl, name, room) {
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
@@ -481,20 +489,25 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   let open = 0;
   function pending(p) {
     open++; sync();
-    p.then(() => { open--; sync(); }, e => { open--; sync(); if (window.CREW_SYNC) window.CREW_SYNC('A change could not be saved: ' + (e && e.code === 'permission-denied' ? 'not allowed for your account' : (e && e.message) || e), true); });
+    p.then(() => { open--; sync(); }, () => { open--; sync(); });
   }
   function sync() { if (window.CREW_SYNC) window.CREW_SYNC(open ? (navigator.onLine ? 'Saving…' : 'Saved on this iPad - goes up when there\'s signal') : 'Saved', false); }
   window.addEventListener('online', sync); window.addEventListener('offline', sync);
 
   // ---------- live: other iPads, the office ----------
   function live() {
-    let t = null, first = true; const tell = () => { if (first) return; clearTimeout(t); t = setTimeout(() => window.CREW_LIVE && window.CREW_LIVE(out()), 60); };
+    let t = null, first = true, kt = null;
+    const keepNow = () => { clearTimeout(kt); kt = setTimeout(() => window.CREW_KEEP.put(KEY, 'crew', { punch: state.punch, marks: state.marks }), 800); };
+    const tell = () => { keepNow(); if (first) return; clearTimeout(t); t = setTimeout(() => window.CREW_LIVE && window.CREW_LIVE(out()), 60); };
+    let p1 = true, m1 = true;
     let a, b; const pa = new Promise(r => a = r), pb = new Promise(r => b = r);
     job.collection('punch').onSnapshot(s => {
+      if (p1) { p1 = false; state.punch = {}; }          // (the first answer is the whole list: what was kept gives way)
       s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.punch[c.doc.id]; else state.punch[c.doc.id] = Object.assign(x, { id: c.doc.id }); });
       a(); tell(); if (!s.metadata || !s.metadata.fromCache) numberMine();
     }, e => { a(); window.CREW_SYNC && window.CREW_SYNC('The punch list could not be read: ' + ((e && e.code) || e), true); });
     job.collection('marks').onSnapshot(s => {
+      if (m1) { m1 = false; state.marks = {}; }
       s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.marks[c.doc.id]; else state.marks[c.doc.id] = Object.assign(x, { id: c.doc.id, pts: unflat(x.pts, x.ptw) }); });
       b(); tell();
     }, e => { b(); window.CREW_SYNC && window.CREW_SYNC('The mark-ups could not be read: ' + ((e && e.code) || e), true); });
