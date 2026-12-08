@@ -2885,7 +2885,74 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     }
     return q.filter((_, i) => keep[i]);
   }
-  window.SheetInk = { rad, smoothD, inkPath, markEl, simplify };
+  /** (user, Dec 8) hold the Pencil still at the end of a line: what was drawn becomes the clean shape it looks like -
+   *  a straight line (level / plumb / 45 when it's close), a right angle or other few-sided open line, a rectangle /
+   *  square, a triangle or other polygon, a circle or an ellipse. Returns the new points, or null when nothing fits. */
+  function shape(raw) {
+    const q = (raw || []).filter(a => Array.isArray(a) && Number.isFinite(+a[0]) && Number.isFinite(+a[1])).map(a => [+a[0], +a[1], a[2]]);
+    if (q.length < 3) return null;
+    const press = q.map(a => a[2]).filter(v => typeof v === 'number').sort((a, b) => a - b), pr = press.length ? press[press.length >> 1] : null;
+    const P = (x, y) => pr == null ? [r4(x), r4(y)] : [r4(x), r4(y), pr];
+    let L = 0; for (let i = 1; i < q.length; i++) L += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const a of q) { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }
+    const diag = Math.hypot(x1 - x0, y1 - y0); if (diag < 0.05 || L < 0.08) return null;
+    const A = q[0], Z = q[q.length - 1], chord = Math.hypot(Z[0] - A[0], Z[1] - A[1]);
+    // (an angle near level, plumb or 45 degrees goes exactly there)
+    const snapAng = (a, tol = 7) => { const st = Math.PI / 4, n = Math.round(a / st); return Math.abs(a - n * st) < tol * Math.PI / 180 ? n * st : a; };
+    // straight line: nothing strays far from the line between the ends
+    if (chord > 0.6 * L) {
+      let dev = 0; const vx = Z[0] - A[0], vy = Z[1] - A[1];
+      for (const a of q) dev = Math.max(dev, Math.abs((a[0] - A[0]) * vy - (a[1] - A[1]) * vx) / (chord || 1));
+      if (dev < Math.max(0.08 * chord, 0.02)) {
+        const ang = snapAng(Math.atan2(vy, vx)), m = [(A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2], h = chord / 2;
+        return [P(m[0] - Math.cos(ang) * h, m[1] - Math.sin(ang) * h), P(m[0] + Math.cos(ang) * h, m[1] + Math.sin(ang) * h)];
+      }
+    }
+    const closed = chord < Math.max(0.18 * L, 0.04);
+    // corners: the line kept to its turning points
+    const crn = simplify(q.map(a => [a[0], a[1]]), 0.07 * diag);
+    if (closed) {
+      let c = crn.slice(); if (c.length > 2 && Math.hypot(c[0][0] - c[c.length - 1][0], c[0][1] - c[c.length - 1][1]) < 0.2 * diag) c.pop();
+      // (a corner where the line barely turns isn't one)
+      const turn = (a, b, d) => { const u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(d[1] - b[1], d[0] - b[0]); let t = Math.abs(v - u); if (t > Math.PI) t = 2 * Math.PI - t; return t; };
+      for (let k = 0, again = true; again && c.length > 3 && k < 20; k++) { again = false; for (let i = 0; i < c.length; i++) { const a = c[(i + c.length - 1) % c.length], b = c[i], d = c[(i + 1) % c.length]; if (turn(a, b, d) < 0.45) { c.splice(i, 1); again = true; break; } } }
+      // circle / ellipse: every point about as far from the middle (a round line has no real corners)
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+      let er = 0; for (const a of q) { const e = Math.hypot((a[0] - cx) / (rx || 1e-9), (a[1] - cy) / (ry || 1e-9)) - 1; er += e * e; }
+      er = Math.sqrt(er / q.length);
+      if ((c.length > 5 || c.length < 3 || er < 0.09) && er < 0.2) {
+        const round = Math.abs(rx - ry) < 0.18 * Math.max(rx, ry), R = (rx + ry) / 2, n = 72, out = [];
+        for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI; out.push(P(cx + (round ? R : rx) * Math.cos(t), cy + (round ? R : ry) * Math.sin(t))); }
+        return out;
+      }
+      if (c.length === 4) {
+        // rectangle: square to the sheet when it's close, else square to its own sides; a near-square becomes a square
+        const sides = [0, 1, 2, 3].map(i => Math.atan2(c[(i + 1) % 4][1] - c[i][1], c[(i + 1) % 4][0] - c[i][0]));
+        let o = 0, sx = 0, sy = 0; for (const a of sides) { const m = ((a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); sx += Math.cos(4 * m); sy += Math.sin(4 * m); }
+        o = Math.atan2(sy, sx) / 4; if (Math.abs(o) < 8 * Math.PI / 180 || Math.abs(o - Math.PI / 2) < 8 * Math.PI / 180) o = 0;
+        const ux = [Math.cos(o), Math.sin(o)], uy = [-Math.sin(o), Math.cos(o)];
+        const pu = c.map(p => p[0] * ux[0] + p[1] * ux[1]), pv = c.map(p => p[0] * uy[0] + p[1] * uy[1]);
+        let u0 = Math.min(...pu), u1 = Math.max(...pu), v0 = Math.min(...pv), v1 = Math.max(...pv);
+        if (Math.abs((u1 - u0) - (v1 - v0)) < 0.1 * Math.max(u1 - u0, v1 - v0)) { const s2 = ((u1 - u0) + (v1 - v0)) / 2, mu = (u0 + u1) / 2, mv = (v0 + v1) / 2; u0 = mu - s2 / 2; u1 = mu + s2 / 2; v0 = mv - s2 / 2; v1 = mv + s2 / 2; }
+        const at = (u, v) => P(u * ux[0] + v * uy[0], u * ux[1] + v * uy[1]);
+        return [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), at(u0, v0)];
+      }
+      if (c.length >= 3 && c.length <= 6) return c.concat([c[0]]).map(p => P(p[0], p[1]));
+      return null;
+    }
+    // open line with a few corners (a right angle, an L, a zig-zag): straight sides, each at level / plumb / 45 when close
+    if (crn.length >= 3 && crn.length <= 7) {
+      const out = [crn[0]];
+      for (let i = 1; i < crn.length; i++) {
+        const a = out[i - 1], b = crn[i], len = Math.hypot(b[0] - crn[i - 1][0], b[1] - crn[i - 1][1]), ang = snapAng(Math.atan2(b[1] - crn[i - 1][1], b[0] - crn[i - 1][0]));
+        out.push([a[0] + Math.cos(ang) * len, a[1] + Math.sin(ang) * len]);
+      }
+      return out.map(p => P(p[0], p[1]));
+    }
+    return null;
+  }
+  const r4 = n => Math.round(n * 10000) / 10000;
+  window.SheetInk = { rad, smoothD, inkPath, markEl, simplify, shape };
 })();
 </script>
 <script>
@@ -3239,6 +3306,19 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (DOC) { renderItems(); draw(); }
   };
 
+  // ---------- (user, Dec 8) hold the Pencil still for 2 seconds at the end of a line: it becomes the clean shape -
+  // a straight line, a right angle, a rectangle / square, a circle / ellipse, a triangle ----------
+  const HOLD_MS = 2000; let holdT = null, holdAt = null;
+  function holdReset(p) { clearTimeout(holdT); holdAt = p; holdT = setTimeout(snapShape, HOLD_MS); }
+  function snapShape() {
+    holdT = null;
+    if (!live || live.erase || live.snapped || !live.pts || live.pts.length < 3 || pts.size !== 1) return;
+    const r = SheetInk.shape(live.pts); if (!r) return;
+    live.pts = r; live.snapped = true; live.raw = null; inkClear(); liveLine(0);
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+  }
+  // ---------- (user, Dec 8) two fingers tapped twice: Undo ----------
+  let two = null, lastTwoTap = 0;
   // ---------- touch: the editor's tools never get a pointer ----------
   const pts = new Map(); let gest = null, live = null, tapStart = null;
   const scr = ev => { const r = svg.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
@@ -3270,12 +3350,13 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     { const q = scr(ev); q.pen = ev.pointerType === 'pen'; q.touch = ev.pointerType === 'touch'; pts.set(ev.pointerId, q); }
     if (pts.size === 2) {                      // two fingers: pinch, and drop a line just started
       if (live && live.erase && live.erase.length) { undo.push(step({ erase: live.erase }, live.sheet)); redo.length = 0; }
-      live = null; tapStart = null; inkClear();
+      live = null; tapStart = null; inkClear(); clearTimeout(holdT);
+      { const [a0, b0] = [...pts.values()]; two = (a0.touch && b0.touch) ? { t: Date.now(), a: [...a0], b: [...b0], moved: false, s: view.s, x: view.x, y: view.y } : null; }
       const [a, b] = [...pts.values()];
       gest = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: view.s, x: view.x, y: view.y };
       draw(); return;
     }
-    if (pts.size > 2) { gest = null; return; }
+    if (pts.size > 2) { gest = null; two = null; return; }
     tapStart = { p: scr(ev), t: Date.now(), moved: false, vx: view.x, vy: view.y, paper: toPaper(ev) };
     if (S.mode === 'draw' && DOC && !flipping && !animating && !(S.pen && ev.pointerType === 'touch')) {
       const pr = ev.pointerType === 'pen' ? (ev.pressure || 0.5) : 0.5, q = toPaper(ev).map(n => Math.round(n * 10000) / 10000);
@@ -3283,7 +3364,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
       else {
         live = { tool: S.tool, pts: [[Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000, pr]], color: S.tool === 'hi' ? S.hcolor : S.color, w: SIZES[S.tool][S.size], pen: ev.pointerType === 'pen', sheet: curSheet(), page: DOC.pages[PI].name };
         if (S.tool === 'hi') live.pts[0].length = 2;
-        liveLine();
+        liveLine(); holdReset(scr(ev));
       }
     }
   }, true);
@@ -3293,6 +3374,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     { const q = scr(ev), o = pts.get(ev.pointerId); q.pen = o.pen; q.touch = o.touch; pts.set(ev.pointerId, q); }
     if (pts.size === 2 && gest) {
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (two && !two.moved && (Math.hypot(a[0] - two.a[0], a[1] - two.a[1]) > 14 || Math.hypot(b[0] - two.b[0], b[1] - two.b[1]) > 14)) two.moved = true;
       const ns = Math.max(15, Math.min(4000, gest.s * d / gest.d));
       view.x = c[0] - (gest.c[0] - gest.x) * ns / gest.s; view.y = c[1] - (gest.c[1] - gest.y) * ns / gest.s; view.s = ns; applyView();
       return;
@@ -3301,6 +3383,8 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     const p = scr(ev), dx = p[0] - tapStart.p[0], dy = p[1] - tapStart.p[1];
     if (Math.hypot(dx, dy) > 8) tapStart.moved = true;
     if (live) {
+      if (live.snapped) return;                 // (a line made into its shape stays as it is until the Pencil lifts)
+      if (!live.erase && holdAt && Math.hypot(p[0] - holdAt[0], p[1] - holdAt[1]) > 5) holdReset(p);
       // (every point the screen saw, not just one per frame - fast strokes stay round)
       const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [], from = live.pts ? live.pts.length : 0;
       for (const e of (evs.length ? evs : [ev])) {
@@ -3328,7 +3412,18 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     ev.stopPropagation();
     pts.delete(ev.pointerId);
     if (pts.size) { if (pts.size === 1) { gest = null; const [q] = [...pts.values()]; tapStart = { p: q, t: Date.now(), moved: true, vx: view.x, vy: view.y }; } return; }
-    gest = null;
+    gest = null; clearTimeout(holdT); holdT = null;
+    // (two fingers down and up quickly, without moving: a two-finger tap; two of them close together = Undo, and the
+    //  little zoom the taps made is put back)
+    if (two) {
+      const t2 = two; two = null;
+      if (!t2.moved && Date.now() - t2.t < 350) {
+        view.s = t2.s; view.x = t2.x; view.y = t2.y; applyView();
+        if (Date.now() - lastTwoTap < 450) { lastTwoTap = 0; $c('crewUndo').click(); toast('Undo'); }
+        else lastTwoTap = Date.now();
+      }
+      tapStart = null; return;
+    }
     if (live) {
       const m = live; live = null; inkClear();
       if (resizeLater) setTimeout(onResize, 0);
@@ -3338,9 +3433,9 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
       if (still) { const hit = pinAt(tapStart.p); if (hit) { draw(); tapStart = null; return openDlg(hit); } }
       if (m.pts.length > 1 || still) {
         // (the last point lands where the Pencil lifted - the input smoothing doesn't cut the line short)
-        if (m.raw && m.pts.length > 1) { const l = m.pts[m.pts.length - 1]; if (Math.hypot(m.raw[0] - l[0], m.raw[1] - l[1]) > 1e-3) { const pt = [Math.round(m.raw[0] * 1000) / 1000, Math.round(m.raw[1] * 1000) / 1000]; if (m.tool !== 'hi') pt.push(Math.round((m.raw[2] || l[2] || 0.5) * 100) / 100); m.pts.push(pt); } }
+        if (!m.snapped && m.raw && m.pts.length > 1) { const l = m.pts[m.pts.length - 1]; if (Math.hypot(m.raw[0] - l[0], m.raw[1] - l[1]) > 1e-3) { const pt = [Math.round(m.raw[0] * 1000) / 1000, Math.round(m.raw[1] * 1000) / 1000]; if (m.tool !== 'hi') pt.push(Math.round((m.raw[2] || l[2] || 0.5) * 100) / 100); m.pts.push(pt); } }
         // (fewer points where it runs straight - within a tenth of the line's width - smaller to save and to draw)
-        const pts2 = simplify(m.pts, m.w * (m.tool === 'hi' ? 0.05 : 0.1));
+        const pts2 = m.snapped ? m.pts : simplify(m.pts, m.w * (m.tool === 'hi' ? 0.05 : 0.1));
         const id = nid('k'), mk = { id, tool: m.tool, sheet: m.sheet, page: m.page, pts: pts2, color: m.color, w: m.w, by: S.me, at: today() };
         applyOne('mark', mk); persist('mark', mk); undo.push(step({ add: [mk] }, m.sheet)); redo.length = 0; inkBar();
       }
