@@ -370,13 +370,8 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   const signedIn = new Promise(res => { const u = auth.onAuthStateChanged(x => { if (x) { u(); res(x); } else location.replace('./?next=' + encodeURIComponent(location.pathname + location.search)); }); });
 
   // ---------- the drawings: in pieces, put back together; kept on this iPad for no-signal days ----------
-  async function pieces(kind, info) {
-    if (!info || !info.ver || !info.parts) return '';
-    const one = async ref => { try { const c = await ref.get({ source: 'cache' }); if (c.exists) return c; } catch (e) {} return ref.get(); };
-    const parts = await Promise.all([...Array(info.parts).keys()].map(i => one(job.collection('files').doc(`${info.ver}_${kind}_${i}`))));
-    if (parts.some(p => !p.exists)) throw new Error('the drawings are being updated - try again in a moment');
-    return parts.map(p => p.data().d || '').join('');
-  }
+  // (the drawings: from this device's own store when it has them, else fetched once - common.js)
+  const pieces = (kind, info) => window.CREW_DRAWINGS.get(KEY, kind, info);
   let loadedVer = '';
   const state = { punch: {}, marks: {} };
   const out = () => ({ punch: Object.values(state.punch), marks: Object.values(state.marks) });
@@ -405,8 +400,11 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       const [[office, ovGot], common] = await Promise.all([offRead(),
         db.collection('config').doc('common').get().then(d => d.exists ? d.data().items || [] : []).catch(() => [])]);
       loadedVer = ((sv || {}).ver || '') + '/' + ((ovGot || {}).ver || '');
-      // (the live view's first answer is what's there now - read once, not twice)
-      await live();
+      // (the live view's first answer is what's there now - read once, not twice; the sheets show without waiting
+      //  more than a moment for it - punch items and lines fill in when it answers)
+      let liveReady = false; const lv = live().then(() => { liveReady = true; });
+      await Promise.race([lv, new Promise(r => setTimeout(r, 1200))]);
+      if (!liveReady) lv.then(() => window.CREW_LIVE && window.CREW_LIVE(out()));
       // (changes kept on this iPad from last time, not up yet: said so until they are)
       open++; setTimeout(sync); db.waitForPendingWrites().then(() => { open--; sync(); }, () => { open--; sync(); });
       try { if (sv === j.sheets) localStorage.setItem(LK, JSON.stringify({ sheets: j.sheets, office: office ? ovGot : (last && last.sheets && last.sheets.ver === (sv || {}).ver ? last.office : null) })); } catch (e) {}
@@ -471,11 +469,11 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     }).catch(() => {}).then(() => numbering.delete(ref.id));
   }
   // (an item of mine still without a number - made with no signal, the app closed since - gets it when it can)
-  // (any device numbers an item still without one - its maker may never open the app again; the room count is taken
+  // (any device numbers an item still without one after a minute - its maker may never open the app again; the room count is taken
   //  in a transaction, so two devices never give the same number - review 4)
   function numberMine() {
     if (!navigator.onLine) return;
-    for (const p of Object.values(state.punch)) if (!Number.isInteger(p.n) && p.sheet && !p.deleted) number(job.collection('punch').doc(p.id), p.room || 'General');
+    for (const p of Object.values(state.punch)) if (!Number.isInteger(p.n) && p.sheet && !p.deleted && (p.by === me() || Date.now() - Date.parse(p.at || 0) > 60000)) number(job.collection('punch').doc(p.id), p.room || 'General');
   }
   window.addEventListener('online', numberMine);
 

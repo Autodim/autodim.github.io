@@ -92,7 +92,9 @@ auth.onAuthStateChanged(async u => {
   // (back to the job the sign-in started from - only ever a page of this app)
   const next = new URLSearchParams(location.search).get('next');
   if (next) { try { const u = new URL(next, location.href); const here = new URL('./', location.href); if (u.origin === location.origin && u.pathname === here.pathname + 'job.html') { location.replace(u.pathname + u.search); return; } } catch (e) {} }
-  unsub = db.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); },
+  unsub = db.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
+      // (every job's drawings fetched in the background, so a job opens at once - and at a site with no signal)
+      if (!s.metadata || !s.metadata.fromCache) window.CREW_DRAWINGS.prefetch(JOBS.slice()); },
     e => { $('list').innerHTML = `<div class="msg">${e && e.code === 'permission-denied'
       ? `Your Google account <b>${esc(u.email)}</b> isn't on the crew list yet. Ask the office to add it, then open the app again.`
       : 'The jobs could not be loaded - check you have signal. ' + esc(e && e.message || '')}</div>`; });

@@ -20,3 +20,56 @@
   };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
+
+// ---------- the drawings (Dec 8, 'closer to instant'): kept on the device per version, outside the database ----------
+// Fetched once straight from the database's web address (not through its offline store - big records made Safari
+// slow to save them), squeezed by the office (gzip), kept in this device's own store; a job opens from there with no
+// download at all. The job list fetches every job's drawings in the background, so a job is ready before it's tapped.
+(function () {
+  const STORE = 'crew-drawings';
+  const where = (job, kind, ver) => `/crew-drawings/${job}/${kind}/${ver}`;
+  const open = () => (window.caches ? caches.open(STORE) : Promise.reject(new Error('no store')));
+  async function kept(job, kind, info) {
+    try { const c = await open(); const r = await c.match(where(job, kind, info.ver)); return r ? await r.text() : null; } catch (e) { return null; }
+  }
+  async function piece(job, name) {
+    const fb = window.firebase;
+    if (fb.__restGet) return fb.__restGet(`jobs/${job}/files/${name}`);          // (the tests' stand-in)
+    const u = fb.auth().currentUser; if (!u) throw new Error('not signed in');
+    const tok = await u.getIdToken();
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${window.CREW_FIREBASE.projectId}/databases/(default)/documents/jobs/${job}/files/${name}`,
+      { headers: { Authorization: 'Bearer ' + tok } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('the drawings could not be fetched (' + r.status + ')');
+    const j = await r.json(), f = j.fields || {};
+    return { d: f.d && f.d.stringValue, z: f.z && f.z.stringValue };
+  }
+  async function gunzip(b64) {
+    if (!window.DecompressionStream) throw new Error('this iPad needs updating (iOS 16.4 or newer) to open the drawings');
+    const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  const busy = new Map();
+  async function get(job, kind, info) {
+    if (!info || !info.ver || !info.parts) return '';
+    const have = await kept(job, kind, info); if (have != null) return have;
+    const k = where(job, kind, info.ver);
+    if (busy.has(k)) return busy.get(k);
+    const p = (async () => {
+      const ps = await Promise.all([...Array(info.parts).keys()].map(i => piece(job, `${info.ver}_${kind}_${i}`)));
+      if (ps.some(x => !x)) throw new Error('the drawings are being updated - try again in a moment');
+      const text = info.enc === 'gz' ? await gunzip(ps.map(x => x.z || '').join('')) : ps.map(x => x.d || '').join('');
+      try {
+        const c = await open(); await c.put(k, new Response(text, { headers: { 'Content-Type': 'application/json' } }));
+        // (older versions of this job's drawings go - all but the one just before, kept for no-signal days)
+        const ks = await c.keys(), mine = ks.filter(r => new URL(r.url).pathname.startsWith(`/crew-drawings/${job}/${kind}/`) && new URL(r.url).pathname !== k);
+        for (const r of mine.slice(0, Math.max(0, mine.length - 1))) await c.delete(r);
+      } catch (e) {}
+      return text;
+    })();
+    busy.set(k, p); try { return await p; } finally { busy.delete(k); }
+  }
+  window.CREW_DRAWINGS = { get, kept: async (job, kind, info) => (info && info.ver ? kept(job, kind, info) : null),
+    // (the job list: each job's drawings fetched one after another in the background)
+    async prefetch(jobs) { for (const j of jobs) { try { await get(j.id, 's', j.sheets); await get(j.id, 'o', j.office); } catch (e) {} } } };
+})();

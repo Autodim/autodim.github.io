@@ -1,6 +1,6 @@
 // SheetSmith Crew - keeps the app itself on the device so it opens with no signal (Dec 8). The jobs, punch
 // items and mark-ups are kept by Firebase on the device; this keeps the pages and the code they run.
-const V = 'crew-4b489a4ec7';
+const V = 'crew-57acede4ff';
 const SHELL = ['./', 'index.html', 'job.html', 'config.js', 'common.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'crew-drawings').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
