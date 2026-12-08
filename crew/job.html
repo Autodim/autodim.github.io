@@ -213,6 +213,9 @@ main { grid-template-columns: 190px minmax(0, 1fr) !important; }
 #crewList .ft { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
 #crewList .ft button, #crewList .hd button { font: inherit; font-size: 14px; min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 #crewList .ft .primary { background: var(--accent); color: var(--on-accent); border: 0; }
+#crewList .ft .danger { color: #b42318; margin-left: auto; }
+#crewList .it.pdf { align-items: center; }
+#crewList .it.pdf .pdfOpen { font: inherit; font-size: 13.5px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); flex: none; }
 #crewList .empty { color: var(--mute); padding: 20px 0; }
 
 /* punch item dialog */
@@ -379,6 +382,58 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   // ---------- the drawings: in pieces, put back together; kept on this iPad for no-signal days ----------
   // (the drawings: from this device's own store when it has them, else fetched once - common.js)
   const pieces = (kind, info) => window.CREW_DRAWINGS.get(KEY, kind, info);
+  // ---------- punch list PDFs: kept on this iPad, sent up in pieces (jobs/<job>/pdfs + pdfparts) ----------
+  const PDF = (() => {
+    const CH = 600000, urls = new Map(); let remote = {}, unsub = null;
+    const where = id => `/crew-pdfs/${KEY}/${id}`;
+    const store = () => caches.open('crew-drawings');
+    async function keepBlob(id, blob) { try { await (await store()).put(where(id), new Response(blob, { headers: { 'Content-Type': 'application/pdf' } })); } catch (e) {} }
+    async function blobOf(id) { try { const r = await (await store()).match(where(id)); return r ? await r.blob() : null; } catch (e) { return null; } }
+    const local = async () => (await window.CREW_KEEP.get(KEY, 'pdfs')) || [];
+    async function addLocal(m) { const l = (await local()).filter(x => x.id !== m.id); l.unshift(m); await window.CREW_KEEP.put(KEY, 'pdfs', l.slice(0, 60)); changed(); }
+    async function mark(id, patch) { const l = await local(); const m = l.find(x => x.id === id); if (m) { Object.assign(m, patch); await window.CREW_KEEP.put(KEY, 'pdfs', l); } }
+    const b64 = async blob => { const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+    const sending = new Set();
+    async function send(id) {
+      if (sending.has(id)) return; sending.add(id);
+      try {
+        const m = (await local()).find(x => x.id === id), blob = await blobOf(id); if (!m || !blob || m.sent) return;
+        const d = await b64(blob), n = Math.max(1, Math.ceil(d.length / CH));
+        // (the pieces first, then the record that lists it - nobody sees half a PDF)
+        await Promise.all([...Array(n).keys()].map(i => job.collection('pdfparts').doc(`${id}_${i}`).set({ d: d.slice(i * CH, (i + 1) * CH), i })));
+        await job.collection('pdfs').doc(id).set({ name: m.name, by: me(), at: m.at, size: blob.size, parts: n, updatedAt: TS() });
+        await mark(id, { sent: true }); changed();
+      } catch (e) { /* (no signal: tried again when the job opens or the signal is back) */ }
+      finally { sending.delete(id); }
+    }
+    async function sendWaiting() { for (const m of await local()) if (!m.sent) send(m.id); }
+    window.addEventListener('online', sendWaiting);
+    function watch() {
+      if (unsub) return;
+      unsub = job.collection('pdfs').onSnapshot(s => {
+        if (s.metadata && s.metadata.fromCache && !s.size) return;
+        remote = {}; s.docs.forEach(d => { const x = d.data(); remote[d.id] = { id: d.id, name: x.name, by: x.by, at: x.at, size: x.size, parts: x.parts, sent: true }; });
+        changed();
+      }, () => {});
+    }
+    async function list() { watch(); const l = await local(), have = new Set(l.map(x => x.id)); return l.concat(Object.values(remote).filter(x => !have.has(x.id))).sort((a, b) => String(b.at).localeCompare(String(a.at))); }
+    // (an object URL ready before the tap, so the tap itself opens it - Safari only opens a page straight from a tap)
+    async function url(id) {
+      if (urls.has(id)) return urls.get(id);
+      let blob = await blobOf(id);
+      if (!blob && remote[id]) {
+        const n = remote[id].parts || 1;
+        const ps = await Promise.all([...Array(n).keys()].map(i => job.collection('pdfparts').doc(`${id}_${i}`).get()));
+        if (ps.some(x => !x.exists)) return null;
+        const bin = atob(ps.map(x => x.data().d || '').join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        blob = new Blob([u8], { type: 'application/pdf' }); keepBlob(id, blob);
+      }
+      if (!blob) return null;
+      const u = URL.createObjectURL(blob); urls.set(id, u); return u;
+    }
+    let ct = null; function changed() { clearTimeout(ct); ct = setTimeout(() => window.CREW_PDFS && window.CREW_PDFS(), 50); }
+    return { keepBlob, addLocal, send, sendWaiting, list, url };
+  })();
   let loadedVer = '';
   const state = { punch: {}, marks: {} };
   const out = () => ({ punch: Object.values(state.punch), marks: Object.values(state.marks) });
@@ -423,6 +478,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       await Promise.race([lv, new Promise(r => setTimeout(r, 1200))]);
       if (!liveReady) lv.then(() => window.CREW_LIVE && window.CREW_LIVE(out()));
       // (changes kept on this iPad from last time, not up yet: said so until they are)
+      PDF.sendWaiting();
       open++; setTimeout(sync); db.waitForPendingWrites().then(() => { open--; sync(); }, () => { open--; sync(); });
       try { if (sv === j.sheets) localStorage.setItem(LK, JSON.stringify({ sheets: j.sheets, office: office ? ovGot : (last && last.sheets && last.sheets.ver === (sv || {}).ver ? last.office : null) })); } catch (e) {}
       return { sheets, office, job: Object.assign({ key: KEY }, j, { updated: j.updated || '' }), crew: out(), me: me(), common };
@@ -458,18 +514,24 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       return Promise.resolve({ id: ref.id, url: '' });
     },
     // (the punch list as a PDF, made right here - works with no signal; photos at full size where this iPad has them)
+    // (user, Dec 8: no 'save to' box) the punch list PDF is made here, kept in the app (Saved PDFs in the punch list,
+    // opens with no signal) and sent up so the office gets it in SheetSmith - and the other iPads see it too
     async pdf() {
-      const j = (await job.get().catch(() => null)) || null, info = Object.assign({}, j && j.exists ? j.data() : {}, window.CREW_JOBINFO || {});
+      const kj = await window.CREW_KEEP.get(KEY, 'job');
+      const info = Object.assign({}, kj || {}, window.CREW_JOBINFO || {});
       const blob = await window.CREW_PUNCH_PDF(info, Object.values(state.punch), ph => ph.id ? window.CREW_API.photoData(ph.id).catch(() => '') : '');
-      const name = `${(info.name || 'Job').replace(/[\\/:*?"<>|]+/g, ' ')} - Punch List - ${new Date().toISOString().slice(0, 10)}.pdf`;
-      const file = new File([blob], name, { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: name }); return { message: 'Punch list PDF ready' }; } catch (e) { if (e && e.name === 'AbortError') return { message: 'Not shared' }; }
-      }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      return { message: 'Punch list PDF saved' };
+      const stamp = new Date(), hm = stamp.toTimeString().slice(0, 5).replace(':', '');
+      const name = `${(info.name || 'Job').replace(/[\\/:*?"<>|]+/g, ' ').trim()} - Punch List - ${stamp.toISOString().slice(0, 10)} ${hm}.pdf`.slice(0, 150);
+      const id = 'pdf' + stamp.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
+      const meta = { id, name, by: me(), at: stamp.toISOString(), size: blob.size, sent: false };
+      await PDF.keepBlob(id, blob);
+      await PDF.addLocal(meta);
+      PDF.send(id);
+      return { message: 'Punch list PDF saved - in Saved PDFs below; the office gets it in SheetSmith', id };
     },
-    photoData: id => job.collection('photos').doc(id).get().then(d => d.exists ? 'data:image/jpeg;base64,' + d.data().data : ''),
+    pdfs: () => PDF.list(),
+    pdfUrl: id => PDF.url(id),
+        photoData: id => job.collection('photos').doc(id).get().then(d => d.exists ? 'data:image/jpeg;base64,' + d.data().data : ''),
   };
 
   // ---------- a new item's number in its room: the next one, taken together with the room's count (two iPads
@@ -3455,10 +3517,13 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
       ${refused().length ? `<div class="bd" style="flex:none;border-top:1px solid var(--line)"><div class="room" style="color:#b45309;border-color:#b45309">Not saved (${refused().length})</div>
         ${refused().map(r => `<div class="it"><div class="tx">${esc((r.obj && r.obj.patch && r.obj.patch.text) || r.kind)} <span class="meta">${esc(r.why)} - add it again, or tell the office</span></div></div>`).join('')}
         <button id="crewDismiss" style="margin-top:8px">Clear this list</button></div>` : ''}
-      <div class="ft"><button class="primary" id="crewPdf">Punch list PDF</button></div>`;
+      ${API.pdfs ? `<div class="bd" id="crewPdfs" style="flex:none;border-top:1px solid var(--line)"></div>` : ''}
+      <div class="ft"><button class="primary" id="crewPdf">Punch list PDF</button>${Object.keys(S.punch).length ? '<button id="crewDelAll" class="danger">Delete all punch items</button>' : ''}</div>`;
     $c('crewClose').onclick = () => { list.hidden = true; };
     $c('crewOpen').onclick = () => { S.open = !S.open; renderList(); };
     $c('crewPdf').onclick = makePdf;
+    if ($c('crewDelAll')) $c('crewDelAll').onclick = deleteAll;
+    if (API.pdfs) showPdfs();
     if ($c('crewDismiss')) $c('crewDismiss').onclick = () => { lsSet(QKEY + ':refused', null); saveState(queue.length ? 'Saving…' : 'Saved'); renderList(); };
     list.querySelectorAll('.it[data-id]').forEach(row => {
       const p = S.punch[row.dataset.id];
@@ -3479,13 +3544,42 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (window.innerWidth < 900) list.hidden = true;
   }
 
+  // (user, Dec 8) every punch item on the job taken off at once - asked first, with the count
+  function deleteAll() {
+    const ids = Object.keys(S.punch); if (!ids.length) return;
+    if (!confirm(`Delete all ${ids.length} punch item${ids.length > 1 ? 's' : ''} on this job?\n\nThey come off every iPad and the office's list. This can't be undone.`)) return;
+    for (const id of ids) { applyOne('unpunch', { id }); persist('unpunch', { id }); }
+    draw(); renderList(); toast(`${ids.length} punch item${ids.length > 1 ? 's' : ''} deleted`);
+  }
+  // (the PDFs made on this job: kept in the app - tap to open, no signal needed once it's on this iPad)
+  const PDFURL = {};
+  async function showPdfs() {
+    const box = $c('crewPdfs'); if (!box) return;
+    let l = []; try { l = await API.pdfs(); } catch (e) {}
+    if (!l.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.style.display = '';
+    box.innerHTML = `<div class="room">Saved PDFs</div>` + l.slice(0, 20).map(m => `<div class="it pdf" data-pdf="${esc(m.id)}"><div class="tx">${esc(m.name)}
+      <span class="meta">${esc(m.by || '')}${m.sent ? '' : ' · goes to the office when there\'s signal'}</span></div><button class="pdfOpen">Open</button></div>`).join('');
+    box.querySelectorAll('.it.pdf').forEach(row => {
+      const id = row.dataset.pdf, b = row.querySelector('.pdfOpen');
+      // (ready before the tap: Safari opens a page only straight from the tap itself)
+      if (!PDFURL[id]) API.pdfUrl(id).then(u => { if (u) PDFURL[id] = u; }).catch(() => {});
+      b.onclick = () => {
+        if (PDFURL[id]) { if (!window.open(PDFURL[id], '_blank')) location.href = PDFURL[id]; return; }
+        toast('Getting the PDF… tap Open again in a moment');
+        API.pdfUrl(id).then(u => { if (u) PDFURL[id] = u; else toast('That PDF needs signal the first time'); }).catch(() => toast('That PDF needs signal the first time'));
+      };
+    });
+  }
+  window.CREW_PDFS = () => { if (!list.hidden) showPdfs(); };
+
   // ---------- the punch list PDF (the shop's punch-list layout) ----------
   async function makePdf() {
     // (made by the server from the saved punch list, with the photos - the iPad only asks for it)
     if (!Object.keys(S.punch).length) return toast('No punch items yet');
     if (queue.length) return toast('Still saving - try again in a moment');
     toast('Making the punch list PDF…');
-    try { const r = await API.pdf(); if (r && r.url) window.open(r.url, '_blank', 'noopener'); toast((r && r.message) || 'Punch list PDF saved in the job\'s Punch Lists folder'); }
+    try { const r = await API.pdf(); if (r && r.url) window.open(r.url, '_blank', 'noopener'); toast((r && r.message) || 'Punch list PDF saved in the job\'s Punch Lists folder'); if (API.pdfs) showPdfs(); }
     catch (e) { toast('The PDF could not be made - try again with signal'); }
   }
 
