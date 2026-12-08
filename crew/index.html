@@ -94,9 +94,10 @@ auth.onAuthStateChanged(async u => {
   const next = new URLSearchParams(location.search).get('next');
   if (next) { try { const u = new URL(next, location.href); const here = new URL('./', location.href); if (u.origin === location.origin && u.pathname === here.pathname + 'job.html') { location.replace(u.pathname + u.search); return; } } catch (e) {} }
   // (the list kept on this iPad shows at once - and with no signal; the live list replaces it)
-  try { const k = JSON.parse(localStorage.getItem('crew-jobs:' + (u.email || '')) || 'null'); if (Array.isArray(k)) { JOBS = k; render(); } } catch (e) {}
-  unsub = db.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
-      try { localStorage.setItem('crew-jobs:' + (u.email || ''), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office })))); } catch (e) {}
+  try { const k = JSON.parse(localStorage.getItem('crew-jobs:' + (u.email || '').toLowerCase()) || 'null'); if (Array.isArray(k)) { JOBS = k; render(); } } catch (e) {}
+  unsub = db.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { if (s.metadata && s.metadata.fromCache && JOBS.length) return;   // (no signal: the kept list stays)
+      JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
+      try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office })))); } catch (e) {}
       // (every job's drawings fetched in the background, so a job opens at once - and at a site with no signal)
       //  (each time the list changes - on the first look too, even when the list came from this device)
       window.CREW_DRAWINGS.prefetch(JOBS.slice()); },

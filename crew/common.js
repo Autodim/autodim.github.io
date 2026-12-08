@@ -15,7 +15,7 @@
     // (the home-screen app can't open a second window: the sign-in takes over the page and comes back)
     return (standalone || cfg.authDomain === location.hostname) ? a.signInWithRedirect(p) : a.signInWithPopup(p);
   };
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
 // ---------- the drawings (Dec 8, 'closer to instant'): kept on the device per version, outside the database ----------

@@ -115,6 +115,13 @@ aside { background: var(--panel); border-color: var(--line); border-style: solid
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: 12px; color: var(--mute); }
 .keys kbd { font-family: var(--mono); font-size: 11px; color: var(--fg); background: var(--table); border-radius: 3px; padding: 1px 5px; justify-self: start; }
 .toggle { display: flex; gap: 8px; align-items: center; font-size: 12.5px; }
+.layers { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }
+.lyrow { display: flex; align-items: center; gap: 4px; border-radius: 6px; padding: 1px 2px; }
+.lyrow.cur { background: var(--accent-soft); }
+.lyname { flex: 1; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 12.5px; padding: 5px 4px; cursor: pointer; border-radius: 4px; }
+.lyrow.cur .lyname { font-weight: 600; }
+.lyb { background: none; border: 1px solid transparent; border-radius: 4px; width: 28px; height: 26px; cursor: pointer; font-size: 13px; color: inherit; opacity: .55; }
+.lyb.on { opacity: 1; } .lyb:hover { border-color: var(--line); opacity: 1; }
 .note { font-size: 12px; color: var(--mute); line-height: 1.45; }
 .note b { color: var(--fg); font-weight: 500; }
 #toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: #1b2a3a; color: #ffffff; padding: 8px 14px; border-radius: 7px; font-size: 12.5px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
@@ -382,8 +389,12 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     async load() {
       await signedIn;
       // (the job's record: from the database when it answers within a few seconds, else the copy kept on this iPad)
-      const K = window.CREW_KEEP, kept = await K.get(KEY, 'job');
-      let js = null; try { js = await Promise.race([job.get(), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), kept ? 4000 : 20000))]); } catch (e) { if (!kept) throw e; }
+      // (a job never opened here: its entry in the job list kept on this iPad - the list fetched its drawings too)
+      const K = window.CREW_KEEP;
+      let kept = await K.get(KEY, 'job');
+      if (!kept) try { kept = (JSON.parse(localStorage.getItem('crew-jobs:' + me()) || '[]') || []).find(x => x && x.id === KEY) || null; } catch (e) {}
+      const wait = !navigator.onLine && kept ? 0 : kept ? 4000 : 20000;
+      let js = null; try { js = await Promise.race([job.get(), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), wait))]); } catch (e) { if (!kept) throw e; }
       if (js && !js.exists) throw new Error('JOBGONE: this job is not on the crew app any more');
       const j = js ? js.data() : kept;
       if (js) K.put(KEY, 'job', j);
@@ -502,15 +513,19 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     let p1 = true, m1 = true;
     let a, b; const pa = new Promise(r => a = r), pb = new Promise(r => b = r);
     job.collection('punch').onSnapshot(s => {
-      if (p1) { p1 = false; state.punch = {}; }          // (the first answer is the whole list: what was kept gives way)
-      s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.punch[c.doc.id]; else state.punch[c.doc.id] = Object.assign(x, { id: c.doc.id }); });
+      // (the database's first real answer is the whole list: what was kept on the iPad gives way to it. An answer
+      //  made up with no signal (empty - nothing is stored by the database itself) never wipes what was kept)
+      const real = !(s.metadata && s.metadata.fromCache);
+      if (p1 && real) { p1 = false; state.punch = {}; s.docs.forEach(d => { const x = d.data(); if (!x.deleted) state.punch[d.id] = Object.assign(x, { id: d.id }); }); }
+      else s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.punch[c.doc.id]; else state.punch[c.doc.id] = Object.assign(x, { id: c.doc.id }); });
       a(); tell(); if (!s.metadata || !s.metadata.fromCache) numberMine();
-    }, e => { a(); window.CREW_SYNC && window.CREW_SYNC('The punch list could not be read: ' + ((e && e.code) || e), true); });
+    }, e => { a(); if (navigator.onLine) window.CREW_SYNC && window.CREW_SYNC('The punch list could not be read: ' + ((e && e.code) || e), true); });
     job.collection('marks').onSnapshot(s => {
-      if (m1) { m1 = false; state.marks = {}; }
-      s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.marks[c.doc.id]; else state.marks[c.doc.id] = Object.assign(x, { id: c.doc.id, pts: unflat(x.pts, x.ptw) }); });
+      const real = !(s.metadata && s.metadata.fromCache);
+      if (m1 && real) { m1 = false; state.marks = {}; s.docs.forEach(d => { const x = d.data(); if (!x.deleted) state.marks[d.id] = Object.assign(x, { id: d.id, pts: unflat(x.pts, x.ptw) }); }); }
+      else s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.marks[c.doc.id]; else state.marks[c.doc.id] = Object.assign(x, { id: c.doc.id, pts: unflat(x.pts, x.ptw) }); });
       b(); tell();
-    }, e => { b(); window.CREW_SYNC && window.CREW_SYNC('The mark-ups could not be read: ' + ((e && e.code) || e), true); });
+    }, e => { b(); if (navigator.onLine) window.CREW_SYNC && window.CREW_SYNC('The mark-ups could not be read: ' + ((e && e.code) || e), true); });
     job.onSnapshot(d => { const x = d.exists ? d.data() : {}, v = (x.sheets || {}).ver ? (x.sheets || {}).ver + '/' + ((x.office || {}).ver || '') : ''; if (v && loadedVer && v !== loadedVer && window.CREW_NEW) window.CREW_NEW(); }, () => {});
     return Promise.all([pa, pb]).then(() => { first = false; });
   }
@@ -1226,6 +1241,31 @@ function itemByKey(key) {
 const svg = $('svg'), world = $('world'), stage = $('stage');
 let view = { x: 0, y: 0, s: 80 }; // paper inch -> screen px
 let showAD = true, showMine = true;
+// ---------- layers (user, Dec 8): SheetSmith's dimensions and notes locked by default, your markups the layer
+// you're on. A locked layer can't be picked, moved, retyped or deleted (clicks go through it); a layer made current
+// picks only its own items. New markups always go on My markups. Starts the same every time the sheets open.
+const LAYERS = [['mine', 'My markups'], ['dims', 'SheetSmith dimensions'], ['notes', 'SheetSmith notes and labels'], ['nums', 'Cabinet numbers'], ['draw', 'SheetSmith lines, boxes and tags']];
+const ICON = {
+  lock: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  unlock: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 7V5a3 3 0 0 1 5.8-1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  eye: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
+  eyeOff: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><path d="M2 14L14 2" stroke="currentColor" stroke-width="1.6"/></svg>' };
+const LOCK = { mine: false, dims: true, notes: true, nums: true, draw: true };
+const SHOW = { mine: true, dims: true, notes: true, nums: true, draw: true };
+let LAYER = 'mine';
+function layerOf(key, it) {
+  if (key.startsWith('my:')) return 'mine';
+  if (!it) return 'draw';
+  if (it.grp === 'nums') return 'nums';
+  if (it.t === 'dim') return 'dims';
+  if (it.t === 'text' || it.t === 'label') return 'notes';
+  return 'draw';
+}
+const pickable = l => !LOCK[l] && (LAYER === 'mine' || l === LAYER);
+function setLayer(l) { LAYER = l; if (sel && !pickable(layerOf(sel, itemByKey(sel)))) sel = null; renderItems(); renderProps(); }
+function setLock(l, on) { LOCK[l] = !!on; if (sel && !pickable(layerOf(sel, itemByKey(sel)))) sel = null; renderItems(); renderProps(); }
+function setShow(l, on) { SHOW[l] = !!on; if (sel && !SHOW[layerOf(sel, itemByKey(sel))]) sel = null; renderItems(); renderProps(); }
+window.EDITOR_LAYERS = { setLayer, setLock, setShow, LOCK, SHOW, get current() { return LAYER; } };
 function applyView() {
   world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.s})`);
   $('zPct').textContent = Math.round(view.s / 96 * 100) + '%';
@@ -1318,7 +1358,9 @@ function renderItems() {
   drawFrame(pg, fr);
   for (const k in BB) delete BB[k];
   for (const [key, it] of pageItems(pg)) {
-    const ig = document.createElementNS(NS, 'g'); ig.dataset.key = key; g.appendChild(ig);
+    const lay = layerOf(key, it); if (!SHOW[lay]) continue;
+    const ig = document.createElementNS(NS, 'g'); ig.dataset.key = key; ig.dataset.layer = lay; g.appendChild(ig);
+    if (!pickable(lay)) { ig.setAttribute('pointer-events', 'none'); ig.classList.add('locked'); }
     const R = svgBackend(ig); drawItem(it, R, key);
     const b = R.bb; if (b[0] > b[2]) continue;
     const pad = 4 / view.s, hit = document.createElementNS(NS, 'rect');
@@ -1793,7 +1835,13 @@ svg.addEventListener('pointerdown', ev => {
       if (dk !== sel) { sel = dk; renderSel(); renderProps(); }
       if (DOC.pages[PI].fixed && dk.startsWith('ad:')) return;      // (Job Check lines stay put)
       drag = { move: true, key: dk, start: P, moved: false, orig: clone(itemByKey(dk)), riders: riders(dk) };
-    } else { sel = null; renderSel(); renderProps(); drag = { pan: true, x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y }; stage.classList.add('panning'); }
+    } else {
+      // (a click on a locked SheetSmith item: it goes through, and says how to unlock it)
+      const hitL = Object.entries(BB).find(([k, b]) => !k.startsWith('my:') && P[0] >= b[0] && P[0] <= b[2] && P[1] >= b[1] && P[1] <= b[3]
+        && (() => { const it = itemByKey(k); return it && it.t !== 'rect' && !pickable(layerOf(k, it)); })());
+      if (hitL) { const l = layerOf(hitL[0], itemByKey(hitL[0])); toast(`${LAYERS.find(x => x[0] === l)[1]} are locked - unlock them under Layers (click an empty spot to see Layers)`); }
+      sel = null; renderSel(); renderProps(); drag = { pan: true, x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y }; stage.classList.add('panning');
+    }
     svg.setPointerCapture(ev.pointerId); return;
   }
   const S0 = snap(P), S = S0 || P;
@@ -1888,6 +1936,7 @@ svg.addEventListener('wheel', ev => {
 
 function editText(key) {
   if (DOC.pages[PI].fixed && key.startsWith('ad:')) return;
+  if (!pickable(layerOf(key, itemByKey(key)))) return;
   if (key.startsWith('ad:') && DOC.pages[PI].items[+key.slice(3)].grp === 'nums') return;      // (a cabinet number is the Mozaik number)
   const it = itemByKey(key); if (!it || it.text === undefined) return;
   const p = it.t === 'dim' ? (it.tc || [(it.ea[0] + it.eb[0]) / 2 - 0.2, (it.ea[1] + it.eb[1]) / 2 - 0.12]) : [it.box[0], it.box[1]];
@@ -2084,9 +2133,20 @@ function renderProps() {
   }
   sheetQuestions(P, pg);
   if (/^cover/i.test(pg.name)) signProps(P);
-  const t1 = el('input', { type: 'checkbox', id: 'showAD' }); t1.checked = showAD; t1.onchange = () => { showAD = t1.checked; sel = null; renderItems(); };
-  const t2 = el('input', { type: 'checkbox', id: 'showMine' }); t2.checked = showMine; t2.onchange = () => { showMine = t2.checked; sel = null; renderItems(); };
-  P.append(el('div', { class: 'field' }, el('label', { class: 'toggle' }, t1, 'Show SheetSmith dimensions and notes'), el('label', { class: 'toggle' }, t2, 'Show my markups')));
+  P.append(el('div', { class: 'eyebrow', style: 'margin-top:14px' }, 'Layers'));
+  const lt = el('div', { class: 'layers', role: 'list' });
+  for (const [l, name] of LAYERS) {
+    if (l === 'nums' && !SET.nums) continue;
+    const eye = el('button', { class: 'lyb', title: SHOW[l] ? 'Hide' : 'Show', 'aria-label': (SHOW[l] ? 'Hide ' : 'Show ') + name, 'aria-pressed': String(!SHOW[l]), onclick: () => setShow(l, !SHOW[l]) });
+    eye.innerHTML = SHOW[l] ? ICON.eye : ICON.eyeOff;
+    const lk = el('button', { class: 'lyb' + (LOCK[l] ? ' on' : ''), title: LOCK[l] ? 'Unlock' : 'Lock', 'aria-label': (LOCK[l] ? 'Unlock ' : 'Lock ') + name, 'aria-pressed': String(LOCK[l]), 'data-lock': l, onclick: () => setLock(l, !LOCK[l]) });
+    lk.innerHTML = LOCK[l] ? ICON.lock : ICON.unlock;
+    const nm = el('button', { class: 'lyname' + (LAYER === l ? ' cur' : ''), 'data-layer': l, 'aria-current': LAYER === l ? 'true' : 'false', onclick: () => setLayer(l) }, name);
+    lt.append(el('div', { class: 'lyrow' + (LAYER === l ? ' cur' : ''), role: 'listitem' }, nm, lk, eye));
+  }
+  P.append(lt, el('p', { class: 'note' }, LAYER === 'mine'
+    ? 'You\'re on My markups: new dimensions, notes and clouds go here. Unlock a SheetSmith layer to move or change its items.'
+    : 'Only ' + LAYERS.find(x => x[0] === LAYER)[1].toLowerCase() + ' can be picked' + (LOCK[LAYER] ? ' - unlock the layer first' : '') + '. New markups still go on My markups.'));
   const offs = Object.keys(o.nums || {}).filter(k => o.nums[k].off);
   if (o.removed.length) P.append(el('button', { class: 'btn', onclick: () => change(oo => { oo.removed = []; }) }, `Bring back ${o.removed.length} deleted SheetSmith item${o.removed.length > 1 ? 's' : ''}`));
   if (offs.length) P.append(el('button', { class: 'btn', onclick: () => change(oo => { for (const k of offs) delete oo.nums[k].off; }) }, `Bring back ${offs.length} deleted cabinet number${offs.length > 1 ? 's' : ''} (${offs.join(', ')})`));
