@@ -87,7 +87,14 @@
   async function keepJson(path, v) { try { const c = await open(); await c.put(path, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {} }
   async function readJson(path) { try { const c = await open(); const r = await c.match(path); return r ? await r.json() : null; } catch (e) { return null; } }
   window.CREW_KEEP = { put: (job, what, v) => keepJson(`/crew-keep/${job}/${what}`, v), get: (job, what) => readJson(`/crew-keep/${job}/${what}`) };
+  // (whether this device holds a version - no reading of the drawings themselves; a job with nothing to fetch has it)
+  async function has(job, kind, info) {
+    if (!info || !info.ver || !info.parts) return true;
+    try { const c = await open(); return !!(await c.match(where(job, kind, info.ver))); } catch (e) { return false; }
+  }
   window.CREW_DRAWINGS = { get, kept: async (job, kind, info) => (info && info.ver ? kept(job, kind, info) : null),
-    // (the job list: each job's drawings fetched one after another in the background)
-    async prefetch(jobs) { for (const j of jobs) { try { await get(j.id, 's', j.sheets); await get(j.id, 'o', j.office); } catch (e) {} } } };
+    // (does this device hold the job's current drawings - the sheets and the office's touch-ups the office last sent?)
+    current: async j => (await has(j.id, 's', j.sheets)) && (await has(j.id, 'o', j.office)),
+    // (the job list: each job's drawings fetched one after another in the background; done(job) after each one)
+    async prefetch(jobs, done) { for (const j of jobs) { let ok = true; try { await get(j.id, 's', j.sheets); await get(j.id, 'o', j.office); } catch (e) { ok = false; } if (done) try { done(j, ok); } catch (e) {} } } };
 })();

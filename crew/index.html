@@ -25,7 +25,11 @@ a.job { display: block; background: var(--card); border: 1px solid var(--line); 
 a.job:active { border-color: var(--accent); }
 a.job b { font-size: 17px; display: block; }
 a.job .ad { color: var(--mute); font-size: 13.5px; margin-top: 2px; }
-a.job .up { color: var(--warm); font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+a.job .up { color: var(--mute); font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+/* (Dec 9, user: green = this iPad has the drawings the office last sent, with when; orange = it doesn't yet) */
+a.job.ok b, a.job.ok .up { color: #15803d; } a.job.old b, a.job.old .up { color: #c2410c; }
+a.job.ok { border-left: 5px solid #16a34a; } a.job.old { border-left: 5px solid #ea580c; }
+@media (prefers-color-scheme: dark) { a.job.ok b, a.job.ok .up { color: #4ade80; } a.job.old b, a.job.old .up { color: #fb923c; } }
 .msg { color: var(--mute); padding: 30px 4px; line-height: 1.5; }
 .sign { max-width: 420px; margin: 12vh auto 0; text-align: center; padding: 0 20px; }
 .sign h1 { font-size: 26px; margin: 18px 0 6px; } .sign p { color: var(--mute); line-height: 1.5; }
@@ -59,17 +63,62 @@ a.job .up { color: var(--warm); font-size: 12.5px; font-weight: 600; margin-top:
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ago = iso => { const d = new Date(iso); if (isNaN(d)) return ''; const days = Math.floor((Date.now() - d) / 864e5);
-  return days < 1 ? 'Drawings updated today' : days < 2 ? 'Drawings updated yesterday' : days < 8 ? `Drawings updated ${days} days ago` : 'Drawings updated ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+// (when the office last sent this job's drawings: 'Dec 9, 3:42 PM' - the year too when it isn't this year)
+const when = iso => { const d = new Date(iso); if (isNaN(d)) return '';
+  const o = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+  return d.toLocaleString(undefined, o); };
+// (job + its drawings' versions -> true: this iPad holds the drawings the office last sent; false: not yet; missing: not looked yet)
+const CUR = {}, FAILED = {};
+// (LIVE: the list shown came from the office's database just now - not the copy kept on this iPad; review H1: a kept
+//  list can't say 'up to date' - the office may have sent newer drawings since. WAITED: a moment has passed with no
+//  live list, so say so instead of 'checking')
+let LIVE = false, WAITED = false;
+const ck = j => j.id + '|' + ((j.sheets || {}).ver || '') + '|' + ((j.office || {}).ver || '');
+const status = j => { const w = when(j.updated), c = CUR[ck(j)];
+  if (!(j.sheets && j.sheets.ver)) return { cls: '', text: 'No drawings yet' };
+  if (c === true && LIVE && navigator.onLine !== false) return { cls: 'ok', text: w ? 'Up to date - updated ' + w : 'Up to date' };
+  if (c === true) return WAITED ? { cls: 'old', text: "Can't check with the office (no signal?) - has the drawings from " + (w || 'before') }
+                                : { cls: '', text: 'Checking with the office...' + (w ? ' Has the drawings from ' + w : '') };
+  if (c === false) return { cls: 'old', text: 'Not up to date - ' + (navigator.onLine === false ? 'no signal' : FAILED[ck(j)] ? "couldn't get the new drawings yet, open the job to try" : 'getting the new drawings')
+                                              + (w ? '. Office updated them ' + w : '') };
+  return { cls: '', text: w ? 'Updated ' + w : '' }; };
+async function look(js) {
+  if (!(window.CREW_DRAWINGS && typeof window.CREW_DRAWINGS.current === 'function')) return;      // (an older common.js kept by the iPad)
+  for (const j of js) { const v = await window.CREW_DRAWINGS.current(j).catch(() => false); if (CUR[ck(j)] !== v) { CUR[ck(j)] = v; } paint(j); } }
+function paint(j) {
+  // (a look started for an older record of this job - before the live list came - never paints over the newer one)
+  const now = JOBS.find(x => x.id === j.id); if (!now || ck(now) !== ck(j)) return;
+  const a = document.querySelector(`a.job[data-id="${CSS.escape(j.id)}"]`); if (!a) return;
+  const st = status(j); a.classList.remove('ok', 'old'); if (st.cls) a.classList.add(st.cls); a.querySelector('.up').textContent = st.text; }
+// (the drawings each job is missing fetched again: when the list arrives, when the signal comes back, when the app comes
+//  back on screen - review M1; one run at a time)
+let fetching = false, again = false;
+async function fetchMissing(all) {
+  if (!window.CREW_DRAWINGS) return;
+  if (fetching) { again = (again === true || all) ? true : 'some'; return; }         // (a newer list while one run is going: one more run after it)
+  fetching = true;
+  try { const js = all ? JOBS.slice() : JOBS.filter(j => CUR[ck(j)] !== true);
+    await window.CREW_DRAWINGS.prefetch(js, (j, ok) => { if (ok === false) FAILED[ck(j)] = true; else delete FAILED[ck(j)]; look([j]); }); }
+  finally { fetching = false; }
+  if (again) { const a = again === true; again = false; fetchMissing(a); }
+  // (a job that couldn't be got - the office mid-send, say - tried again in a minute, while the app is open)
+  else if (Object.keys(FAILED).length) { clearTimeout(fetchMissing.t); fetchMissing.t = setTimeout(() => fetchMissing(), 60000); }
+}
 const auth = firebase.auth(), db = firebase.firestore();
 let JOBS = [], unsub = null;
 function render() {
   const q = $('q').value.trim().toLowerCase();
   const js = JOBS.filter(j => !q || ((j.name || '') + ' ' + (j.address || '') + ' ' + (j.customer || '')).toLowerCase().includes(q));
-  $('list').innerHTML = js.length ? js.map(j => `<a class="job" href="job.html?job=${encodeURIComponent(j.id)}">
-    <b>${esc(j.name)}</b>${j.address ? `<div class="ad">${esc(j.address)}</div>` : ''}<div class="up">${esc(ago(j.updated))}</div></a>`).join('')
+  $('list').innerHTML = js.length ? js.map(j => { const st = status(j);
+    return `<a class="job ${st.cls}" data-id="${esc(j.id)}" href="job.html?job=${encodeURIComponent(j.id)}">
+    <b>${esc(j.name)}</b>${j.address ? `<div class="ad">${esc(j.address)}</div>` : ''}<div class="up">${esc(st.text)}</div></a>`; }).join('')
     : `<div class="msg">${JOBS.length ? 'No job matches.' : 'No jobs yet. The office sends a job here when it makes its sheets.'}</div>`;
+  // (only jobs not looked at yet - typing in the search box doesn't re-check every job; review M3)
+  look(js.filter(j => !(ck(j) in CUR)));
 }
+addEventListener('online', () => { render(); fetchMissing(); }); addEventListener('offline', () => { LIVE = false; render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); fetchMissing(); } });
+setTimeout(() => { WAITED = true; if (!LIVE) render(); }, 6000);
 $('q').addEventListener('input', render);
 $('go').onclick = () => { $('err').textContent = ''; window.CREW_SIGN_IN().catch(e => { $('err').textContent = 'Sign-in did not finish: ' + (e && (e.message || e.code) || e); }); };
 // (signing out also clears the jobs kept on this device - the next person to use the iPad starts clean)
@@ -103,12 +152,16 @@ auth.onAuthStateChanged(async u => {
   try { root = await window.CREW_ROOT(u); }
   catch (e) { if (!JOBS.length) $('list').innerHTML = '<div class="msg">The jobs could not be loaded - check you have signal.</div>'; return; }
   if (!root) { $('list').innerHTML = `<div class="msg">Your Google account <b>${esc(u.email)}</b> isn't on a crew list yet. Ask the office to add it, then open the app again.</div>`; return; }
-  unsub = root.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { if (s.metadata && s.metadata.fromCache && JOBS.length) return;   // (no signal: the kept list stays)
+  // (review: told when the connection comes and goes too - green only while the list is the office's, not this iPad's copy)
+  unsub = root.collection('jobs').orderBy('updated', 'desc').onSnapshot({ includeMetadataChanges: true }, s => {
+      const fc = !!(s.metadata && s.metadata.fromCache);
+      if (LIVE !== !fc) { LIVE = !fc; if (fc && JOBS.length) render(); }
+      if (fc && JOBS.length) return;   // (no signal: the kept list stays)
       JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
       try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office })))); } catch (e) {}
       // (every job's drawings fetched in the background, so a job opens at once - and at a site with no signal)
       //  (each time the list changes - on the first look too, even when the list came from this device)
-      window.CREW_DRAWINGS.prefetch(JOBS.slice()); },
+      fetchMissing(true); },
     e => { $('list').innerHTML = `<div class="msg">${e && e.code === 'permission-denied'
       ? `Your Google account <b>${esc(u.email)}</b> isn't on the crew list yet. Ask the office to add it, then open the app again.`
       : 'The jobs could not be loaded - check you have signal. ' + esc(e && e.message || '')}</div>`; });
