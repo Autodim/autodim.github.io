@@ -75,10 +75,14 @@ $('go').onclick = () => { $('err').textContent = ''; window.CREW_SIGN_IN().catch
 // (signing out also clears the jobs kept on this device - the next person to use the iPad starts clean)
 //  - but never before this device's changes have gone up: with no signal it says so and waits (review)
 $('out').onclick = async () => {
-  const up = await Promise.race([db.waitForPendingWrites().then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 5000))]);
+  let up = await Promise.race([db.waitForPendingWrites().then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 5000))]);
+  // (photos and punch PDFs kept on this iPad, not up yet, count too)
+  try { const c = await caches.open('crew-drawings');
+    for (const r of await c.keys()) { const pth = new URL(r.url).pathname; if (!/\/crew-keep\/[^/]+\/(photos-out|pdfs)$/.test(pth)) continue;
+      const v = await (await c.match(r)).json(); if (Array.isArray(v) && v.some(x => typeof x === 'string' || (x && x.sent === false))) up = false; } } catch (e) {}
   if (!up && !confirm('Some punch items or mark-ups made on this device haven\'t gone up yet (no signal?). Signing out now would lose them.\n\nSign out anyway?')) return;
   await auth.signOut();
-  try { for (const k of Object.keys(localStorage)) if (/^crew-(queue|last|jobs):/.test(k)) localStorage.removeItem(k); } catch (e) {}
+  try { for (const k of Object.keys(localStorage)) if (/^crew-(queue|last|jobs|shop):/.test(k)) localStorage.removeItem(k); } catch (e) {}
   try { if (window.caches) await caches.delete('crew-drawings'); } catch (e) {}
   try { await db.terminate(); await db.clearPersistence(); } catch (e) {}
   location.replace('./');
@@ -95,7 +99,11 @@ auth.onAuthStateChanged(async u => {
   if (next) { try { const u = new URL(next, location.href); const here = new URL('./', location.href); if (u.origin === location.origin && u.pathname === here.pathname + 'job.html') { location.replace(u.pathname + u.search); return; } } catch (e) {} }
   // (the list kept on this iPad shows at once - and with no signal; the live list replaces it)
   try { const k = JSON.parse(localStorage.getItem('crew-jobs:' + (u.email || '').toLowerCase()) || 'null'); if (Array.isArray(k)) { JOBS = k; render(); } } catch (e) {}
-  unsub = db.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { if (s.metadata && s.metadata.fromCache && JOBS.length) return;   // (no signal: the kept list stays)
+  let root = null;
+  try { root = await window.CREW_ROOT(u); }
+  catch (e) { if (!JOBS.length) $('list').innerHTML = '<div class="msg">The jobs could not be loaded - check you have signal.</div>'; return; }
+  if (!root) { $('list').innerHTML = `<div class="msg">Your Google account <b>${esc(u.email)}</b> isn't on a crew list yet. Ask the office to add it, then open the app again.</div>`; return; }
+  unsub = root.collection('jobs').orderBy('updated', 'desc').onSnapshot(s => { if (s.metadata && s.metadata.fromCache && JOBS.length) return;   // (no signal: the kept list stays)
       JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
       try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office })))); } catch (e) {}
       // (every job's drawings fetched in the background, so a job opens at once - and at a site with no signal)

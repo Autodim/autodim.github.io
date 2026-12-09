@@ -372,7 +372,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   const KEY = new URLSearchParams(location.search).get('job') || '';
   if (!/^[A-Za-z0-9_-]{6,60}$/.test(KEY)) { location.replace('./'); return; }
   window.CREW_JOB = KEY;
-  const job = db.collection('jobs').doc(KEY);
+  let job = null, ROOT = null;            // (this job's record, under its shop - set once signed in: load())
   const TS = () => fb.firestore.FieldValue.serverTimestamp();
   const flat = pts => { const o = []; for (const q of pts || []) if (Array.isArray(q) && q.length >= 2) o.push(+q[0], +q[1], q.length > 2 && isFinite(q[2]) ? +q[2] : -1); return o; };
   // (2 or 3 numbers a point, numbers only - one odd line never stops the app)
@@ -394,7 +394,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     async function addLocal(m) { const l = (await local()).filter(x => x.id !== m.id); l.unshift(m); await window.CREW_KEEP.put(KEY, 'pdfs', l.slice(0, 60)); changed(); }
     async function mark(id, patch) { const l = await local(); const m = l.find(x => x.id === id); if (m) { Object.assign(m, patch); await window.CREW_KEEP.put(KEY, 'pdfs', l); } }
     const b64 = async blob => { const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-    const sending = new Set();
+    const sending = new Set(), tries = new Map();
     async function send(id) {
       if (sending.has(id)) return; sending.add(id);
       try {
@@ -404,7 +404,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
         await Promise.all([...Array(n).keys()].map(i => job.collection('pdfparts').doc(`${id}_${i}`).set({ d: d.slice(i * CH, (i + 1) * CH), i })));
         await job.collection('pdfs').doc(id).set({ name: m.name, by: me(), at: m.at, size: blob.size, parts: n, updatedAt: TS() });
         await mark(id, { sent: true }); changed();
-      } catch (e) { /* (no signal: tried again when the job opens or the signal is back) */ }
+      } catch (e) { const k = (tries.get(id) || 0) + 1; tries.set(id, k); if (k < 30) setTimeout(() => send(id), navigator.onLine ? 8000 : 30000); /* (no signal: tried again) */ }
       finally { sending.delete(id); }
     }
     async function sendWaiting() { for (const m of await local()) if (!m.sent) send(m.id); }
@@ -435,7 +435,36 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     let ct = null; function changed() { clearTimeout(ct); ct = setTimeout(() => window.CREW_PDFS && window.CREW_PDFS(), 50); }
     return { keepBlob, addLocal, send, sendWaiting, list, url };
   })();
-  let loadedVer = '';
+  // ---------- photos not up yet: kept on this iPad (the app's own store), sent when there's signal ----------
+  const PHOTO = (() => {
+    const where = id => `/crew-photos/${KEY}/${id}`, sending = new Set(), ptries = new Map();
+    const store = () => caches.open('crew-drawings');
+    async function local(id) { try { const r = await (await store()).match(where(id)); return r ? await r.json() : null; } catch (e) { return null; } }
+    async function waiting() { return (await window.CREW_KEEP.get(KEY, 'photos-out')) || []; }
+    async function keep(id, v) {
+      await (await store()).put(where(id), new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } }));
+      const w = await waiting(); if (!w.includes(id)) w.push(id); await window.CREW_KEEP.put(KEY, 'photos-out', w);
+    }
+    async function send(id) {
+      if (sending.has(id) || !job) return; sending.add(id); open++; sync();
+      let done = false;
+      try {
+        const v = await local(id);
+        if (!v) { done = true; await window.CREW_KEEP.put(KEY, 'photos-out', (await waiting()).filter(x => x !== id)); return; }
+        const ref = job.collection('photos').doc(id);
+        // (sent before and the answer lost: it's there already - a photo is made once)
+        const there = await Promise.race([ref.get().then(d => d.exists, () => null), new Promise(r => setTimeout(() => r(null), 8000))]);
+        if (there === null) return;                            // (no signal: tried again)
+        if (!there) await ref.set(Object.assign({}, v, { updatedAt: TS() }));
+        const w = (await waiting()).filter(x => x !== id); await window.CREW_KEEP.put(KEY, 'photos-out', w); done = true;
+      } catch (e) { /* (tried again) */ }
+      finally { sending.delete(id); open--; sync(); const k = (ptries.get(id) || 0) + 1; ptries.set(id, k); if (!done && k < 40) setTimeout(() => send(id), navigator.onLine ? 4000 : 30000); }
+    }
+    async function sendWaiting() { for (const id of await waiting()) send(id); }
+    window.addEventListener('online', sendWaiting);
+    return { keep, send, sendWaiting, local };
+  })();
+  let loadedVer = '', keptCrew = null;
   const state = { punch: {}, marks: {} };
   const out = () => ({ punch: Object.values(state.punch), marks: Object.values(state.marks) });
   window.CREW_JOBS_URL = './';
@@ -443,7 +472,10 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   window.CREW_API = {
     liveSync: true,          // (it says itself when changes are up - Saved / waiting for signal)
     async load() {
-      await signedIn;
+      const who = await signedIn;
+      const root = await window.CREW_ROOT(who);
+      if (!root) throw new Error('JOBGONE: you are not on a crew list');
+      job = root.collection('jobs').doc(KEY); ROOT = root;
       // (the job's record: from the database when it answers within a few seconds, else the copy kept on this iPad)
       // (a job never opened here: its entry in the job list kept on this iPad - the list fetched its drawings too)
       const K = window.CREW_KEEP;
@@ -456,7 +488,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       if (js) K.put(KEY, 'job', j);
       // (the punch items and lines kept on this iPad show straight away; the live view puts them right)
       const ks = await K.get(KEY, 'crew');
-      if (ks && ks.punch && ks.marks) { state.punch = ks.punch; state.marks = ks.marks; }
+      if (ks && ks.punch && ks.marks) { state.punch = ks.punch; state.marks = ks.marks; keptCrew = ks; }
       // (new drawings this iPad hasn't fetched yet and no signal: the last ones it opened fully - review 4)
       const LK = 'crew-last:' + KEY; let last = null; try { last = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {}
       let sv = j.sheets, ov = j.office, sheets;
@@ -471,7 +503,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
         if (last && last.office && last.sheets && sv && last.sheets.ver === sv.ver && (!ov || last.office.ver !== ov.ver)) { try { return [await pieces('o', last.office), last.office]; } catch (e2) {} }
         return ['', null]; } };
       const [[office, ovGot], common] = await Promise.all([offRead(),
-        db.collection('config').doc('common').get().then(d => d.exists ? d.data().items || [] : []).catch(() => [])]);
+        ROOT.collection('config').doc('common').get().then(d => d.exists ? d.data().items || [] : []).catch(() => [])]);
       loadedVer = ((sv || {}).ver || '') + '/' + ((ovGot || {}).ver || '');
       // (the live view's first answer is what's there now - read once, not twice; the sheets show without waiting
       //  more than a moment for it - punch items and lines fill in when it answers)
@@ -479,7 +511,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       await Promise.race([lv, new Promise(r => setTimeout(r, 1200))]);
       if (!liveReady) lv.then(() => window.CREW_LIVE && window.CREW_LIVE(out()));
       // (changes kept on this iPad from last time, not up yet: said so until they are)
-      PDF.sendWaiting();
+      PDF.sendWaiting(); PHOTO.sendWaiting();
       open++; setTimeout(sync); db.waitForPendingWrites().then(() => { open--; sync(); }, () => { open--; sync(); });
       try { if (sv === j.sheets) localStorage.setItem(LK, JSON.stringify({ sheets: j.sheets, office: office ? ovGot : (last && last.sheets && last.sheets.ver === (sv || {}).ver ? last.office : null) })); } catch (e) {}
       return { sheets, office, job: Object.assign({ key: KEY }, j, { updated: j.updated || '' }), crew: out(), me: me(), common };
@@ -507,12 +539,15 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       pending(w);
       return w.then(() => null, e => { throw new Error(e && e.code === 'permission-denied' ? 'REFUSED: not allowed for your account' : ((e && e.message) || String(e))); });
     },
-    photo(dataUrl, name, room) {
+    // (a photo is kept on this iPad first - through a reload or the app closed with no signal - and goes up when it
+    //  can; Dec 8)
+    async photo(dataUrl, name, room) {
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
-      if (!m || m[1].length > 880000) return Promise.reject(new Error('not a photo'));
-      const ref = job.collection('photos').doc();
-      pending(ref.set({ data: m[1], name: String(name || 'photo.jpg').slice(0, 120), room: String(room || '').slice(0, 60), by: me(), at: new Date().toISOString(), updatedAt: TS() }));
-      return Promise.resolve({ id: ref.id, url: '' });
+      if (!m || m[1].length > 880000) throw new Error('not a photo');
+      const id = job.collection('photos').doc().id;
+      await PHOTO.keep(id, { data: m[1], name: String(name || 'photo.jpg').slice(0, 120), room: String(room || '').slice(0, 60), by: me(), at: new Date().toISOString() });
+      PHOTO.send(id);
+      return { id, url: '' };
     },
     // (the punch list as a PDF, made right here - works with no signal; photos at full size where this iPad has them)
     // (user, Dec 8: no 'save to' box) the punch list PDF is made here, kept in the app (Saved PDFs in the punch list,
@@ -532,7 +567,8 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     },
     pdfs: () => PDF.list(),
     pdfUrl: id => PDF.url(id),
-        photoData: id => job.collection('photos').doc(id).get().then(d => d.exists ? 'data:image/jpeg;base64,' + d.data().data : ''),
+    photoData: async id => { const k = await PHOTO.local(id); if (k) return 'data:image/jpeg;base64,' + k.data;
+      return job.collection('photos').doc(id).get().then(d => d.exists ? 'data:image/jpeg;base64,' + d.data().data : ''); },
   };
 
   // ---------- a new item's number in its room: the next one, taken together with the room's count (two iPads
@@ -571,24 +607,34 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   // ---------- live: other iPads, the office ----------
   function live() {
     let t = null, first = true, kt = null;
-    const keepNow = () => { clearTimeout(kt); kt = setTimeout(() => window.CREW_KEEP.put(KEY, 'crew', { punch: state.punch, marks: state.marks }), 800); };
+    // (Dec 8: only what changed since this iPad last looked is fetched - every item and line kept on the iPad isn't
+    //  read again on each open. A full look once a week, or when nothing was kept, puts everything right.)
+    const since = { punch: 0, marks: 0 }, ms = x => (x && x.updatedAt && typeof x.updatedAt.toMillis === 'function') ? x.updatedAt.toMillis() : 0;
+    const kept0 = keptCrew, fresh = !!(kept0 && kept0.since && kept0.fullAt && Date.now() - kept0.fullAt < 7 * 864e5);
+    if (fresh) { since.punch = kept0.since.punch || 0; since.marks = kept0.since.marks || 0; }
+    let fullAt = fresh ? kept0.fullAt : 0;        // (set when a full look's first real answer comes)
+    const keepNow = () => { clearTimeout(kt); kt = setTimeout(() => window.CREW_KEEP.put(KEY, 'crew', { punch: state.punch, marks: state.marks, since, keptAt: Date.now(), fullAt }), 800); };
     const tell = () => { keepNow(); if (first) return; clearTimeout(t); t = setTimeout(() => window.CREW_LIVE && window.CREW_LIVE(out()), 60); };
-    let p1 = true, m1 = true;
     let a, b; const pa = new Promise(r => a = r), pb = new Promise(r => b = r);
-    job.collection('punch').onSnapshot(s => {
-      // (the database's first real answer is the whole list: what was kept on the iPad gives way to it. An answer
-      //  made up with no signal (empty - nothing is stored by the database itself) never wipes what was kept)
-      const real = !(s.metadata && s.metadata.fromCache);
-      if (p1 && real) { p1 = false; state.punch = {}; s.docs.forEach(d => { const x = d.data(); if (!x.deleted) state.punch[d.id] = Object.assign(x, { id: d.id }); }); }
-      else s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.punch[c.doc.id]; else state.punch[c.doc.id] = Object.assign(x, { id: c.doc.id }); });
-      a(); tell(); if (!s.metadata || !s.metadata.fromCache) numberMine();
-    }, e => { a(); if (navigator.onLine) window.CREW_SYNC && window.CREW_SYNC('The punch list could not be read: ' + ((e && e.code) || e), true); });
-    job.collection('marks').onSnapshot(s => {
-      const real = !(s.metadata && s.metadata.fromCache);
-      if (m1 && real) { m1 = false; state.marks = {}; s.docs.forEach(d => { const x = d.data(); if (!x.deleted) state.marks[d.id] = Object.assign(x, { id: d.id, pts: unflat(x.pts, x.ptw) }); }); }
-      else s.docChanges().forEach(c => { const x = c.doc.data(); if (c.type === 'removed' || x.deleted) delete state.marks[c.doc.id]; else state.marks[c.doc.id] = Object.assign(x, { id: c.doc.id, pts: unflat(x.pts, x.ptw) }); });
-      b(); tell();
-    }, e => { b(); if (navigator.onLine) window.CREW_SYNC && window.CREW_SYNC('The mark-ups could not be read: ' + ((e && e.code) || e), true); });
+    const watch = (name, put, done) => {
+      let firstReal = true;
+      const col = job.collection(name), changedOnly = fresh && since[name] > 0;
+      const q = changedOnly ? col.where('updatedAt', '>', fb.firestore.Timestamp.fromMillis(since[name] - 5000)) : col;
+      q.onSnapshot(s => {
+        // (an answer made up with no signal - empty, nothing is stored by the database itself - never wipes what was
+        //  kept; the first real answer of a full look is the whole list and replaces it)
+        const real = !(s.metadata && s.metadata.fromCache);
+        if (firstReal && real && !changedOnly) { state[name] = {}; s.docs.forEach(d => put(d.id, d.data())); }
+        else s.docChanges().forEach(c => { if (c.type === 'removed') return; put(c.doc.id, c.doc.data()); });
+        if (real) {
+          if (firstReal && !changedOnly && name === 'marks') fullAt = Date.now();
+          firstReal = false; s.docs.forEach(d => { since[name] = Math.max(since[name], ms(d.data())); });
+        }
+        done(); tell(); if (name === 'punch' && real) numberMine();
+      }, e => { done(); if (navigator.onLine) window.CREW_SYNC && window.CREW_SYNC((name === 'punch' ? 'The punch list' : 'The mark-ups') + ' could not be read: ' + ((e && e.code) || e), true); });
+    };
+    watch('punch', (id, x) => { if (x.deleted) delete state.punch[id]; else state.punch[id] = Object.assign(x, { id }); }, () => a());
+    watch('marks', (id, x) => { if (x.deleted) delete state.marks[id]; else state.marks[id] = Object.assign(x, { id, pts: unflat(x.pts, x.ptw) }); }, () => b());
     job.onSnapshot(d => { const x = d.exists ? d.data() : {}, v = (x.sheets || {}).ver ? (x.sheets || {}).ver + '/' + ((x.office || {}).ver || '') : ''; if (v && loadedVer && v !== loadedVer && window.CREW_NEW) window.CREW_NEW(); }, () => {});
     return Promise.all([pa, pb]).then(() => { first = false; });
   }
@@ -1042,11 +1088,13 @@ class MiniPDF {
       kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(this.W * 72).toFixed(2)} ${(this.H * 72).toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R /F6 8 0 R >> /ExtGState ${gs} 0 R${xo.length ? ' /XObject << ' + xo.join(' ') + ' >>' : ''} >> /Contents ${c} 0 R >>`));
     }
     objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+    // (security, Dec 9: who the copy is licensed to, in the file's own info - see stampPdf)
+    const info = this.stamp ? add(`<< /Producer (SheetSmith) /Creator (SheetSmith) /Keywords (${MiniPDF.esc(this.stamp)}) >>`) : 0;
     let out = '%PDF-1.4\n', offs = [];
     objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
     const xref = out.length;
     out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
-    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R${info ? ` /Info ${info} 0 R` : ''} >>\nstartxref\n${xref}\n%%EOF`;
     const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
     return new Blob([bytes], { type: 'application/pdf' });
   }
@@ -2519,6 +2567,13 @@ async function printSheets() {
   try { const blob = buildPdf(); printPdf(URL.createObjectURL(blob), () => { btn.disabled = false; btn.textContent = 'Print'; }); }
   catch (e) { toast('Print failed: ' + e.message); btn.disabled = false; btn.textContent = 'Print'; }
 }
+// (security, Dec 9) every page carries the app's stamp - who the copy is licensed to and which computer made it - as
+// invisible text (PDF render mode 3: not seen, not printed, but there when the file is searched or its text copied),
+// and the same in the file's info. Only the desktop app hands the editor a stamp (window.AD_STAMP).
+function stampPage(pdf) {
+  if (!window.AD_STAMP) return;
+  pdf.cur.push(`BT /F1 1 Tf 3 Tr 1 0 0 1 ${pdf.X(0.05)} ${pdf.Y(DOC.height - 0.05)} Tm (${MiniPDF.esc(String(window.AD_STAMP))}) Tj ET`);
+}
 function buildPdf() {
     const W = DOC.width, H = DOC.height, pdf = new MiniPDF(W, H);
     // (each page is drawn from its own data - the sheet on screen is never switched)
@@ -2540,7 +2595,9 @@ function buildPdf() {
       }
       drawFrame(pg, R);
       for (const [, it] of pageItems(pg)) drawItem(it, R);
+      stampPage(pdf);
     });
+    if (window.AD_STAMP) pdf.stamp = String(window.AD_STAMP);
     return pdf.output();
 }
 async function exportPdf() {

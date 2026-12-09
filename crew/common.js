@@ -16,6 +16,22 @@
     return (standalone || cfg.authDomain === location.hostname) ? a.signInWithRedirect(p) : a.signInWithPopup(p);
   };
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // (Dec 8, many shops on one crew app) which shop this person is on the crew of: users/<email> says (written by
+  //  the shop's office when it adds them); kept on this device so the app opens with no signal. -> the shop's
+  //  record in the database (everything of that shop is under it), or null when they're on no shop's list
+  window.CREW_SHOP = null;
+  window.CREW_ROOT = async user => {
+    const em = String((user && user.email) || '').toLowerCase(), LK = 'crew-shop:' + em, db = firebase.firestore();
+    let shop = null;
+    try { shop = localStorage.getItem(LK); } catch (e) {}
+    const ask = db.collection('users').doc(em).get().then(d => { const v = d.exists ? String(d.data().shop || '') : '';
+      try { if (v) localStorage.setItem(LK, v); else localStorage.removeItem(LK); } catch (e) {} return v; });
+    try { shop = await Promise.race([ask, new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), shop ? 3000 : 15000))]); }
+    catch (e) { if (!shop) throw e; }
+    if (!shop || !/^[A-Za-z0-9_-]{2,40}$/.test(shop)) return null;
+    window.CREW_SHOP = shop;
+    return db.collection('shops').doc(shop);
+  };
 })();
 
 // ---------- the drawings (Dec 8, 'closer to instant'): kept on the device per version, outside the database ----------
@@ -31,10 +47,11 @@
   }
   async function piece(job, name) {
     const fb = window.firebase;
-    if (fb.__restGet) return fb.__restGet(`jobs/${job}/files/${name}`);          // (the tests' stand-in)
+    const pre = `shops/${window.CREW_SHOP}/`;
+    if (fb.__restGet) return fb.__restGet(`${pre}jobs/${job}/files/${name}`);          // (the tests' stand-in)
     const u = fb.auth().currentUser; if (!u) throw new Error('not signed in');
     const tok = await u.getIdToken();
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${window.CREW_FIREBASE.projectId}/databases/(default)/documents/jobs/${job}/files/${name}`,
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${window.CREW_FIREBASE.projectId}/databases/(default)/documents/${pre}jobs/${job}/files/${name}`,
       { headers: { Authorization: 'Bearer ' + tok } });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error('the drawings could not be fetched (' + r.status + ')');
