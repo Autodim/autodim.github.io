@@ -44,14 +44,30 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .tools button.on { background: var(--fg); color: var(--bg); }
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
 .box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 4px 0; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
-.chg { display: flex; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
-.chg:first-of-type { border-top: 0; }
-.chg .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--warm); color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
-.chg .w { flex: 1; min-width: 0; } .chg .w b { display: block; } .chg .w .note { color: var(--fg); } .chg .w .none { color: var(--mute); font-style: italic; }
-.chg .ans { margin-top: 3px; font-size: 12.5px; color: var(--ok); } .chg .ans.grey { color: var(--mute); }
-.chg.old .n { background: #8a96a3; }
 .act button { display: block; width: 100%; font: inherit; font-size: 15px; font-weight: 600; padding: 12px; border-radius: 11px; border: 0; margin-top: 8px; }
-.act .need { background: var(--warm); color: #fff; } .act .okb { background: var(--ok); color: #fff; } .act .shopb { background: var(--fg); color: var(--bg); }
+.act .need { background: var(--warm); color: #fff; } .act .outb { background: var(--card); color: var(--fg); border: 1px solid var(--line); font-size: 14px; }
+.pg { cursor: pointer; } .pgopen { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; color: var(--accent); background: rgba(255,255,255,.9); padding: 3px 8px; border-radius: 8px; }
+.pg svg { pointer-events: none; }
+/* one page full screen (like the sheets) */
+#fs { position: fixed; inset: 0; z-index: 50; background: #3a4048; display: flex; flex-direction: column; }
+.fsbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: #1b2a3a; color: #fff; }
+.fsbar button { font: inherit; font-size: 14px; padding: 8px 11px; border-radius: 9px; border: 0; background: #2c3e52; color: #fff; }
+.fsbar button.on { background: #fff; color: #1b2a3a; }
+.fsclose { font-weight: 700; }
+.fspg { display: flex; align-items: center; gap: 6px; } .fspg b { font-size: 14px; min-width: 92px; text-align: center; }
+.fstools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.fstools .dot { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--c); border: 3px solid transparent; }
+.fstools .dot.on { border-color: #fff; box-shadow: 0 0 0 2px #1b2a3a inset; }
+.fstools .sz { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; } .fstools .sz i { display: block; border-radius: 50%; background: currentColor; }
+.fssep { width: 1px; height: 26px; background: #44576c; margin: 0 2px; } .fsro { color: #c9d3dd; font-size: 13px; }
+.fsstage { flex: 1; position: relative; overflow: hidden; touch-action: none; }
+.fspage { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.fspage canvas { display: block; width: 100%; height: 100%; } .fspage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fsnote { position: absolute; left: 50%; top: 90px; transform: translateX(-50%); width: min(520px, 92vw); background: var(--card); color: var(--fg); border-radius: 14px; padding: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.4); z-index: 2; }
+.fsnote textarea { width: 100%; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); color: var(--fg); }
+.fsnb { display: flex; gap: 8px; margin-top: 8px; align-items: center; } .fsnb .sp { flex: 1; }
+.fsnb button { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.fsnb button.on { background: var(--fg); color: var(--bg); } .act .okb { background: var(--ok); color: #fff; } .act .shopb { background: var(--fg); color: var(--bg); }
 .act button:disabled { background: #d6dadf; color: #8a96a3; }
 .legend { font-size: 12px; color: var(--mute); margin: -4px 0 10px; } .legend i { display: inline-block; width: 12px; height: 12px; background: rgba(22,163,74,.28); vertical-align: -2px; margin-right: 4px; }
 @media (max-width: 760px) { #view { flex-direction: column-reverse; } #side { width: 100%; position: static; } }
@@ -65,6 +81,157 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 <script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="config.js"></script>
+<script>
+// SheetSmith ink: how a crew mark-up line is drawn - shared by the installers' iPad app and the office's Sheet
+// Editor, so a line looks the same in both. A pen line is a filled outline, wider where the Pencil pressed harder
+// (points [x, y, pressure], sizes in inches on the sheet); a highlighter is a see-through band; a line from before
+// the pens is an even line whose width was in screen dots.
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const rad = (w, p) => { p = Number(p); return w / 2 * (0.55 + 0.9 * Math.max(0, Math.min(1, Number.isFinite(p) ? p : 0.5))); };
+  const f = n => (Number.isFinite(n) ? n : 0).toFixed(4);
+  function smoothD(q) {
+    q = (q || []).filter(a => Array.isArray(a) && Number.isFinite(+a[0]) && Number.isFinite(+a[1])).map(a => [+a[0], +a[1]]);
+    if (!q.length) return '';
+    if (q.length < 3) return `M${f(q[0][0])} ${f(q[0][1])}` + q.slice(1).map(p => `L${f(p[0])} ${f(p[1])}`).join('') + (q.length === 1 ? 'l0.001 0' : '');
+    let d = `M${f(q[0][0])} ${f(q[0][1])}`;
+    for (let i = 1; i < q.length - 1; i++) d += `Q${f(q[i][0])} ${f(q[i][1])} ${f((q[i][0] + q[i + 1][0]) / 2)} ${f((q[i][1] + q[i + 1][1]) / 2)}`;
+    const z = q[q.length - 1]; return d + `L${f(z[0])} ${f(z[1])}`;
+  }
+  function inkPath(q, w) {
+    q = (q || []).filter(a => Array.isArray(a) && Number.isFinite(+a[0]) && Number.isFinite(+a[1])).map(a => [+a[0], +a[1], a[2]]);
+    if (!q.length) return '';
+    if (q.length === 1 || q.every(a => Math.hypot(a[0] - q[0][0], a[1] - q[0][1]) < w * 0.1)) {
+      const r = rad(w, q[0][2]);
+      return `M${f(q[0][0] - r)} ${f(q[0][1])}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+    }
+    // (points no further apart than the taper's length: the ends taper, the rest of the line keeps its full width)
+    { const tl0 = Math.max(1.5 * w, 0.01), out = [q[0]];
+      for (let i = 1; i < q.length; i++) {
+        const a = q[i - 1], c = q[i], dd = Math.hypot(c[0] - a[0], c[1] - a[1]), k = out.length > 20000 ? 0 : Math.min(200, Math.floor(dd / tl0));
+        for (let j = 1; j <= k; j++) { const u = j / (k + 1), pa = a[2] == null ? 0.5 : +a[2], pc = c[2] == null ? 0.5 : +c[2]; out.push([a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u, pa + (pc - pa) * u]); }
+        out.push(c);
+      }
+      q = out; }
+    const L = [], Rt = [], n = q.length, sAt = [0];
+    for (let i = 1; i < n; i++) sAt.push(sAt[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]));
+    const tot = sAt[n - 1], tl = 1.5 * w;
+    for (let i = 0; i < n; i++) {
+      const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1]; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      // (a light taper at both ends, like ink - by distance along the line, so a straight line kept as two points is
+      //  as wide as it was drawn - review)
+      const t = Math.min(1, sAt[i] / tl, (tot - sAt[i]) / tl), r = rad(w, q[i][2]) * (0.55 + 0.45 * t);
+      L.push([q[i][0] - dy * r, q[i][1] + dx * r]); Rt.push([q[i][0] + dy * r, q[i][1] - dx * r]);
+    }
+    const curve = pts => { let d = ''; for (let i = 1; i < pts.length - 1; i++) d += `Q${f(pts[i][0])} ${f(pts[i][1])} ${f((pts[i][0] + pts[i + 1][0]) / 2)} ${f((pts[i][1] + pts[i + 1][1]) / 2)}`; const z = pts[pts.length - 1]; return d + `L${f(z[0])} ${f(z[1])}`; };
+    // (round ends: the half circle goes out past the end, the way the line was heading - review: they bulged in)
+    const Rv = Rt.slice().reverse(), re = Math.hypot(L[n - 1][0] - Rt[n - 1][0], L[n - 1][1] - Rt[n - 1][1]) / 2, rs = Math.hypot(L[0][0] - Rt[0][0], L[0][1] - Rt[0][1]) / 2;
+    return `M${f(L[0][0])} ${f(L[0][1])}` + curve(L) + `A${f(re)} ${f(re)} 0 0 0 ${f(Rv[0][0])} ${f(Rv[0][1])}` + curve(Rv) + `A${f(rs)} ${f(rs)} 0 0 0 ${f(L[0][0])} ${f(L[0][1])}Z`;
+  }
+  const okColor = c => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#c81e1e';
+  /** the SVG path of one mark; screenScale = screen dots per inch now (only lines from before the pens need it); d0 = its
+   *  shape worked out before (a pen / highlighter line's shape doesn't change with the zoom) */
+  function markEl(m, screenScale, d0) {
+    const p = document.createElementNS(NS, 'path'), w = Number(m.w) || 0;
+    if (m.tool === 'hi') {
+      p.setAttribute('d', d0 != null ? d0 : smoothD(m.pts)); p.setAttribute('fill', 'none'); p.setAttribute('stroke', okColor(m.color)); p.setAttribute('stroke-width', w || 0.22);
+      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('opacity', '0.38'); p.style.mixBlendMode = 'multiply';
+    } else if (m.tool === 'pen') { p.setAttribute('d', d0 != null ? d0 : inkPath(m.pts, w || 0.032)); p.setAttribute('fill', okColor(m.color)); }
+    else {
+      p.setAttribute('d', smoothD(m.pts)); p.setAttribute('fill', 'none'); p.setAttribute('stroke', okColor(m.color)); p.setAttribute('stroke-width', (w || 3) / (screenScale || 100));
+      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('opacity', '0.85');
+    }
+    p.dataset.mid = m.id; return p;
+  }
+  /** fewer points where the line runs straight (kept within eps of the drawn line) - smaller to save, faster to draw */
+  function simplify(q, eps) {
+    if (q.length < 3) return q;
+    const keep = new Uint8Array(q.length); keep[0] = keep[q.length - 1] = 1;
+    const st = [[0, q.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(); let best = -1, bd = eps;
+      const ax = q[a][0], ay = q[a][1], vx = q[b][0] - ax, vy = q[b][1] - ay, l = Math.hypot(vx, vy) || 1e-9;
+      for (let i = a + 1; i < b; i++) {
+        let d = Math.abs((q[i][0] - ax) * vy - (q[i][1] - ay) * vx) / l;
+        // (where the pressure changes a lot, the point stays - the width follows the Pencil)
+        if (q[i][2] != null && q[a][2] != null && Math.abs(q[i][2] - q[a][2]) > 0.12) d = Math.max(d, eps * 1.01);
+        if (d > bd) { bd = d; best = i; }
+      }
+      if (best > 0) { keep[best] = 1; st.push([a, best], [best, b]); }
+    }
+    return q.filter((_, i) => keep[i]);
+  }
+  /** (user, Dec 8) hold the Pencil still at the end of a line: what was drawn becomes the clean shape it looks like -
+   *  a straight line (level / plumb / 45 when it's close), a right angle or other few-sided open line, a rectangle /
+   *  square, a triangle or other polygon, a circle or an ellipse. Returns the new points, or null when nothing fits. */
+  function shape(raw) {
+    const q = (raw || []).filter(a => Array.isArray(a) && Number.isFinite(+a[0]) && Number.isFinite(+a[1])).map(a => [+a[0], +a[1], a[2]]);
+    if (q.length < 3) return null;
+    const press = q.map(a => a[2]).filter(v => typeof v === 'number').sort((a, b) => a - b), pr = press.length ? press[press.length >> 1] : null;
+    const P = (x, y) => pr == null ? [r4(x), r4(y)] : [r4(x), r4(y), pr];
+    let L = 0; for (let i = 1; i < q.length; i++) L += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const a of q) { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }
+    const diag = Math.hypot(x1 - x0, y1 - y0); if (diag < 0.05 || L < 0.08) return null;
+    const A = q[0], Z = q[q.length - 1], chord = Math.hypot(Z[0] - A[0], Z[1] - A[1]);
+    // (an angle near level, plumb or 45 degrees goes exactly there)
+    const snapAng = (a, tol = 7) => { const st = Math.PI / 4, n = Math.round(a / st); return Math.abs(a - n * st) < tol * Math.PI / 180 ? n * st : a; };
+    // straight line: nothing strays far from the line between the ends
+    if (chord > 0.6 * L) {
+      let dev = 0; const vx = Z[0] - A[0], vy = Z[1] - A[1];
+      for (const a of q) dev = Math.max(dev, Math.abs((a[0] - A[0]) * vy - (a[1] - A[1]) * vx) / (chord || 1));
+      if (dev < Math.max(0.08 * chord, 0.02)) {
+        const ang = snapAng(Math.atan2(vy, vx)), m = [(A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2], h = chord / 2;
+        return [P(m[0] - Math.cos(ang) * h, m[1] - Math.sin(ang) * h), P(m[0] + Math.cos(ang) * h, m[1] + Math.sin(ang) * h)];
+      }
+    }
+    const closed = chord < Math.max(0.18 * L, 0.04);
+    // corners: the line kept to its turning points
+    const crn = simplify(q.map(a => [a[0], a[1]]), 0.07 * diag);
+    if (closed) {
+      let c = crn.slice(); if (c.length > 2 && Math.hypot(c[0][0] - c[c.length - 1][0], c[0][1] - c[c.length - 1][1]) < 0.2 * diag) c.pop();
+      // (a corner where the line barely turns isn't one)
+      const turn = (a, b, d) => { const u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(d[1] - b[1], d[0] - b[0]); let t = Math.abs(v - u); if (t > Math.PI) t = 2 * Math.PI - t; return t; };
+      for (let k = 0, again = true; again && c.length > 3 && k < 20; k++) { again = false; for (let i = 0; i < c.length; i++) { const a = c[(i + c.length - 1) % c.length], b = c[i], d = c[(i + 1) % c.length]; if (turn(a, b, d) < 0.45) { c.splice(i, 1); again = true; break; } } }
+      // circle / ellipse: every point about as far from the middle (a round line has no real corners)
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+      let er = 0; for (const a of q) { const e = Math.hypot((a[0] - cx) / (rx || 1e-9), (a[1] - cy) / (ry || 1e-9)) - 1; er += e * e; }
+      er = Math.sqrt(er / q.length);
+      if ((c.length > 5 || c.length < 3 || er < 0.09) && er < 0.2) {
+        const round = Math.abs(rx - ry) < 0.18 * Math.max(rx, ry), R = (rx + ry) / 2, n = 72, out = [];
+        for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI; out.push(P(cx + (round ? R : rx) * Math.cos(t), cy + (round ? R : ry) * Math.sin(t))); }
+        return out;
+      }
+      if (c.length === 4) {
+        // rectangle: square to the sheet when it's close, else square to its own sides; a near-square becomes a square
+        const sides = [0, 1, 2, 3].map(i => Math.atan2(c[(i + 1) % 4][1] - c[i][1], c[(i + 1) % 4][0] - c[i][0]));
+        let o = 0, sx = 0, sy = 0; for (const a of sides) { const m = ((a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); sx += Math.cos(4 * m); sy += Math.sin(4 * m); }
+        o = Math.atan2(sy, sx) / 4; if (Math.abs(o) < 8 * Math.PI / 180 || Math.abs(o - Math.PI / 2) < 8 * Math.PI / 180) o = 0;
+        const ux = [Math.cos(o), Math.sin(o)], uy = [-Math.sin(o), Math.cos(o)];
+        const pu = c.map(p => p[0] * ux[0] + p[1] * ux[1]), pv = c.map(p => p[0] * uy[0] + p[1] * uy[1]);
+        let u0 = Math.min(...pu), u1 = Math.max(...pu), v0 = Math.min(...pv), v1 = Math.max(...pv);
+        if (Math.abs((u1 - u0) - (v1 - v0)) < 0.1 * Math.max(u1 - u0, v1 - v0)) { const s2 = ((u1 - u0) + (v1 - v0)) / 2, mu = (u0 + u1) / 2, mv = (v0 + v1) / 2; u0 = mu - s2 / 2; u1 = mu + s2 / 2; v0 = mv - s2 / 2; v1 = mv + s2 / 2; }
+        const at = (u, v) => P(u * ux[0] + v * uy[0], u * ux[1] + v * uy[1]);
+        return [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), at(u0, v0)];
+      }
+      if (c.length >= 3 && c.length <= 6) return c.concat([c[0]]).map(p => P(p[0], p[1]));
+      return null;
+    }
+    // open line with a few corners (a right angle, an L, a zig-zag): straight sides, each at level / plumb / 45 when close
+    if (crn.length >= 3 && crn.length <= 7) {
+      const out = [crn[0]];
+      for (let i = 1; i < crn.length; i++) {
+        const a = out[i - 1], b = crn[i], len = Math.hypot(b[0] - crn[i - 1][0], b[1] - crn[i - 1][1]), ang = snapAng(Math.atan2(b[1] - crn[i - 1][1], b[0] - crn[i - 1][0]));
+        out.push([a[0] + Math.cos(ang) * len, a[1] + Math.sin(ang) * len]);
+      }
+      return out.map(p => P(p[0], p[1]));
+    }
+    return null;
+  }
+  const r4 = n => Math.round(n * 10000) / 10000;
+  window.SheetInk = { rad, smoothD, inkPath, markEl, simplify, shape };
+})();
+</script>
 <script src="common.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -84,13 +251,13 @@ function status(cid) {
   if (!foreman()) return { cls: 'shop', text: 'In the shop' };
   if (!s.state) return { cls: 'new', text: 'New - check it' };
   if ((s.n || 0) < n) return { cls: 'again', text: 'Updated - check again' };
-  if (s.state === 'changes') { const k = marksOf(cid, n).length; return { cls: 'changes', text: `Sent to office - ${k} change${k === 1 ? '' : 's'}` }; }
+  if (s.state === 'changes') { const k = new Set(marksOf(cid, n).map(m => m.page)).size; return { cls: 'changes', text: `Sent to office - ${k} page${k === 1 ? '' : 's'} marked` }; }
   if (s.state === 'ok' || s.state === 'shop') return { cls: 'ok', text: 'Checked - OK' };
   return { cls: '', text: 'Not checked yet' };
 }
 // (the version sent before this one - printings in between that never went out don't count; review H2)
 const prevOf = (cid, n) => Math.max(0, ...Object.keys((LISTS[cid] || {}).vers || {}).map(Number).filter(v => v < n));
-const marksOf = (cid, n) => Object.values(MARKS).filter(m => m.cid === cid && m.n === n && !m.deleted).sort((a, b) => a.num - b.num);
+const marksOf = (cid, n) => Object.values(MARKS).filter(m => m.cid === cid && m.n === n && !m.deleted).sort((a, b) => (a.num || 0) - (b.num || 0));
 // (the crew see a cut list only once the foreman sent it to the shop - and the version he sent)
 //  (it stays with them while the foreman checks a newer version the office sent)
 const visible = cid => foreman() || !!(STATE[cid] || {}).shopN;
@@ -142,24 +309,16 @@ async function pageWords(page) {
     out.push({ s, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }); }
   return out;
 }
-// (a mark's name: the cut-list words under it - 'R2C4 FER 23 1/4 34 1/2' - or the nearest ones)
-function labelFor(words, b) {
-  const pad = 4, hit = words.filter(w => w.x < b.x2 + pad && w.x + w.w > b.x1 - pad && w.y < b.y2 + pad && w.y + w.h > b.y1 - pad);
-  let use = hit;
-  if (!use.length) {
-    const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
-    const d = w => Math.hypot(w.x + w.w / 2 - cx, w.y + w.h / 2 - cy);
-    // (nothing under it - a cutting pattern's part names are often drawn, not text: its nearest sizes)
-    use = words.slice().sort((p, q) => d(p) - d(q)).filter(w => d(w) < 140 && !/^Page \d+ of \d+$/.test(w.s)).slice(0, 2);
-    return use.map(w => w.s).join(' · ').slice(0, 80);
-  }
-  use = use.slice().sort((p, q) => (Math.round(p.y / 6) - Math.round(q.y / 6)) || (p.x - q.x)).slice(0, 8);
-  return use.map(w => w.s).join(' ').replace(/\s+/g, ' ').slice(0, 80);
-}
 
-// ---------- the cut list on screen ----------
+// ---------- the cut list on screen: its pages, each opened full screen to mark up (user, Dec 10: like the sheets;
+// no guessed list of changes - his marks are the message) ----------
 let DRAW = 0, PAGES_N = 0;
-let CID = null, SHOW = 0, DRAWN_N = 0, TOOL = 'pen', FINGER = false, PAGES = [], MINE = [], CMP = null;
+let CID = null, SHOW = 0, DRAWN_N = 0, PAGES = [], CMP = null, DOC = null;
+const NS = 'http://www.w3.org/2000/svg';
+const MCOL = [['#111418', 'Black'], ['#c81e1e', 'Red'], ['#1d4ed8', 'Blue'], ['#15803d', 'Green']];
+const HCOL = [['#facc15', 'Yellow'], ['#4ade80', 'Green'], ['#f472b6', 'Pink'], ['#60a5fa', 'Blue']];
+const SIZES = { pen: [1.3, 2.3, 4], hi: [10, 16, 23] };          // (points on the page - the sheets' 0.018/0.032/0.055 in and 0.14/0.22/0.32 in)
+const ED = { tool: 'pen', color: MCOL[1][0], hcolor: HCOL[0][0], size: 1, finger: false };
 async function openList(cid) {
   CID = cid; const r = LISTS[cid]; if (!r) { $('main').innerHTML = '<div class="msg">That cut list isn\'t here any more.</div>'; return; }
   if (!visible(cid)) { $('main').innerHTML = '<div class="msg">This cut list isn\'t in the shop yet.</div>'; return; }
@@ -176,7 +335,6 @@ async function drawPages() {
   // (nothing can be marked or approved until this version's pages are on screen - review H3)
   PAGES_N = 0; renderSide();
   $('title').textContent = r.name; $('sub').textContent = `${r.room || 'Room not set'} · version ${SHOW}${SHOW === r.n && r.sentAt ? ' · sent by office ' + when(r.sentAt) : ''}`;
-  // (the foreman flips between the version he marked and the new one)
   const vs = foreman() ? Object.keys(r.vers || {}).map(Number).filter(n => n <= r.n).sort((a, b) => a - b) : [cur];
   $('vers').innerHTML = vs.length > 1 ? vs.map(n => `<button data-n="${n}" class="${n === SHOW ? 'on' : ''}">${n === r.n ? `Version ${n} · new` : `Version ${n}` + (marksOf(CID, n).length ? ' (your marks)' : '')}</button>`).join('') : '';
   $('vers').querySelectorAll('button').forEach(b => b.onclick = () => { SHOW = +b.dataset.n; drawPages(); });
@@ -186,7 +344,7 @@ async function drawPages() {
   if (!window.pdfjsLib) { $('pgs').innerHTML = '<div class="msg">The cut list viewer didn\'t load - open the app once with signal.</div>'; return; }
   const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
   if (my !== DRAW) return;
-  // (a newer version: what changed since the one before, in green)
+  DOC = doc;
   CMP = null;
   const pv = prevOf(CID, SHOW);
   if (pv && foreman()) { try { CMP = await compare(await pdfBytes(CID, pv), doc); } catch (e) { CMP = null; } }
@@ -198,18 +356,19 @@ async function drawPages() {
     const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 }), sc = W / vp1.width, vp = page.getViewport({ scale: sc * dpr });
     const d = document.createElement('div'); d.className = 'pg'; d.dataset.p = i;
     const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', `0 0 ${vp1.width} ${vp1.height}`); if (FINGER) sv.classList.add('finger');
+    const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', `0 0 ${vp1.width} ${vp1.height}`);
     const no = document.createElement('div'); no.className = 'pno'; no.textContent = `Page ${i} of ${doc.numPages}`;
-    d.append(cv, sv, no); box.append(d);
+    const open = document.createElement('div'); open.className = 'pgopen'; open.textContent = canMarkHere() ? 'Tap to open and mark up' : 'Tap to open';
+    d.append(cv, sv, no, open); box.append(d);
     await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
     if (my !== DRAW) return;
-    const P = { i, page, svg: sv, w: vp1.width, h: vp1.height, words: null };
-    P.wordsP = pageWords(page).then(w => { P.words = w; return w; }).catch(() => { P.words = []; return []; });
-    pages.push(P); PAGES = pages; inkOn(P);
+    const P = { i, page, svg: sv, w: vp1.width, h: vp1.height };
+    pages.push(P); PAGES = pages;
+    // (a tap anywhere on the page opens it full screen)
+    d.onclick = () => openPage(i);
   }
   PAGES_N = SHOW; paintMarks(); renderSide();
 }
-
 // (what changed between two printings: words on the new one not on the old - by the whole cut list, since a re-print
 //  can lay parts out differently; with no words at all (a scanned page), the pictures compared)
 async function compare(oldBytes, nd) {
@@ -238,57 +397,187 @@ async function compare(oldBytes, nd) {
   return { boxes, gone: [], any };
 }
 
-// ---------- marks ----------
-const NS = 'http://www.w3.org/2000/svg';
-function paintMarks() {
-  for (const P of PAGES) {
-    P.svg.innerHTML = '';
-    if (CMP && CMP.boxes[P.i]) for (const b of CMP.boxes[P.i]) { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', b.x - 1.5); r.setAttribute('y', b.y - 1.5); r.setAttribute('width', b.w + 3); r.setAttribute('height', b.h + 3); r.setAttribute('fill', 'rgba(22,163,74,.28)'); r.setAttribute('rx', 2); P.svg.append(r); }
-    for (const m of marksOf(CID, SHOW)) {
-      if (m.page !== P.i) continue;
-      const pts = m.pts || [];
-      if (m.tool !== 'text' && pts.length >= 4) {
-        const pl = document.createElementNS(NS, 'polyline'); const a = []; for (let k = 0; k + 1 < pts.length; k += 2) a.push(pts[k] + ',' + pts[k + 1]);
-        pl.setAttribute('points', a.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round');
-        pl.setAttribute('stroke', m.tool === 'hi' ? 'rgba(250,204,21,.45)' : (m.color || '#dc2626')); pl.setAttribute('stroke-width', m.w || (m.tool === 'hi' ? 12 : 1.6));
-        pl.dataset.id = m.id; P.svg.append(pl);
-      }
-      if (m.tool === 'text' && m.text) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', m.x + 10); t.setAttribute('y', m.y + 4); t.setAttribute('font-size', 9); t.setAttribute('fill', '#dc2626'); t.setAttribute('font-weight', 700); t.textContent = m.text; t.dataset.id = m.id; P.svg.append(t); }
-      const g = document.createElementNS(NS, 'g'); g.dataset.id = m.id;
-      const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', m.x); c.setAttribute('cy', m.y); c.setAttribute('r', 7); c.setAttribute('fill', '#c2410c');
-      const t = document.createElementNS(NS, 'text'); t.setAttribute('x', m.x); t.setAttribute('y', m.y + 3.2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 8.5); t.setAttribute('font-weight', 700); t.setAttribute('fill', '#fff'); t.textContent = m.num;
-      g.append(c, t); P.svg.append(g);
-    }
+// ---------- marks: pen (wider where the Pencil presses), highlighter, typed or spoken notes - drawn the way the sheets draw them ----------
+function markNode(m) {
+  if (m.tool === 'text') {
+    const t = document.createElementNS(NS, 'text'), fs = m.w || 11; t.setAttribute('x', m.x); t.setAttribute('y', m.y); t.setAttribute('font-size', fs);
+    t.setAttribute('fill', m.color || '#c81e1e'); t.setAttribute('font-weight', 700); t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+    String(m.text || '').split('\n').forEach((ln, k) => { const ts = document.createElementNS(NS, 'tspan'); ts.setAttribute('x', m.x); ts.setAttribute('dy', k ? fs * 1.2 : 0); ts.textContent = ln; t.append(ts); });
+    t.dataset.id = m.id; return t;
+  }
+  const pts = [], f = m.pts || [], w3 = m.ptw === 3 ? 3 : 2;
+  for (let k = 0; k + 1 < f.length; k += w3) pts.push(w3 === 3 && f[k + 2] >= 0 ? [f[k], f[k + 1], f[k + 2]] : [f[k], f[k + 1]]);
+  let el;
+  if (window.SheetInk) el = SheetInk.markEl({ id: m.id, tool: m.tool === 'hi' ? 'hi' : 'pen', pts, color: m.color, w: m.w }, 1);
+  else { el = document.createElementNS(NS, 'polyline'); el.setAttribute('points', pts.map(p => p[0] + ',' + p[1]).join(' ')); el.setAttribute('fill', 'none'); el.setAttribute('stroke', m.color || '#c81e1e'); el.setAttribute('stroke-width', m.w || 2); if (m.tool === 'hi') el.setAttribute('opacity', '.38'); }
+  el.dataset.id = m.id; return el;
+}
+function drawMarksInto(svg, pageNo) {
+  svg.innerHTML = '';
+  if (CMP && CMP.boxes[pageNo]) for (const b of CMP.boxes[pageNo]) { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', b.x - 1.5); r.setAttribute('y', b.y - 1.5); r.setAttribute('width', b.w + 3); r.setAttribute('height', b.h + 3); r.setAttribute('fill', 'rgba(22,163,74,.28)'); r.setAttribute('rx', 2); svg.append(r); }
+  // (highlighter under the pen, as on paper)
+  const ms = marksOf(CID, SHOW).filter(m => m.page === pageNo).sort((a, b) => (a.tool === 'hi' ? 0 : 1) - (b.tool === 'hi' ? 0 : 1));
+  for (const m of ms) svg.append(markNode(m));
+}
+function paintMarks() { for (const P of PAGES) drawMarksInto(P.svg, P.i); if (FS && FS.svg) drawMarksInto(FS.svg, FS.i); }
+function canMarkHere() { const r = LISTS[CID]; return !!r && foreman() && SHOW === r.n && !((STATE[CID] || {}).state === 'shop' && STATE[CID].shopN === r.n); }
+function canMark() { return canMarkHere() && PAGES_N === SHOW; }
+
+// ---------- one page full screen (like the sheets): two fingers zoom, one finger moves it, the Pencil draws ----------
+let FS = null;
+async function openPage(i) {
+  if (!DOC) return;
+  closePage();
+  const ov = document.createElement('div'); ov.id = 'fs';
+  ov.innerHTML = `<div class="fsbar">
+      <button data-a="close" class="fsclose">‹ Done</button>
+      <span class="fspg"><button data-a="prev" aria-label="Previous page">‹</button><b id="fsNo"></b><button data-a="next" aria-label="Next page">›</button></span>
+      <span class="fstools" id="fsTools"></span>
+    </div>
+    <div class="fsstage" id="fsStage"><div class="fspage" id="fsPage"></div></div>
+    <div class="fsnote" id="fsNote" hidden><textarea id="fsText" rows="3" placeholder="Type a note - or tap Say it and talk"></textarea>
+      <div class="fsnb"><button data-a="mic" id="fsMic">🎤 Say it</button><span class="sp"></span><button data-a="ncancel">Cancel</button><button data-a="nsave" class="on">Put it on the page</button></div></div>`;
+  document.body.append(ov); document.body.style.overflow = 'hidden';
+  FS = { ov, i, z: 1, tx: 0, ty: 0 };
+  ov.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) fsAction(b.dataset.a, b); });
+  await fsShow(i);
+}
+function closePage() { if (!FS) return; stopDictate(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+async function fsShow(i) {
+  const F = FS; if (!F || !DOC) return; F.i = i;
+  $('fsNo').textContent = `Page ${i} of ${DOC.numPages}`;
+  const page = await DOC.getPage(i), v1 = page.getViewport({ scale: 1 });
+  if (FS !== F) return;
+  const st = $('fsStage'), sw = st.clientWidth || 1000, sh = st.clientHeight || 700;
+  F.w = v1.width; F.h = v1.height; F.fit = Math.min(sw / v1.width, sh / v1.height);
+  // (drawn sharp enough to zoom in on: about 3x the fitted size, at most 4000 dots across)
+  const res = Math.min(4000 / v1.width, F.fit * 3 * Math.min(window.devicePixelRatio || 1, 2));
+  const vp = page.getViewport({ scale: res });
+  const pg = $('fsPage'); pg.innerHTML = ''; pg.style.width = v1.width * F.fit + 'px'; pg.style.height = v1.height * F.fit + 'px';
+  const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+  const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', `0 0 ${v1.width} ${v1.height}`);
+  pg.append(cv, sv); F.svg = sv;
+  F.z = 1; F.tx = (sw - v1.width * F.fit) / 2; F.ty = (sh - v1.height * F.fit) / 2; fsMove();
+  drawMarksInto(sv, i); fsTools();
+  if (!F.bound) { fsInput(F); F.bound = true; }
+  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+}
+function fsMove() { const F = FS; if (F && $('fsPage')) $('fsPage').style.transform = `translate(${F.tx}px, ${F.ty}px) scale(${F.z})`; }
+function fsTools() {
+  const t = $('fsTools'); if (!t || !FS) return;
+  if (!canMark()) { t.innerHTML = '<span class="fsro">View only</span>'; return; }
+  const cols = ED.tool === 'hi' ? HCOL : MCOL, cur = ED.tool === 'hi' ? ED.hcolor : ED.color;
+  t.innerHTML = [['pen', 'Pen'], ['hi', 'Highlighter'], ['text', 'Text'], ['erase', 'Eraser']].map(([k, n]) => `<button data-a="tool" data-t="${k}" class="${ED.tool === k ? 'on' : ''}">${n}</button>`).join('')
+    + (ED.tool !== 'erase' ? '<span class="fssep"></span>' + cols.map(([c, n]) => `<button data-a="color" data-c="${c}" class="dot${c === cur ? ' on' : ''}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join('') : '')
+    + (ED.tool === 'pen' || ED.tool === 'hi' ? '<span class="fssep"></span>' + [0, 1, 2].map(k => `<button data-a="size" data-s="${k}" class="sz${ED.size === k ? ' on' : ''}" title="${['Fine', 'Medium', 'Thick'][k]}" aria-label="${['Fine', 'Medium', 'Thick'][k]}"><i style="width:${4 + k * 4}px;height:${4 + k * 4}px"></i></button>`).join('') : '')
+    + `<span class="fssep"></span><button data-a="undo">Undo</button><button data-a="finger" class="${ED.finger ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button>`;
+}
+function fsAction(a, b) {
+  if (!FS) return;
+  if (a === 'close') return closePage();
+  if (a === 'prev' && FS.i > 1) return fsShow(FS.i - 1);
+  if (a === 'next' && FS.i < DOC.numPages) return fsShow(FS.i + 1);
+  if (a === 'tool') { ED.tool = b.dataset.t; fsTools(); return; }
+  if (a === 'color') { if (ED.tool === 'hi') ED.hcolor = b.dataset.c; else ED.color = b.dataset.c; fsTools(); return; }
+  if (a === 'size') { ED.size = +b.dataset.s; fsTools(); return; }
+  if (a === 'finger') { ED.finger = !ED.finger; fsTools(); return; }
+  if (a === 'undo') {
+    const mine = marksOf(CID, SHOW).filter(x => x.by === ME).sort((x, y) => String(x.at).localeCompare(String(y.at)));
+    const m = mine.filter(x => x.page === FS.i).pop() || mine.pop(); if (m) erase(m.id); return;
+  }
+  if (a === 'mic') return dictate();
+  if (a === 'ncancel') { stopDictate(); $('fsNote').hidden = true; FS.noteAt = null; return; }
+  if (a === 'nsave') {
+    stopDictate(); const tx = $('fsText').value.trim(); $('fsNote').hidden = true;
+    if (tx && FS.noteAt && canMark()) addMark(FS.i, { tool: 'text', pts: [], x: Math.round(FS.noteAt[0] * 10) / 10, y: Math.round(FS.noteAt[1] * 10) / 10, text: tx.slice(0, 2000), color: ED.color, w: 11 });
+    FS.noteAt = null; return;
   }
 }
-function canMark() { const r = LISTS[CID]; return foreman() && SHOW === r.n && PAGES_N === SHOW && !((STATE[CID] || {}).state === 'shop' && STATE[CID].shopN === r.n); }
-function inkOn(P) {
-  let live = null, pts = [], pid = null;
-  // (iPad: an Apple Pencil touching the page draws - it must not scroll it; a finger still scrolls - review H5)
-  P.svg.addEventListener('touchstart', e => { if (canMark() && (FINGER || [...e.touches].some(t => t.touchType === 'stylus'))) e.preventDefault(); }, { passive: false });
-  P.svg.addEventListener('touchmove', e => { if (live && (FINGER || [...e.touches].some(t => t.touchType === 'stylus'))) e.preventDefault(); }, { passive: false });
-  const at = e => { const b = P.svg.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * P.w, (e.clientY - b.top) / b.height * P.h]; };
-  const drawsHere = e => canMark() && (e.pointerType === 'pen' || e.pointerType === 'mouse' || FINGER);
-  P.svg.addEventListener('pointerdown', e => {
-    if (!drawsHere(e)) return;
-    if (TOOL === 'erase') { const id = e.target && e.target.closest && e.target.closest('[data-id]') && e.target.closest('[data-id]').dataset.id; if (id) erase(id); return; }
-    if (TOOL === 'text') { e.preventDefault(); const [x, y] = at(e); const s = prompt('Note on the cut list:'); if (s && s.trim()) addMark(P, { tool: 'text', pts: [], x, y, text: s.trim().slice(0, 500), b: { x1: x - 20, y1: y - 6, x2: x + 60, y2: y + 6 } }); return; }
-    if (live) return;
-    e.preventDefault(); try { P.svg.setPointerCapture(e.pointerId); } catch (x) {}
-    pid = e.pointerId; pts = [at(e)]; live = document.createElementNS(NS, 'polyline'); live.setAttribute('fill', 'none'); live.setAttribute('stroke-linecap', 'round');
-    live.setAttribute('stroke', TOOL === 'hi' ? 'rgba(250,204,21,.45)' : '#dc2626'); live.setAttribute('stroke-width', TOOL === 'hi' ? 12 : 1.6); P.svg.append(live);
+// (voice: the note said out loud and typed in for him - Safari's own speech-to-text; the keyboard's microphone works too)
+function dictate() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Tap the microphone on the keyboard to say the note.'); $('fsText').focus(); return; }
+  if (FS.rec) { stopDictate(); return; }
+  const r = new SR(), base = $('fsText').value; r.lang = navigator.language || 'en-US'; r.interimResults = true; r.continuous = true;
+  r.onresult = e => { let t = ''; for (let k = 0; k < e.results.length; k++) t += e.results[k][0].transcript; $('fsText').value = (base ? base + ' ' : '') + t.trim(); };
+  r.onend = () => { if (FS && FS.rec === r) { FS.rec = null; $('fsMic').classList.remove('on'); $('fsMic').textContent = '🎤 Say it'; } };
+  r.onerror = () => {};
+  try { r.start(); FS.rec = r; $('fsMic').classList.add('on'); $('fsMic').textContent = '■ Stop'; } catch (e) { alert('Tap the microphone on the keyboard to say the note.'); }
+}
+function stopDictate() { if (FS && FS.rec) { const r = FS.rec; FS.rec = null; try { r.stop(); } catch (e) {} const m = $('fsMic'); if (m) { m.classList.remove('on'); m.textContent = '🎤 Say it'; } } }
+function fsInput(F) {
+  const st = $('fsStage'), touches = new Map(); let live = null, pid = null, pinch = null, pan = null;
+  const toPage = e => { const r = F.svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * F.w, (e.clientY - r.top) / r.height * F.h]; };
+  const drawer = e => canMark() && (e.pointerType === 'pen' || e.pointerType === 'mouse' || (ED.finger && e.pointerType === 'touch'));
+  // (the page never scrolls the screen: fingers move and zoom it, the Pencil draws)
+  st.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  st.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  const zoomAt = (cx, cy, k) => { const r = st.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, z2 = Math.max(1, Math.min(8, F.z * k)); k = z2 / F.z;
+    F.tx = x - (x - F.tx) * k; F.ty = y - (y - F.ty) * k; F.z = z2; fsMove(); };
+  st.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY / 400)); }, { passive: false });
+  st.addEventListener('pointerdown', e => {
+    if (FS !== F) return;
+    if (drawer(e) && !live && !pinch) {
+      e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) {}
+      const q = toPage(e);
+      if (ED.tool === 'erase') { live = { erase: true }; pid = e.pointerId; eraseAt(q); return; }
+      if (ED.tool === 'text') { F.noteAt = q; $('fsText').value = ''; $('fsNote').hidden = false; setTimeout(() => $('fsText').focus(), 50); return; }
+      pid = e.pointerId; const pr = e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
+      live = { tool: ED.tool, pts: [[q[0], q[1], pr]], color: ED.tool === 'hi' ? ED.hcolor : ED.color, w: SIZES[ED.tool][ED.size], el: null };
+      return;
+    }
+    if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; pan = null; }
+      else if (touches.size === 1) pan = { x: e.clientX, y: e.clientY };
+    }
   });
-  P.svg.addEventListener('pointermove', e => { if (!live || e.pointerId !== pid) return; e.preventDefault(); const q = at(e), l = pts[pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < .8) return; pts.push(q); live.setAttribute('points', pts.map(p => p.join(',')).join(' ')); });
-  const end = (e, keep) => {
-    if (!live || e.pointerId !== pid) return; const l = live; live = null; l.remove();
-    // (a line the iPad took back - a scroll, the palm - is let go, not saved as a mark)
-    if (!keep || pts.length < 2) { pts = []; return; }
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), b = { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
-    // (lifting the pencil ends the mark - its pin goes at the top right of it)
-    const flat = []; for (const p of pts.slice(0, 2900)) flat.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10);
-    addMark(P, { tool: TOOL === 'hi' ? 'hi' : 'pen', pts: flat, x: Math.min(P.w - 8, b.x2 + 6), y: Math.max(8, b.y1 - 6), b }); pts = [];
+  st.addEventListener('pointermove', e => {
+    if (live && e.pointerId === pid) {
+      e.preventDefault(); const q = toPage(e);
+      if (live.erase) { eraseAt(q); return; }
+      const l = live.pts[live.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 0.4 / F.z) return;
+      live.pts.push([q[0], q[1], e.pointerType === 'pen' ? (e.pressure || l[2] || 0.5) : 0.5]);
+      if (live.el) live.el.remove(); live.el = markNode({ id: 'live', tool: live.tool, pts: live.pts.flat(), ptw: 3, color: live.color, w: live.w }); F.svg.append(live.el);
+      return;
+    }
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && touches.size === 2) {
+      const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      F.tx += mx - pinch.mx; F.ty += my - pinch.my; zoomAt(mx, my, d / (pinch.d || d)); pinch = { d, mx, my };
+    } else if (pan && touches.size === 1) { F.tx += e.clientX - pan.x; F.ty += e.clientY - pan.y; pan = { x: e.clientX, y: e.clientY }; fsMove(); }
+  });
+  const up = (e, keep) => {
+    touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size === 0) pan = null;
+    if (!live || e.pointerId !== pid) return;
+    const L = live; live = null; pid = null; if (L.el) L.el.remove();
+    // (a line the iPad took back - a scroll, the palm - is let go)
+    if (L.erase || !keep || L.pts.length < 2) return;
+    let pts = L.pts;
+    if (window.SheetInk) pts = SheetInk.simplify(pts, L.w * (L.tool === 'hi' ? 0.05 : 0.1));
+    const flat = []; for (const p of pts.slice(0, 1900)) flat.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, L.tool === 'hi' ? -1 : Math.round((p[2] || 0.5) * 100) / 100);
+    addMark(F.i, { tool: L.tool, pts: flat, ptw: 3, x: Math.round(pts[0][0] * 10) / 10, y: Math.round(pts[0][1] * 10) / 10, color: L.color, w: L.w });
   };
-  P.svg.addEventListener('pointerup', e => end(e, true)); P.svg.addEventListener('pointercancel', e => end(e, false));
+  st.addEventListener('pointerup', e => up(e, true)); st.addEventListener('pointercancel', e => up(e, false));
+  // (the eraser takes whole marks it touches - his own)
+  const eraseAt = q => {
+    const r = 6 / F.z;
+    for (const m of marksOf(CID, SHOW).filter(m => m.page === F.i && m.by === ME)) {
+      let hit = false;
+      if (m.tool === 'text') hit = q[0] > m.x - r && q[0] < m.x + String(m.text || '').length * (m.w || 11) * 0.6 + r && q[1] > m.y - (m.w || 11) - r && q[1] < m.y + r;
+      else {
+        // (near any piece of the line, not only its points - a straight line is kept as its two ends)
+        const f = m.pts || [], k3 = m.ptw === 3 ? 3 : 2, lim = r + (m.w || 2) / 2;
+        for (let k = 0; k + 1 < f.length && !hit; k += k3) {
+          const ax = f[k], ay = f[k + 1], bx = k + k3 + 1 < f.length ? f[k + k3] : ax, by = k + k3 + 1 < f.length ? f[k + k3 + 1] : ay;
+          const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, ((q[0] - ax) * vx + (q[1] - ay) * vy) / L2)) : 0;
+          hit = Math.hypot(ax + vx * t - q[0], ay + vy * t - q[1]) < lim;
+        }
+      }
+      if (hit) erase(m.id);
+    }
+  };
 }
 function marksRef() { return db.collection('shops').doc(window.CREW_SHOP).collection('jobs').doc(KEY).collection('cutmarks'); }
 // ---------- every change kept on this iPad until the database has it (no signal on the shop floor; the app closed
@@ -325,81 +614,61 @@ async function qFlush() {
   } finally { qBusy = false; if (CID) renderSide(); }
 }
 addEventListener('online', qFlush);
-async function addMark(P, m) {
-  // (the page's words first - the mark is numbered and kept in one go, so a second quick stroke or an Undo can't get
-  //  in between; review)
-  if (!P.words) await P.wordsP;
-  // (a number is never given twice - an undone mark keeps its number)
+function addMark(page, m) {
+  // (numbered only to keep them in order - nothing is guessed from the page; user Dec 10)
   const num = 1 + Math.max(0, ...Object.values(MARKS).filter(x => x.cid === CID && x.n === SHOW).map(x => x.num || 0));
   const id = marksRef().doc().id;
-  const rec = { cid: CID, n: SHOW, page: P.i, tool: m.tool, pts: m.pts, x: Math.round(m.x * 10) / 10, y: Math.round(m.y * 10) / 10, num,
-    label: '', text: m.text || '', color: '#dc2626', w: m.tool === 'hi' ? 12 : 1.6, by: ME, at: new Date().toISOString() };
-  rec.label = labelFor(P.words || [], m.b);
-  MINE.push(id); queue('cutmarks', id, rec);
+  const rec = { cid: CID, n: SHOW, page, tool: m.tool, pts: m.pts || [], x: m.x, y: m.y, num, label: '', text: m.text || '', color: m.color || '#c81e1e', w: m.w || 2, by: ME, at: new Date().toISOString() };
+  if (m.ptw) rec.ptw = m.ptw;
+  queue('cutmarks', id, rec);
 }
 function erase(id) {
-  const m = MARKS[id]; if (!m || m.cid !== CID || m.n !== SHOW) return;
-  if (m.answer || m.done) { alert('The office already answered this one - it stays.'); return; }
-  queue('cutmarks', id, { deleted: true, deletedBy: ME }, true); paintMarks(); renderSide();
+  const m = MARKS[id]; if (!m || m.cid !== CID || m.n !== SHOW || m.deleted) return;
+  queue('cutmarks', id, { deleted: true, deletedBy: ME }, true);
 }
-function note(id) {
-  const m = MARKS[id]; if (!m || !canMark()) return;
-  const s = prompt('Note for the office:', m.text || ''); if (s == null) return;
-  queue('cutmarks', id, { text: s.trim().slice(0, 2000) }, true); renderSide(); paintMarks();
-}
-function setState(state) {
+function setState(state, keepShop) {
   // (only about the version on screen, with its pages drawn - a newer one that just came is checked first; review H3)
   const r = LISTS[CID]; if (!r || SHOW !== r.n || PAGES_N !== SHOW) { renderSide(); return; }
   const o = { state, n: r.n, by: ME, at: new Date().toISOString() };
-  if (state === 'shop') o.shopN = r.n; else if ((STATE[CID] || {}).shopN) o.shopN = STATE[CID].shopN;
+  if (state === 'shop') o.shopN = r.n;
+  else if (keepShop !== false && (STATE[CID] || {}).shopN && STATE[CID].shopN !== r.n) o.shopN = STATE[CID].shopN;
   queue('cutstate', CID, o); renderSide();
 }
 function renderSide() {
   const side = $('side'); if (!side || !CID) return;
   const r = LISTS[CID], s = STATE[CID] || {}, here = marksOf(CID, SHOW), mark = canMark();
-  let h = '';
-  if (mark) h += `<div class="tools">${[['pen', 'Pen'], ['hi', 'Hi-lite'], ['erase', 'Erase'], ['text', 'Text']].map(([k, t]) => `<button data-t="${k}" class="${TOOL === k ? 'on' : ''}">${t}</button>`).join('')}<button data-t="undo">Undo</button><button data-t="finger" class="${FINGER ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button></div>`;
-  // (on the new version: his marks on the one before, with the office's answers)
-  const pv = prevOf(CID, SHOW), prev = SHOW === r.n && pv ? marksOf(CID, pv) : [];
-  if (prev.length) {
-    h += `<div class="box"><h3>Your ${prev.length} change${prev.length === 1 ? '' : 's'} on version ${pv}</h3>`;
-    for (const m of prev) h += `<div class="chg old"><span class="n">${m.num}</span><div class="w"><b>${esc(m.label || 'Mark')}${m.text ? ': ' + esc(m.text) : ''}</b>${m.answer ? `<div class="ans${/no change/i.test(m.answer) ? ' grey' : ''}">Office: ${esc(m.answer)}</div>` : '<div class="ans grey">No answer from the office yet</div>'}</div></div>`;
-    h += `<p>Mark anything still wrong right on version ${SHOW}; new marks start a new list.</p></div>`;
-  }
-  h += `<div class="box"><h3>${prev.length ? 'New changes' : 'Changes on this cut list'} <span style="color:var(--mute);font-weight:400">${here.length}</span></h3>`;
-  if (!here.length) h += `<p>${mark ? 'Each mark you make becomes a numbered line. Lift the pencil, it\'s added.' : 'No marks on this version.'}</p>`;
-  for (const m of here) h += `<div class="chg" data-id="${m.id}"><span class="n">${m.num}</span><div class="w"><b>${esc(m.label || (m.tool === 'hi' ? 'Highlighted' : 'Mark'))}${m.tool === 'hi' ? ' · highlighted' : ''}${PAGES.length > 1 ? ` <span style="color:var(--mute);font-weight:400">· page ${m.page}</span>` : ''}</b>${m.text ? `<div class="note">${esc(m.text)}</div>` : `<div class="none">${mark ? 'No note - tap to add one' : 'no note'}</div>`}${m.answer ? `<div class="ans${/no change/i.test(m.answer) ? ' grey' : ''}">Office: ${esc(m.answer)}</div>` : ''}</div></div>`;
+  const pagesMarked = [...new Set(here.map(m => m.page))].sort((a, b) => a - b);
+  let h = `<div class="box"><h3>${mark ? 'Mark it up' : 'This cut list'}</h3><p>${mark ? 'Tap a page to open it full screen. Mark it with the Pencil, or add a typed or spoken note. Then send it to the office if anything needs changing.' : 'Tap a page to see it full screen.'}</p>`;
+  if (pagesMarked.length) h += `<p><b>Marked:</b> page${pagesMarked.length > 1 ? 's' : ''} ${pagesMarked.join(', ')}</p>`;
   h += '</div>';
   if (foreman() && SHOW === r.n) {
-    const open = here.filter(m => !m.done).length, sentN = s.state === 'changes' && s.n === r.n;
+    const sentN = s.state === 'changes' && s.n === r.n, after = sentN ? here.filter(m => String(m.at) > String(s.at)).length : 0;
     h += '<div class="act">';
-    if (s.state === 'shop' && s.shopN === r.n) h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`;
-    else {
-      if (here.length && !sentN) h += `<button class="need" data-a="changes">Needs changes - send ${here.length} to office</button>`;
-      if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. You'll see their answers here; they re-print it as a new version when it's fixed.</p>`;
-      if ((s.state === 'ok') && s.n === r.n && !open) h += `<button class="shopb" data-a="shop">Send to shop</button><p>The crew only ever see cut lists you sent to the shop.</p>`;
-      else h += `<button class="okb" data-a="ok" ${open ? 'disabled' : ''}>Checked - OK${open ? ` (clear the ${open} first)` : ''}</button>`;
+    if (s.state === 'shop' && s.shopN === r.n) {
+      // (user Dec 10: sent to the shop by mistake - or something came up - it can be taken back out)
+      h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`
+        + `<button class="outb" data-a="out-ok">Take it out of the shop - back to Checked - OK</button><button class="outb" data-a="out-seen">Take it out of the shop - needs checking again</button>`;
+    } else {
+      if (here.length && (!sentN || after)) h += `<button class="need" data-a="changes">Needs changes - send to office${pagesMarked.length ? ` (${pagesMarked.length} page${pagesMarked.length > 1 ? 's' : ''} marked)` : ''}</button>`;
+      if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. They re-print it as a new version when it's fixed.</p>`;
+      if (s.state === 'ok' && s.n === r.n) h += `<button class="shopb" data-a="shop">Send to shop</button><p>The crew only ever see cut lists you sent to the shop.</p>`;
+      else h += `<button class="okb" data-a="ok">Checked - OK</button>`;
     }
     h += '</div>';
   }
   const wq = qGet().length;
   if (QMEM) h += `<p style="color:#b42318;font-size:12.5px;font-weight:600">This iPad's storage is full - keep the app open until these are sent.</p>`;
   if (wq) h += `<p style="color:var(--warm);font-size:12.5px">${wq} change${wq === 1 ? '' : 's'} not sent yet - kept on this iPad, ${navigator.onLine === false ? 'they go when there\'s signal' : 'sending…'}</p>`;
-  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb)"/g, '<button disabled class="$1"');
+  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb|outb)"/g, '<button disabled class="$1"');
   side.innerHTML = h;
-  side.querySelectorAll('.tools button').forEach(b => b.onclick = () => {
-    const t = b.dataset.t;
-    // (his newest mark on this version not answered yet - after a reload too)
-    if (t === 'undo') { const m = marksOf(CID, SHOW).filter(x => x.by === ME && !x.answer && !x.done).pop(); if (m) erase(m.id); return; }
-    if (t === 'finger') { FINGER = !FINGER; for (const P of PAGES) P.svg.classList.toggle('finger', FINGER); renderSide(); return; }
-    TOOL = t; renderSide(); });
-  side.querySelectorAll('.chg[data-id]').forEach(d => d.onclick = () => note(d.dataset.id));
   side.querySelectorAll('.act button[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
     if (a === 'shop' && !confirm('Send this cut list to the shop? The crew will see it.')) return;
+    if (a === 'ok' && here.length && !confirm('Your marks stay on it. Say it\'s checked and OK?')) return;
+    if (a.startsWith('out-')) { if (!confirm('Take it out of the shop? The crew won\'t see it any more.')) return; setState(a === 'out-ok' ? 'ok' : 'seen', false); return; }
     setState(a); });
+  if (FS) fsTools();
 }
-
 // ---------- signed in: the job's cut lists, live ----------
 auth.onAuthStateChanged(async u => {
   if (!u) { location.replace('./?next=' + encodeURIComponent(location.pathname + location.search)); return; }
