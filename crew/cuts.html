@@ -36,7 +36,6 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .pg { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); margin-bottom: 14px; }
 .pg canvas { display: block; width: 100%; }
 .pg svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-x pan-y pinch-zoom; }
-.pg svg.finger { touch-action: none; }
 .pg .pno { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #8a96a3; }
 #side { width: 300px; flex: none; position: sticky; top: 74px; }
 .tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -65,6 +64,9 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .fspage canvas { display: block; width: 100%; height: 100%; } .fspage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fsnote { position: absolute; left: 50%; top: 90px; transform: translateX(-50%); width: min(520px, 92vw); background: var(--card); color: var(--fg); border-radius: 14px; padding: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.4); z-index: 2; }
 .fsnote textarea { width: 100%; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); color: var(--fg); }
+#fsToast { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); background: rgba(27,42,58,.9); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; }
+#fsToast.on { opacity: 1; }
+.fshint { margin-top: 6px; font-size: 13px; color: var(--accent); }
 .fsnb { display: flex; gap: 8px; margin-top: 8px; align-items: center; } .fsnb .sp { flex: 1; }
 .fsnb button { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .fsnb button.on { background: var(--fg); color: var(--bg); } .act .okb { background: var(--ok); color: #fff; } .act .shopb { background: var(--fg); color: var(--bg); }
@@ -332,6 +334,8 @@ async function openList(cid) {
 }
 async function drawPages() {
   const my = ++DRAW, r = LISTS[CID], cur = shownN(CID);
+  // (a page open full screen belongs to the version it was opened on - closed when another version comes up; review)
+  if (FS) closePage();
   // (nothing can be marked or approved until this version's pages are on screen - review H3)
   PAGES_N = 0; renderSide();
   $('title').textContent = r.name; $('sub').textContent = `${r.room || 'Room not set'} · version ${SHOW}${SHOW === r.n && r.sentAt ? ' · sent by office ' + when(r.sentAt) : ''}`;
@@ -400,7 +404,8 @@ async function compare(oldBytes, nd) {
 // ---------- marks: pen (wider where the Pencil presses), highlighter, typed or spoken notes - drawn the way the sheets draw them ----------
 function markNode(m) {
   if (m.tool === 'text') {
-    const t = document.createElementNS(NS, 'text'), fs = m.w || 11; t.setAttribute('x', m.x); t.setAttribute('y', m.y); t.setAttribute('font-size', fs);
+    // (notes from the first build kept the pen's width as w: read at 11 pt)
+    const t = document.createElementNS(NS, 'text'), fs = m.ptw || (m.w || 0) >= 6 ? (m.w || 11) : 11; t.setAttribute('x', m.x); t.setAttribute('y', m.y); t.setAttribute('font-size', fs);
     t.setAttribute('fill', m.color || '#c81e1e'); t.setAttribute('font-weight', 700); t.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
     String(m.text || '').split('\n').forEach((ln, k) => { const ts = document.createElementNS(NS, 'tspan'); ts.setAttribute('x', m.x); ts.setAttribute('dy', k ? fs * 1.2 : 0); ts.textContent = ln; t.append(ts); });
     t.dataset.id = m.id; return t;
@@ -408,7 +413,9 @@ function markNode(m) {
   const pts = [], f = m.pts || [], w3 = m.ptw === 3 ? 3 : 2;
   for (let k = 0; k + 1 < f.length; k += w3) pts.push(w3 === 3 && f[k + 2] >= 0 ? [f[k], f[k + 1], f[k + 2]] : [f[k], f[k + 1]]);
   let el;
-  if (window.SheetInk) el = SheetInk.markEl({ id: m.id, tool: m.tool === 'hi' ? 'hi' : 'pen', pts, color: m.color, w: m.w }, 1);
+  // (highlights from the first build were saved red: drawn yellow, as they showed then)
+  const col = m.tool === 'hi' && !m.ptw && m.color === '#dc2626' ? '#facc15' : m.color;
+  if (window.SheetInk) el = SheetInk.markEl({ id: m.id, tool: m.tool === 'hi' ? 'hi' : 'pen', pts, color: col, w: m.w }, 1);
   else { el = document.createElementNS(NS, 'polyline'); el.setAttribute('points', pts.map(p => p[0] + ',' + p[1]).join(' ')); el.setAttribute('fill', 'none'); el.setAttribute('stroke', m.color || '#c81e1e'); el.setAttribute('stroke-width', m.w || 2); if (m.tool === 'hi') el.setAttribute('opacity', '.38'); }
   el.dataset.id = m.id; return el;
 }
@@ -436,138 +443,238 @@ async function openPage(i) {
     </div>
     <div class="fsstage" id="fsStage"><div class="fspage" id="fsPage"></div></div>
     <div class="fsnote" id="fsNote" hidden><textarea id="fsText" rows="3" placeholder="Type a note - or tap Say it and talk"></textarea>
-      <div class="fsnb"><button data-a="mic" id="fsMic">🎤 Say it</button><span class="sp"></span><button data-a="ncancel">Cancel</button><button data-a="nsave" class="on">Put it on the page</button></div></div>`;
+      <div class="fshint" id="fsHint" hidden>Tap the 🎤 on the keyboard and talk - it types what you say.</div><div class="fsnb"><button data-a="mic" id="fsMic">🎤 Say it</button><span class="sp"></span><button data-a="ncancel">Cancel</button><button data-a="nsave" class="on">Put it on the page</button></div></div>`;
   document.body.append(ov); document.body.style.overflow = 'hidden';
-  FS = { ov, i, z: 1, tx: 0, ty: 0 };
+  FS = { ov, i, z: 1, tx: 0, ty: 0, n: SHOW, hist: [], redo: [] };
   ov.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) fsAction(b.dataset.a, b); });
   await fsShow(i);
 }
-function closePage() { if (!FS) return; stopDictate(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+function freeCanvas(F) { try { if (F.task) F.task.cancel(); } catch (e) {} if (F.cv) { F.cv.width = 0; F.cv.height = 0; } F.task = null; F.cv = null; }
+function closePage() { if (!FS) return; stopDictate(); freeCanvas(FS); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
 async function fsShow(i) {
   const F = FS; if (!F || !DOC) return; F.i = i;
   $('fsNo').textContent = `Page ${i} of ${DOC.numPages}`;
   const page = await DOC.getPage(i), v1 = page.getViewport({ scale: 1 });
-  if (FS !== F) return;
+  if (FS !== F || F.i !== i) return;
+  freeCanvas(F);
   const st = $('fsStage'), sw = st.clientWidth || 1000, sh = st.clientHeight || 700;
   F.w = v1.width; F.h = v1.height; F.fit = Math.min(sw / v1.width, sh / v1.height);
-  // (drawn sharp enough to zoom in on: about 3x the fitted size, at most 4000 dots across)
-  const res = Math.min(4000 / v1.width, F.fit * 3 * Math.min(window.devicePixelRatio || 1, 2));
+  // (drawn sharp enough to zoom in on: about 3x the fitted size - but iPads leave a picture over ~16 million dots
+  //  blank, so at most ~14 million and 3600 across the long side; review H1)
+  const res = Math.min(3600 / Math.max(v1.width, v1.height), Math.sqrt(14e6 / (v1.width * v1.height)), F.fit * 3 * Math.min(window.devicePixelRatio || 1, 2));
   const vp = page.getViewport({ scale: res });
   const pg = $('fsPage'); pg.innerHTML = ''; pg.style.width = v1.width * F.fit + 'px'; pg.style.height = v1.height * F.fit + 'px';
   const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
   const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', `0 0 ${v1.width} ${v1.height}`);
-  pg.append(cv, sv); F.svg = sv;
+  pg.append(cv, sv); F.svg = sv; F.cv = cv;
   F.z = 1; F.tx = (sw - v1.width * F.fit) / 2; F.ty = (sh - v1.height * F.fit) / 2; fsMove();
   drawMarksInto(sv, i); fsTools();
   if (!F.bound) { fsInput(F); F.bound = true; }
-  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+  F.task = page.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+  try { await F.task.promise; } catch (e) {}
 }
+function fsShowFit() { const F = FS, st = $('fsStage'); if (!F || !st) return; F.z = 1; F.tx = ((st.clientWidth || 1000) - F.w * F.fit) / 2; F.ty = ((st.clientHeight || 700) - F.h * F.fit) / 2; fsMove(); }
 function fsMove() { const F = FS; if (F && $('fsPage')) $('fsPage').style.transform = `translate(${F.tx}px, ${F.ty}px) scale(${F.z})`; }
 function fsTools() {
   const t = $('fsTools'); if (!t || !FS) return;
-  if (!canMark()) { t.innerHTML = '<span class="fsro">View only</span>'; return; }
+  if (!canMark() || FS.n !== SHOW) { t.innerHTML = '<span class="fsro">View only</span><button data-a="fit">Fit</button>'; return; }
   const cols = ED.tool === 'hi' ? HCOL : MCOL, cur = ED.tool === 'hi' ? ED.hcolor : ED.color;
   t.innerHTML = [['pen', 'Pen'], ['hi', 'Highlighter'], ['text', 'Text'], ['erase', 'Eraser']].map(([k, n]) => `<button data-a="tool" data-t="${k}" class="${ED.tool === k ? 'on' : ''}">${n}</button>`).join('')
     + (ED.tool !== 'erase' ? '<span class="fssep"></span>' + cols.map(([c, n]) => `<button data-a="color" data-c="${c}" class="dot${c === cur ? ' on' : ''}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join('') : '')
     + (ED.tool === 'pen' || ED.tool === 'hi' ? '<span class="fssep"></span>' + [0, 1, 2].map(k => `<button data-a="size" data-s="${k}" class="sz${ED.size === k ? ' on' : ''}" title="${['Fine', 'Medium', 'Thick'][k]}" aria-label="${['Fine', 'Medium', 'Thick'][k]}"><i style="width:${4 + k * 4}px;height:${4 + k * 4}px"></i></button>`).join('') : '')
-    + `<span class="fssep"></span><button data-a="undo">Undo</button><button data-a="finger" class="${ED.finger ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button>`;
+    + `<span class="fssep"></span><button data-a="undo" aria-label="Undo" title="Undo (or tap twice with two fingers)">↶</button><button data-a="redo" aria-label="Redo" title="Redo">↷</button><button data-a="fit" title="Whole page">Fit</button><button data-a="finger" class="${ED.finger ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button>`;
 }
 function fsAction(a, b) {
   if (!FS) return;
   if (a === 'close') return closePage();
-  if (a === 'prev' && FS.i > 1) return fsShow(FS.i - 1);
-  if (a === 'next' && FS.i < DOC.numPages) return fsShow(FS.i + 1);
+  if (a === 'prev' && FS.i > 1) return FS.flip ? FS.flip(-1, 'y') : fsShow(FS.i - 1);
+  if (a === 'next' && FS.i < DOC.numPages) return FS.flip ? FS.flip(1, 'y') : fsShow(FS.i + 1);
   if (a === 'tool') { ED.tool = b.dataset.t; fsTools(); return; }
   if (a === 'color') { if (ED.tool === 'hi') ED.hcolor = b.dataset.c; else ED.color = b.dataset.c; fsTools(); return; }
   if (a === 'size') { ED.size = +b.dataset.s; fsTools(); return; }
   if (a === 'finger') { ED.finger = !ED.finger; fsTools(); return; }
-  if (a === 'undo') {
-    const mine = marksOf(CID, SHOW).filter(x => x.by === ME).sort((x, y) => String(x.at).localeCompare(String(y.at)));
-    const m = mine.filter(x => x.page === FS.i).pop() || mine.pop(); if (m) erase(m.id); return;
-  }
+  if (a === 'fit') { FS.z = 1; fsShowFit(); return; }
+  if (a === 'undo') { fsUndo(); return; }
+  if (a === 'redo') { fsRedo(); return; }
+
   if (a === 'mic') return dictate();
-  if (a === 'ncancel') { stopDictate(); $('fsNote').hidden = true; FS.noteAt = null; return; }
+  if (a === 'ncancel') { $('fsNote').hidden = true; $('fsText').blur(); FS.noteAt = null; return; }
   if (a === 'nsave') {
-    stopDictate(); const tx = $('fsText').value.trim(); $('fsNote').hidden = true;
-    if (tx && FS.noteAt && canMark()) addMark(FS.i, { tool: 'text', pts: [], x: Math.round(FS.noteAt[0] * 10) / 10, y: Math.round(FS.noteAt[1] * 10) / 10, text: tx.slice(0, 2000), color: ED.color, w: 11 });
+    const tx = $('fsText').value.trim(); $('fsNote').hidden = true; $('fsText').blur();
+    if (tx && FS.noteAt && canMark() && FS.n === SHOW) addMarks(FS.i, [{ tool: 'text', pts: [], x: Math.round(FS.noteAt[0] * 10) / 10, y: Math.round(FS.noteAt[1] * 10) / 10, text: tx.slice(0, 2000), color: ED.color, w: 11 }]);
     FS.noteAt = null; return;
   }
+
 }
-// (voice: the note said out loud and typed in for him - Safari's own speech-to-text; the keyboard's microphone works too)
-function dictate() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { alert('Tap the microphone on the keyboard to say the note.'); $('fsText').focus(); return; }
-  if (FS.rec) { stopDictate(); return; }
-  const r = new SR(), base = $('fsText').value; r.lang = navigator.language || 'en-US'; r.interimResults = true; r.continuous = true;
-  r.onresult = e => { let t = ''; for (let k = 0; k < e.results.length; k++) t += e.results[k][0].transcript; $('fsText').value = (base ? base + ' ' : '') + t.trim(); };
-  r.onend = () => { if (FS && FS.rec === r) { FS.rec = null; $('fsMic').classList.remove('on'); $('fsMic').textContent = '🎤 Say it'; } };
-  r.onerror = () => {};
-  try { r.start(); FS.rec = r; $('fsMic').classList.add('on'); $('fsMic').textContent = '■ Stop'; } catch (e) { alert('Tap the microphone on the keyboard to say the note.'); }
-}
-function stopDictate() { if (FS && FS.rec) { const r = FS.rec; FS.rec = null; try { r.stop(); } catch (e) {} const m = $('fsMic'); if (m) { m.classList.remove('on'); m.textContent = '🎤 Say it'; } } }
+// (voice: iOS's own dictation - the microphone on the keyboard. Safari's speech service froze the app on the iPad
+//  (user, Dec 10), so the app never starts it itself)
+function dictate() { const t = $('fsText'); t.focus(); $('fsHint').hidden = false; }
+function stopDictate() {}
 function fsInput(F) {
-  const st = $('fsStage'), touches = new Map(); let live = null, pid = null, pinch = null, pan = null;
+  // (user, Dec 10: the same as the sheets in the crew app - never smaller than the whole page; at that size a swipe
+  //  turns the page; zoomed in, a finger moves around the page (kept on it); two fingers tapped twice = Undo; the
+  //  Pencil draws, and held still at the end of a line it becomes the clean shape)
+  const st = $('fsStage'), touches = new Map(); let live = null, pid = null, pinch = null, pan = null, penAt = 0, raf = 0, swipe = null, holdT = null;
   const toPage = e => { const r = F.svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * F.w, (e.clientY - r.top) / r.height * F.h]; };
-  const drawer = e => canMark() && (e.pointerType === 'pen' || e.pointerType === 'mouse' || (ED.finger && e.pointerType === 'touch'));
-  // (the page never scrolls the screen: fingers move and zoom it, the Pencil draws)
-  st.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-  st.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  const drawer = e => canMark() && F.n === SHOW && (e.pointerType === 'pen' || e.pointerType === 'mouse' || (ED.finger && e.pointerType === 'touch'));
+  // (the hand resting on the glass while the Pencil is down - or just after - moves nothing)
+  const palm = e => e.pointerType === 'touch' && ((live && live.pen) || Date.now() - penAt < 500);
+  const paintLive = () => { raf = 0; if (!live || live.erase) return; if (live.el) live.el.remove();
+    live.el = markNode({ id: 'live', tool: live.tool, pts: live.pts.flat(), ptw: 3, color: live.color, w: live.w }); F.svg.append(live.el); };
+  const atFit = () => F.z <= 1.02;
+  const sw = () => st.clientWidth || 1000, sh = () => st.clientHeight || 700;
+  // (kept on the page: smaller than the screen it sits in the middle, bigger it can't be dragged off)
+  const clamp = () => {
+    if (F.z < 1) F.z = 1;
+    const pw = F.w * F.fit * F.z, ph = F.h * F.fit * F.z;
+    F.tx = pw <= sw() ? (sw() - pw) / 2 : Math.min(0, Math.max(sw() - pw, F.tx));
+    F.ty = ph <= sh() ? (sh() - ph) / 2 : Math.min(0, Math.max(sh() - ph, F.ty));
+  };
+  const move = () => { clamp(); fsMove(); };
   const zoomAt = (cx, cy, k) => { const r = st.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, z2 = Math.max(1, Math.min(8, F.z * k)); k = z2 / F.z;
-    F.tx = x - (x - F.tx) * k; F.ty = y - (y - F.ty) * k; F.z = z2; fsMove(); };
+    F.tx = x - (x - F.tx) * k; F.ty = y - (y - F.ty) * k; F.z = z2; move(); };
+  // (the page slides off, the next one slides in - like the sheets)
+  const slide = (fromX, fromY, toX, toY, ms) => new Promise(res => { const t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); F.tx = fromX + (toX - fromX) * e; F.ty = fromY + (toY - fromY) * e; fsMove(); if (k < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step); });
+  F.flip = async (dir, axis) => {
+    if (F.flipping) return;
+    const i = F.i + dir, x0 = F.tx, y0 = F.ty; F.flipping = true;
+    try {
+      clamp(); const cx = F.tx, cy = F.ty;
+      if (i < 1 || i > DOC.numPages) { await slide(x0, y0, cx, cy, 160); return; }
+      const offX = axis === 'x' ? (dir > 0 ? -F.w * F.fit - 40 : sw() + 40) : cx, offY = axis === 'y' ? (dir > 0 ? -F.h * F.fit - 40 : sh() + 40) : cy;
+      await slide(x0, y0, offX, offY, 140);
+      await fsShow(i);
+      if (FS !== F) return;
+      const inX = axis === 'x' ? (dir > 0 ? sw() + 40 : -F.w * F.fit - 40) : F.tx, inY = axis === 'y' ? (dir > 0 ? sh() + 40 : -F.h * F.fit - 40) : F.ty, tx = F.tx, ty = F.ty;
+      await slide(inX, inY, tx, ty, 170);
+    } finally { F.flipping = false; }
+  };
+  // ---------- two fingers tapped twice: Undo (fingers only, never the Pencil; the tiny zoom the taps made is put back) ----------
+  let tt = null, lastTT = 0;
+  const fingers = e => [...(e.touches || [])].filter(t => t.touchType !== 'stylus');
+  st.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const f = fingers(e);
+    if (f.length === 2 && !tt) tt = { t: Date.now(), p: f.map(t => [t.clientX, t.clientY]), moved: false, many: false, v: [F.z, F.tx, F.ty] };
+    else if (f.length > 2 && tt) tt.many = true;
+  }, { passive: false });
+  st.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (!tt) return;
+    for (const t of fingers(e)) if (tt.p.every(q => Math.hypot(q[0] - t.clientX, q[1] - t.clientY) > 25)) tt.moved = true;
+  }, { passive: false });
+  st.addEventListener('touchend', e => {
+    if (!tt || fingers(e).length) return;
+    const v = tt; tt = null;
+    if (v.moved || v.many || Date.now() - v.t > 500) { lastTT = 0; return; }
+    F.z = v.v[0]; F.tx = v.v[1]; F.ty = v.v[2]; fsMove();
+    if (Date.now() - lastTT < 600) { lastTT = 0; if (fsUndo()) toast('Undo'); }
+    else lastTT = Date.now();
+  }, { passive: true });
+  st.addEventListener('touchcancel', () => { tt = null; }, { passive: true });
   st.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY / 400)); }, { passive: false });
+  // ---------- hold the Pencil still at the end of a line: the clean shape (straight line, right angle, box, circle) ----------
+  const snap = () => {
+    holdT = null;
+    if (!live || live.erase || live.snapped || live.pts.length < 3 || !window.SheetInk || !SheetInk.shape) return;
+    // (the shapes are judged in inches, as on the sheets - the page is in points)
+    const r = SheetInk.shape(live.pts.map(p => [p[0] / 72, p[1] / 72, p[2]])); if (!r) return;
+    live.pts = r.map(p => [p[0] * 72, p[1] * 72, p.length > 2 ? p[2] : 0.5]); live.snapped = true; paintLive();
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+  };
   st.addEventListener('pointerdown', e => {
-    if (FS !== F) return;
+    if (FS !== F || F.flipping) return;
+    if (e.pointerType === 'pen') penAt = Date.now();
+    if (palm(e)) return;
+    // (Text: a finger tap places the note too - the Pencil isn't needed to type)
+    if (ED.tool === 'text' && canMark() && F.n === SHOW && e.pointerType === 'touch' && !touches.size && !live) {
+      e.preventDefault(); F.noteAt = toPage(e); $('fsText').value = ''; $('fsHint').hidden = true; $('fsNote').hidden = false; $('fsText').focus(); return; }
+    // (Finger on: a second finger coming down early makes it a pinch, not a line)
+    if (live && live.finger && e.pointerType === 'touch' && live.pts.length < 6) {
+      if (live.el) live.el.remove(); const f0 = live.first; live = null; pid = null; clearTimeout(holdT);
+      touches.set(f0.id, [f0.x, f0.y]); touches.set(e.pointerId, [e.clientX, e.clientY]);
+      const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; swipe = null; return; }
     if (drawer(e) && !live && !pinch) {
       e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) {}
       const q = toPage(e);
       if (ED.tool === 'erase') { live = { erase: true }; pid = e.pointerId; eraseAt(q); return; }
-      if (ED.tool === 'text') { F.noteAt = q; $('fsText').value = ''; $('fsNote').hidden = false; setTimeout(() => $('fsText').focus(), 50); return; }
+      if (ED.tool === 'text') { F.noteAt = q; $('fsText').value = ''; $('fsHint').hidden = true; $('fsNote').hidden = false; $('fsText').focus(); return; }
       pid = e.pointerId; const pr = e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
-      live = { tool: ED.tool, pts: [[q[0], q[1], pr]], color: ED.tool === 'hi' ? ED.hcolor : ED.color, w: SIZES[ED.tool][ED.size], el: null };
+      live = { tool: ED.tool, pts: [[q[0], q[1], pr]], color: ED.tool === 'hi' ? ED.hcolor : ED.color, w: SIZES[ED.tool][ED.size], el: null,
+        pen: e.pointerType === 'pen', finger: e.pointerType === 'touch', first: { id: e.pointerId, x: e.clientX, y: e.clientY } };
+      clearTimeout(holdT); holdT = setTimeout(snap, 600);
       return;
     }
     if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
       touches.set(e.pointerId, [e.clientX, e.clientY]);
-      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; pan = null; }
-      else if (touches.size === 1) pan = { x: e.clientX, y: e.clientY };
+      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; pan = null; swipe = null; }
+      else if (touches.size === 1) { pan = { x: e.clientX, y: e.clientY }; swipe = atFit() ? { x: e.clientX, y: e.clientY, tx: F.tx, ty: F.ty, t: Date.now() } : null; }
     }
   });
   st.addEventListener('pointermove', e => {
     if (live && e.pointerId === pid) {
-      e.preventDefault(); const q = toPage(e);
-      if (live.erase) { eraseAt(q); return; }
-      const l = live.pts[live.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 0.4 / F.z) return;
-      live.pts.push([q[0], q[1], e.pointerType === 'pen' ? (e.pressure || l[2] || 0.5) : 0.5]);
-      if (live.el) live.el.remove(); live.el = markNode({ id: 'live', tool: live.tool, pts: live.pts.flat(), ptw: 3, color: live.color, w: live.w }); F.svg.append(live.el);
+      e.preventDefault(); if (e.pointerType === 'pen') penAt = Date.now();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; let moved = false;
+      for (const ce of (evs.length ? evs : [e])) {
+        const q = toPage(ce);
+        if (live.erase) { eraseAt(q); continue; }
+        if (live.snapped) continue;
+        const l = live.pts[live.pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 0.4 / F.z) continue;
+        live.pts.push([q[0], q[1], ce.pointerType === 'pen' ? (ce.pressure || l[2] || 0.5) : 0.5]);
+        // (still = within a few dots: a held hand wobbles a little)
+        if (!live.holdAt || Math.hypot(ce.clientX - live.holdAt[0], ce.clientY - live.holdAt[1]) > 12) { live.holdAt = [ce.clientX, ce.clientY]; moved = true; }
+      }
+      if (moved && !live.erase) { clearTimeout(holdT); holdT = setTimeout(snap, 600); }
+      if (!raf) raf = requestAnimationFrame(paintLive);
       return;
     }
-    if (!touches.has(e.pointerId)) return;
+    if (palm(e) || !touches.has(e.pointerId)) return;
     touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && touches.size === 2) {
       const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
       F.tx += mx - pinch.mx; F.ty += my - pinch.my; zoomAt(mx, my, d / (pinch.d || d)); pinch = { d, mx, my };
-    } else if (pan && touches.size === 1) { F.tx += e.clientX - pan.x; F.ty += e.clientY - pan.y; pan = { x: e.clientX, y: e.clientY }; fsMove(); }
+    } else if (swipe && touches.size === 1) {
+      // (at the whole page: the page follows the finger, a swipe turns it)
+      const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      if (!swipe.axis && Math.hypot(dx, dy) > 10) swipe.axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
+      if (swipe.axis === 'y') { F.ty = swipe.ty + dy; F.tx = swipe.tx; } else if (swipe.axis === 'x') { F.tx = swipe.tx + dx; F.ty = swipe.ty; }
+      fsMove();
+    } else if (pan && touches.size === 1) { F.tx += e.clientX - pan.x; F.ty += e.clientY - pan.y; pan = { x: e.clientX, y: e.clientY }; move(); }
   });
   const up = (e, keep) => {
-    touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size === 0) pan = null;
-    if (!live || e.pointerId !== pid) return;
+    const sw_ = swipe && touches.size === 1 && touches.has(e.pointerId) ? swipe : null;
+    touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size === 0) { pan = null; swipe = null; }
+    if (sw_ && sw_.axis) {
+      const d = sw_.axis === 'y' ? e.clientY - sw_.y : e.clientX - sw_.x, fast = Math.abs(d) / Math.max(1, Date.now() - sw_.t) > 0.5;
+      if (keep && (Math.abs(d) > 90 || (fast && Math.abs(d) > 30))) F.flip(d < 0 ? 1 : -1, sw_.axis);
+      else { const x0 = F.tx, y0 = F.ty; clamp(); const x1 = F.tx, y1 = F.ty; F.tx = x0; F.ty = y0; slide(x0, y0, x1, y1, 160); }
+      return;
+    }
+    if (!live || e.pointerId !== pid) { if (!touches.size) move(); return; }
+    clearTimeout(holdT);
     const L = live; live = null; pid = null; if (L.el) L.el.remove();
+    if (L.erase) { if (L.gone && L.gone.length) { F.hist.push({ page: F.i, erase: L.gone }); F.redo.length = 0; } return; }
     // (a line the iPad took back - a scroll, the palm - is let go)
-    if (L.erase || !keep || L.pts.length < 2) return;
-    let pts = L.pts;
-    if (window.SheetInk) pts = SheetInk.simplify(pts, L.w * (L.tool === 'hi' ? 0.05 : 0.1));
-    const flat = []; for (const p of pts.slice(0, 1900)) flat.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, L.tool === 'hi' ? -1 : Math.round((p[2] || 0.5) * 100) / 100);
-    addMark(F.i, { tool: L.tool, pts: flat, ptw: 3, x: Math.round(pts[0][0] * 10) / 10, y: Math.round(pts[0][1] * 10) / 10, color: L.color, w: L.w });
+    if (!keep) return;
+    // (a tap of the Pencil leaves a dot)
+    let pts = L.pts.length < 2 ? [L.pts[0], [L.pts[0][0] + 0.01, L.pts[0][1], L.pts[0][2]]] : L.pts;
+    if (window.SheetInk && !L.snapped) pts = SheetInk.simplify(pts, L.w * (L.tool === 'hi' ? 0.05 : 0.1));
+    const fl = part => { const o = []; for (const p of part) o.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, L.tool === 'hi' ? -1 : Math.round((p[2] || 0.5) * 100) / 100); return o; };
+    // (a very long line is kept as more than one mark - nothing drawn is cut off)
+    const parts = []; for (let k = 0; k < pts.length - 1 || k === 0; k += 1899) { parts.push(pts.slice(k, k + 1900)); if (pts.length <= 1900) break; }
+    addMarks(F.i, parts.filter(p => p.length >= 2).map(part => ({ tool: L.tool, pts: fl(part), ptw: 3, x: Math.round(part[0][0] * 10) / 10, y: Math.round(part[0][1] * 10) / 10, color: L.color, w: L.w })));
   };
   st.addEventListener('pointerup', e => up(e, true)); st.addEventListener('pointercancel', e => up(e, false));
-  // (the eraser takes whole marks it touches - his own)
+  // (the eraser takes whole marks it touches - his own; one Undo brings back all a single wipe took)
   const eraseAt = q => {
     const r = 6 / F.z;
     for (const m of marksOf(CID, SHOW).filter(m => m.page === F.i && m.by === ME)) {
       let hit = false;
-      if (m.tool === 'text') hit = q[0] > m.x - r && q[0] < m.x + String(m.text || '').length * (m.w || 11) * 0.6 + r && q[1] > m.y - (m.w || 11) - r && q[1] < m.y + r;
+      if (m.tool === 'text') { const lines = String(m.text || '').split('\n'), fs = m.w || 11, wd = Math.max(...lines.map(l => l.length)) * fs * 0.6;
+        hit = q[0] > m.x - r && q[0] < m.x + wd + r && q[1] > m.y - fs - r && q[1] < m.y + (lines.length - 1) * fs * 1.2 + r; }
       else {
-        // (near any piece of the line, not only its points - a straight line is kept as its two ends)
         const f = m.pts || [], k3 = m.ptw === 3 ? 3 : 2, lim = r + (m.w || 2) / 2;
         for (let k = 0; k + 1 < f.length && !hit; k += k3) {
           const ax = f[k], ay = f[k + 1], bx = k + k3 + 1 < f.length ? f[k + k3] : ax, by = k + k3 + 1 < f.length ? f[k + k3 + 1] : ay;
@@ -575,9 +682,15 @@ function fsInput(F) {
           hit = Math.hypot(ax + vx * t - q[0], ay + vy * t - q[1]) < lim;
         }
       }
-      if (hit) erase(m.id);
+      if (hit) { erase(m.id); if (live && live.erase) (live.gone = live.gone || []).push(m.id); }
     }
   };
+}
+// (a small word on screen for a moment - 'Undo', like the sheets)
+function toast(t) {
+  let el = document.getElementById('fsToast');
+  if (!el) { el = document.createElement('div'); el.id = 'fsToast'; document.body.append(el); }
+  el.textContent = t; el.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, 900);
 }
 function marksRef() { return db.collection('shops').doc(window.CREW_SHOP).collection('jobs').doc(KEY).collection('cutmarks'); }
 // ---------- every change kept on this iPad until the database has it (no signal on the shop floor; the app closed
@@ -614,17 +727,40 @@ async function qFlush() {
   } finally { qBusy = false; if (CID) renderSide(); }
 }
 addEventListener('online', qFlush);
-function addMark(page, m) {
+function addMarks(page, list) {
   // (numbered only to keep them in order - nothing is guessed from the page; user Dec 10)
-  const num = 1 + Math.max(0, ...Object.values(MARKS).filter(x => x.cid === CID && x.n === SHOW).map(x => x.num || 0));
-  const id = marksRef().doc().id;
-  const rec = { cid: CID, n: SHOW, page, tool: m.tool, pts: m.pts || [], x: m.x, y: m.y, num, label: '', text: m.text || '', color: m.color || '#c81e1e', w: m.w || 2, by: ME, at: new Date().toISOString() };
-  if (m.ptw) rec.ptw = m.ptw;
-  queue('cutmarks', id, rec);
+  if (FS && FS.n !== SHOW) return;          // (never onto another version than the one on screen)
+  const ids = [];
+  for (const m of list) {
+    const num = 1 + Math.max(0, ...Object.values(MARKS).filter(x => x.cid === CID && x.n === SHOW).map(x => x.num || 0));
+    const id = marksRef().doc().id;
+    const rec = { cid: CID, n: SHOW, page, tool: m.tool, pts: m.pts || [], x: m.x, y: m.y, num, label: '', text: m.text || '', color: m.color || '#c81e1e', w: m.w || 2, by: ME, at: new Date().toISOString() };
+    if (m.ptw) rec.ptw = m.ptw;
+    queue('cutmarks', id, rec); ids.push(id);
+  }
+  if (FS && ids.length) { FS.hist.push({ page, add: ids }); FS.redo.length = 0; }
 }
 function erase(id) {
   const m = MARKS[id]; if (!m || m.cid !== CID || m.n !== SHOW || m.deleted) return;
   queue('cutmarks', id, { deleted: true, deletedBy: ME }, true);
+}
+const unerase = id => { const m = MARKS[id]; if (m && m.deleted) queue('cutmarks', id, { deleted: false }, true); };
+// (undo / redo: what he did on the page on screen, newest first - a line drawn goes, a wipe of the eraser comes back)
+function fsUndo() {
+  if (!FS) return false; const h = FS.hist;
+  for (let k = h.length - 1; k >= 0; k--) if (h[k].page === FS.i) {
+    const x = h.splice(k, 1)[0];
+    if (x.add) x.add.forEach(id => erase(id)); else x.erase.forEach(unerase);
+    FS.redo.push(x); return true; }
+  return false;
+}
+function fsRedo() {
+  if (!FS) return false; const r = FS.redo;
+  for (let k = r.length - 1; k >= 0; k--) if (r[k].page === FS.i) {
+    const x = r.splice(k, 1)[0];
+    if (x.add) x.add.forEach(unerase); else x.erase.forEach(id => erase(id));
+    FS.hist.push(x); return true; }
+  return false;
 }
 function setState(state, keepShop) {
   // (only about the version on screen, with its pages drawn - a newer one that just came is checked first; review H3)
@@ -644,6 +780,7 @@ function renderSide() {
   if (foreman() && SHOW === r.n) {
     const sentN = s.state === 'changes' && s.n === r.n, after = sentN ? here.filter(m => String(m.at) > String(s.at)).length : 0;
     h += '<div class="act">';
+    if (s.shopN && s.shopN !== r.n) h += `<button class="outb" data-a="out-old">Take version ${s.shopN} out of the shop</button><p>The crew still have version ${s.shopN} until you send this one to the shop.</p>`;
     if (s.state === 'shop' && s.shopN === r.n) {
       // (user Dec 10: sent to the shop by mistake - or something came up - it can be taken back out)
       h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`
@@ -665,6 +802,7 @@ function renderSide() {
     const a = b.dataset.a;
     if (a === 'shop' && !confirm('Send this cut list to the shop? The crew will see it.')) return;
     if (a === 'ok' && here.length && !confirm('Your marks stay on it. Say it\'s checked and OK?')) return;
+    if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false); return; }
     if (a.startsWith('out-')) { if (!confirm('Take it out of the shop? The crew won\'t see it any more.')) return; setState(a === 'out-ok' ? 'ok' : 'seen', false); return; }
     setState(a); });
   if (FS) fsTools();
@@ -691,7 +829,9 @@ auth.onAuthStateChanged(async u => {
     if (!CID) { openList(Q.get('cid')); return; }
     const r = LISTS[CID];
     // (the office sent a newer version while it was open: shown at once)
-    if (r && foreman() && r.n !== DRAWN_N) { SHOW = r.n; DRAWN_N = r.n; drawPages(); return; }
+    if (r && foreman() && r.n !== DRAWN_N) { SHOW = r.n; DRAWN_N = r.n;
+      const s0 = STATE[CID] || {}; if (!s0.state || (s0.n || 0) < r.n) queue('cutstate', CID, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s0.shopN ? { shopN: s0.shopN } : {}));
+      drawPages(); return; }
     paintMarks(); renderSide();
   };
   // (the last lists, states and marks kept on this iPad: with no signal it opens from them - review M6)
