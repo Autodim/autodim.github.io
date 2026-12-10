@@ -303,7 +303,8 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   <label for="vdimSel">Numbers on vertical dimensions</label>
   <select id="vdimSel"><option value="level">Level, line broken behind (like LayOut)</option><option value="turned">Turned with the line</option></select>
   <p>Applies to every sheet of this job, on screen and in the PDF.</p>
-  <label class="toggle" style="margin-top:14px"><input type="checkbox" id="numsChk" checked> Cabinet numbers on the elevations</label>
+  <label class="toggle" style="margin-top:14px"><input type="checkbox" id="numsChk" checked> C numbers on the elevations (cabinets)</label>
+  <label class="toggle" style="margin-top:8px"><input type="checkbox" id="numsNChk" checked> N numbers on the elevations (fillers, panels...)</label>
   <p>The blue C / N numbers on every elevation of this job, on screen and in the PDF.</p>
   <label class="toggle" style="margin-top:14px"><input type="checkbox" id="colorChk"> Color (the Mozaik textures)</label>
   <p id="colorHint">Each part in the color of its Mozaik texture, on screen and in the PDF.</p>
@@ -700,7 +701,7 @@ const OV = {};                              // page name -> markups {added, remo
 const NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
 // sheet settings for this job (shared with everyone who opens the editor when the page has its store)
-const SET = { vdim: 'level', nums: true, color: false, matplan: true, caps: false, cover: '', logo: null, addr: '', fields: {} };
+const SET = { vdim: 'level', nums: true, numsN: null, color: false, matplan: true, caps: false, cover: '', logo: null, addr: '', fields: {} };
 const FIELDS = ['status', 'issue', 'reissue', 'rev0', 'rev1', 'rev2', 'rev3', 'rev4', 'rev5'];
 const INK = '#111418';
 const COLORS = { Black: '#111418', Red: '#c81e1e', Blue: '#1d4ed8' };
@@ -715,6 +716,10 @@ const lastSameSheet = (name, keys) => keys.filter(k => k !== name && baseName(k)
 const carried = o => ({ added: clone((o && o.added) || []), removed: [], moved: {}, text: {}, nums: clone((o && o.nums) || {}) });
 const ovEmpty = o => !o || (!o.added.length && !o.removed.length && !Object.keys(o.moved).length && !Object.keys(o.text).length && !Object.keys(o.nums || {}).length && !(o.lost || []).length);
 const numOf = (o, it) => it && it.grp === 'nums' && it.tag ? ((o.nums ||= {})[it.tag] ||= {}) : null;
+// (Timberline, Dec 9: C and N numbers on / off separately - C the cabinets, N the pieces Mozaik numbers apart: fillers,
+//  panels... A job that never set N follows its C switch, as the one switch did before)
+const numsNOn = () => SET.numsN === null || SET.numsN === undefined ? SET.nums : SET.numsN;
+const numShown = it => (/^N/i.test(String((it && it.tag) || '')) ? numsNOn() : SET.nums);
 const numOff = (o, it) => !!(it && it.grp === 'nums' && it.tag && o.nums && o.nums[it.tag] && o.nums[it.tag].off);
 // (the saved edits arrive after the first sheet is drawn: a sheet that has nothing of its own yet takes what
 // you added on it under its earlier name, once they're in)
@@ -918,10 +923,20 @@ function drawDim(d, R, col) {
   if (L < 1e-9) return;
   const ux = vx / L, uy = vy / L, nx = -uy, ny = ux, tx = (ux + nx) * 0.035, ty = (uy + ny) * 0.035;
   for (const q of [ea, eb]) R.poly([[q[0] - tx, q[1] - ty], [q[0] + tx, q[1] + ty]], { w: 0.6, color: col });
-  const mid = [(ea[0] + eb[0]) / 2, (ea[1] + eb[1]) / 2];
+  let mid = [(ea[0] + eb[0]) / 2, (ea[1] + eb[1]) / 2];
   let ang = Math.atan2(vy, vx) * 180 / Math.PI;
   if (ang > 90.01) ang -= 180; if (ang < -90.01) ang += 180;
   const size = d.size || 7, txt = d.text || '';
+  if (!d.tc && d.slide) {
+    // (the number slid along the line - Timberline, Dec 9: past an end, the line runs on under it)
+    const sl = d.slide, lvl = Math.abs(uy) > Math.abs(ux) && SET.vdim !== 'turned';
+    const w2 = (lvl ? size / 72 * 1.25 / 2 : tw(txt, size) / 2) + 0.03;
+    mid = [mid[0] + ux * sl, mid[1] + uy * sl];
+    if (Math.abs(sl) + w2 > L / 2) {
+      const end = sl > 0 ? eb : ea, far = sl > 0 ? sl + w2 : sl - w2;
+      R.poly([end, [(ea[0] + eb[0]) / 2 + ux * far, (ea[1] + eb[1]) / 2 + uy * far]], { w: 0.35, color: col });
+    }
+  }
   if (d.tc) {
     const tc = d.tc, w = tw(txt, size);
     if (d.lt !== 3 && Math.hypot(tc[0] - mid[0], tc[1] - mid[1]) > 0.12) {
@@ -1246,7 +1261,56 @@ function adItem(pg, i) {
   it = clone(it);
   if (tx !== undefined) it.text = tx;
   if (mv) shift(it, mv[0], mv[1], true);
+  if (mv && mv[2] && it.t === 'dim') it.slide = mv[2];      // (a dimension's number slid along its line)
+  if (mv && (mv[3] || mv[4]) && it.t === 'dim' && it.tc) it.tc = [it.tc[0] + (mv[3] || 0), it.tc[1] + (mv[4] || 0)];   // (a tail's number moved)
   return it;
+}
+// a dimension's number, where it sits on the sheet: its centre, the line's direction, half its length and height
+// (only numbers on their line - a tail's number is dragged as before)
+// level: a vertical dimension whose number stays level (the line broken behind it) - the number sits ON the line;
+// otherwise it sits beside the line, on the side drawDim puts it (above a horizontal one, left of a turned one).
+// half: how far the number runs along the line, each side of its centre
+function dimNumBox(it) {
+  if (!it || it.t !== 'dim' || it.tc) return null;
+  const vx = it.eb[0] - it.ea[0], vy = it.eb[1] - it.ea[1], L = Math.hypot(vx, vy);
+  if (L < 1e-6) return null;
+  const u = [vx / L, vy / L], sl = it.slide || 0, size = it.size || 7, w = tw(it.text || '', size), h = size / 72 * 1.25;
+  const level = Math.abs(u[1]) > Math.abs(u[0]) && SET.vdim !== 'turned';
+  // (as drawDim: the text turned by ang, its baseline 0.035 off the line - its 'up' is where its ink runs)
+  let ang = Math.atan2(vy, vx) * 180 / Math.PI; if (ang > 90.01) ang -= 180; if (ang < -90.01) ang += 180;
+  const up = [Math.sin(ang * Math.PI / 180), -Math.cos(ang * Math.PI / 180)];
+  const off = Math.abs(u[0]) >= Math.abs(u[1]) ? [0, -0.035] : [-0.035, 0], lo = off[0] * up[0] + off[1] * up[1];
+  return { c: [(it.ea[0] + it.eb[0]) / 2 + u[0] * sl, (it.ea[1] + it.eb[1]) / 2 + u[1] * sl], u, level, up, lo, hi: lo + h,
+           half: level ? h / 2 : w / 2, wide: level ? w / 2 : h };
+}
+// on the number's ink (not on the line: a few pixels either side of a horizontal / turned line still move it)
+// a tail's number (on its leader, away from the line): its text box
+function onTailNum(it, P) {
+  if (!it || it.t !== 'dim' || !it.tc) return false;
+  const w = tw(it.text || '', it.size || 7) / 2 + 0.03, h = (it.size || 7) / 72 * 0.65 + 0.03;
+  return Math.abs(P[0] - it.tc[0]) <= w && Math.abs(P[1] - it.tc[1]) <= h;
+}
+function onDimNum(it, P) {
+  if (onTailNum(it, P)) return true;
+  const b = dimNumBox(it); if (!b) return false;
+  const dx = P[0] - b.c[0], dy = P[1] - b.c[1], along = dx * b.u[0] + dy * b.u[1];
+  if (Math.abs(along) > b.half + 0.02) return false;
+  if (b.level) { const across = -dx * b.u[1] + dy * b.u[0]; return Math.abs(across) <= b.wide + 0.02; }
+  const t = dx * b.up[0] + dy * b.up[1], clear = Math.min(3 / view.s, 0.03);
+  if (t < Math.min(b.lo, 0) - 0.02 || t > b.hi + 0.03) return false;
+  // (beside the line: a few pixels either side of the line are left for moving it; a number drawn across its line -
+  //  a turned one drawn top to bottom - is all number)
+  return b.lo < 0 || Math.abs(t) > clear;
+}
+// the dimension (its key) whose number is under the pointer, if it can be picked
+function dimNumAt(ev, P) {
+  for (const el of document.elementsFromPoint(ev.clientX, ev.clientY)) {
+    const g = el.closest && el.closest('#items g[data-key]'); if (!g) continue;
+    const k = holder(g.dataset.key), it = itemByKey(k);
+    if (DOC.pages[PI].fixed && k.startsWith('ad:')) continue;      // (Job Check lines stay put)
+    if (it && it.t === 'dim' && onDimNum(it, P)) return k;
+  }
+  return null;
 }
 // a box, circle or closed small shape (the 2.96 keynote hexagon) that carries what's drawn inside it
 function isHolder(it) {
@@ -1331,7 +1395,7 @@ function pageItems(pg) {
   const o = ov(pg.name), out = []; reconcile(pg, o);
   const nb = (!SET.matplan || SET.caps) && !pg.fixed ? noteBlocks(pg) : null;
   if (showAD) pg.items.forEach((it, i) => {
-    if (it.grp === 'nums') { if (SET.nums && !numOff(o, it)) out.push(['ad:' + i, adItem(pg, i)]); return; }
+    if (it.grp === 'nums') { if (numShown(it) && !numOff(o, it)) out.push(['ad:' + i, adItem(pg, i)]); return; }
     const kind = nb && nb.get(i);
     if (kind === 'MATERIALS' && !SET.matplan && isPlanSheet(pg)) return;      // (job settings: no Materials box on the plans)
     if (pg.fixed || !o.removed.includes(i)) {
@@ -1840,7 +1904,7 @@ const HINTS = {
 };
 let tool = 'select', sel = null, color = COLORS.Black, draft = null;
 function setTool(t) {
-  tool = t; draft = null; $('preview').textContent = ''; closeEditor(false);
+  tool = t; draft = null; $('preview').textContent = ''; closeEditor(false); svg.style.cursor = '';
   document.querySelectorAll('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
   stage.className = 'tool-' + t; $('hint').textContent = HINTS[t];
   $('items').style.pointerEvents = t === 'select' ? 'auto' : 'none';
@@ -1911,6 +1975,7 @@ ed.addEventListener('blur', () => setTimeout(() => { if (edCtx && Date.now() - e
 
 // ---------- pointer ----------
 let drag = null, spaceDown = false;
+let lastPick = null, stepped = null;      // (where the last select click was, on screen - for stepping through stacked items)
 function marker(p, kind) {
   const g = $('preview'); const old = g.querySelector('.snapmark'); if (old) old.remove();
   if (!p) return;
@@ -1940,12 +2005,42 @@ svg.addEventListener('pointerdown', ev => {
   if (ev.button !== 0) return;
   if (tool === 'select') {
     const g = ev.target.closest && ev.target.closest('#items g[data-key]');
+    // (Timberline, Dec 9: items on top of each other - clicking the same spot again picks the next one underneath.
+    //  Every item under the pointer, top first; a second click there, without dragging, steps down the stack)
+    const stack = [];
+    for (const el of document.elementsFromPoint(ev.clientX, ev.clientY)) {
+      const gg = el.closest && el.closest('#items g[data-key]'); if (!gg) continue;
+      const k = holder(gg.dataset.key); if (!stack.includes(k)) stack.push(k);
+    }
+    const again = lastPick && Date.now() - lastPick.t < 4000 && Math.hypot(ev.clientX - lastPick.x, ev.clientY - lastPick.y) < 5 && sel && stack.includes(sel) && stack.length > 1;
+    lastPick = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+    // (a dimension's number under the pointer - even below another dimension's lines: that number is grabbed to slide;
+    //  a click there without a drag still steps down the stack)
+    const nk = dimNumAt(ev, P);
+    if (nk && (!again || sel === nk)) {
+      ev.preventDefault();       // (no text selection / native drag of the number's text - it would cancel the slide)
+      try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) {}
+      try { const s_ = window.getSelection && window.getSelection(); if (s_ && s_.removeAllRanges) s_.removeAllRanges(); } catch (e) {}
+      sel = nk; renderSel(); renderProps();
+      const di = itemByKey(nk);
+      if (di.tc) {
+        // (a tail's number: dragged anywhere - up, down, left, right; Shift keeps it level or plumb)
+        drag = { tail: true, key: nk, start: P, moved: false, tc0: [...di.tc], cycle: again ? stack : null,
+                 was: nk.startsWith('ad:') ? clone((ov().moved || {})[nk.slice(3)] || null) : null };
+        svg.style.cursor = ''; svg.setPointerCapture(ev.pointerId); return;
+      }
+      drag = { slide: true, key: nk, start: P, moved: false, s0: di.slide || 0, u: dimNumBox(di).u, cycle: again ? stack : null,
+               was: nk.startsWith('ad:') ? clone((ov().moved || {})[nk.slice(3)] || null) : null };
+      svg.style.cursor = ''; svg.setPointerCapture(ev.pointerId); return;
+    }
     if (g) {
-      sel = g.dataset.key; renderSel(); renderProps();
+      const keep = again ? sel : null;
+      sel = keep || g.dataset.key; renderSel(); renderProps();
       const dk = holder(sel);
       if (dk !== sel) { sel = dk; renderSel(); renderProps(); }
       if (DOC.pages[PI].fixed && dk.startsWith('ad:')) return;      // (Job Check lines stay put)
-      drag = { move: true, key: dk, start: P, moved: false, orig: clone(itemByKey(dk)), riders: riders(dk) };
+      svg.style.cursor = '';
+      drag = { move: true, key: dk, start: P, moved: false, orig: clone(itemByKey(dk)), riders: riders(dk), cycle: again ? stack : null };
     } else {
       // (a click on a locked SheetSmith item: it goes through, and says how to unlock it)
       const hitL = Object.entries(BB).find(([k, b]) => !k.startsWith('my:') && P[0] >= b[0] && P[0] <= b[2] && P[1] >= b[1] && P[1] <= b[3]
@@ -1983,6 +2078,40 @@ svg.addEventListener('pointerdown', ev => {
 svg.addEventListener('pointermove', ev => {
   const P = toPaper(ev);
   if (drag && drag.pan) { view.x = drag.vx + ev.clientX - drag.x; view.y = drag.vy + ev.clientY - drag.y; applyView(); return; }
+  if (drag && drag.tail) {
+    let dx = P[0] - drag.start[0], dy = P[1] - drag.start[1];
+    if (!drag.moved && Math.hypot(dx, dy) * view.s < 3) return;
+    if (!drag.moved) { drag.moved = true; drag.before = clone(ov()); undo.push({ name: DOC.pages[PI].name, before: drag.before }); redo.length = 0; }
+    if (ev.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+    const [src, id] = drag.key.split(':'), o = ov(), r3 = v => Math.round(v * 1000) / 1000;
+    if (src === 'ad') {
+      // (the line's move / slide as they are now - the store may have filled them in mid-drag; the number's own move
+      //  from where it started)
+      const w = drag.was || [], m = o.moved[id] || [0, 0], t3 = (w[3] || 0) + dx, t4 = (w[4] || 0) + dy;
+      o.moved[id] = [m[0] || 0, m[1] || 0, m[2] || 0, r3(t3), r3(t4)]; stampEdits(DOC.pages[PI], o);
+    } else { const it = o.added.find(x => x.id === id); if (it) it.tc = [r3(drag.tc0[0] + dx), r3(drag.tc0[1] + dy)]; }
+    renderItems(); return;
+  }
+  if (drag && drag.slide) {
+    const dx = P[0] - drag.start[0], dy = P[1] - drag.start[1];
+    if (drag.dead) return;
+    // (decided over the first 8 px - a wobble at the start doesn't count)
+    if (!drag.moved && Math.hypot(dx, dy) * view.s < 8) return;
+    // (more across the line than along it: not a slide - nothing changes)
+    if (!drag.moved && Math.abs(dx * drag.u[0] + dy * drag.u[1]) < Math.abs(-dx * drag.u[1] + dy * drag.u[0])) { drag.dead = true; return; }
+    if (!drag.moved) { drag.moved = true; drag.before = clone(ov()); undo.push({ name: DOC.pages[PI].name, before: drag.before }); redo.length = 0; }
+    const sl = Math.round((drag.s0 + dx * drag.u[0] + dy * drag.u[1]) * 1000) / 1000;
+    const [src, id] = drag.key.split(':'), o = ov();
+    if (src === 'ad') { const m = o.moved[id] || [0, 0]; o.moved[id] = [m[0], m[1], sl, ...m.slice(3)]; stampEdits(DOC.pages[PI], o); }
+    else { const it = o.added.find(x => x.id === id); if (it) it.slide = sl; }
+    renderItems(); return;
+  }
+  if (!drag && tool === 'select') {
+    // (ready to slide: over a dimension's number the pointer turns into a two-way arrow along the line)
+    const k = dimNumAt(ev, P), it = k && itemByKey(k);
+    const c = !it ? '' : it.tc ? 'move' : (Math.abs(dimNumBox(it).u[1]) > Math.abs(dimNumBox(it).u[0]) ? 'ns-resize' : 'ew-resize');
+    if (svg.style.cursor !== c) svg.style.cursor = c;
+  }
   if (drag && drag.move) {
     let dx = P[0] - drag.start[0], dy = P[1] - drag.start[1];
     if (!drag.moved && Math.hypot(dx, dy) * view.s < 3) return;
@@ -1996,7 +2125,7 @@ svg.addEventListener('pointermove', ev => {
       }
       const prev = drag.prevMv || (drag.prevMv = o.moved[id] ? [...o.moved[id]] : [0, 0]);
       let d = [dx, dy]; if (base.t === 'dim') d = dimDelta(base, dx, dy);
-      o.moved[id] = [prev[0] + d[0], prev[1] + d[1]];
+      o.moved[id] = [prev[0] + d[0], prev[1] + d[1], ...prev.slice(2)];
       for (const r of drag.riders) o.moved[r.id] = [r.prev[0] + d[0], r.prev[1] + d[1]];
       stampEdits(DOC.pages[PI], o);
     } else {
@@ -2023,7 +2152,39 @@ svg.addEventListener('pointerup', ev => {
   const P = toPaper(ev);
   if (drag) {
     const d = drag; drag = null; stage.classList.remove('panning');
-    if (d.move && d.moved) afterChange(DOC.pages[PI].name);
+    if ((d.slide || d.tail) && d.moved) {
+      // (dragged across the line, not along it, or a tail's number put back where it was: nothing changed - no edit, no
+      //  undo step)
+      const it = itemByKey(d.key);
+      const same = !it ? false : d.tail ? Math.hypot(it.tc[0] - d.tc0[0], it.tc[1] - d.tc0[1]) * view.s < 4 : Math.abs((it.slide || 0) - d.s0) * view.s < 4;
+      if (same) {
+        // (slid back to where it was: only that dimension put back - the rest of the sheet may have come from the store
+        //  meanwhile)
+        const o = ov(), [src, id] = d.key.split(':');
+        if (src === 'ad') {
+          const m = o.moved[id], w = d.was || [];
+          if (d.tail && m) {        // (only the number's move put back - the rest as it is now)
+            const r = [m[0] || 0, m[1] || 0, m[2] || 0, w[3] || 0, w[4] || 0];
+            while (r.length > 2 && !r[r.length - 1]) r.pop();
+            if (r.some(Boolean)) o.moved[id] = r; else delete o.moved[id];
+          } else if (d.was) o.moved[id] = d.was; else delete o.moved[id];
+          stampEdits(DOC.pages[PI], o);
+        }
+        else { const a = o.added.find(x => x.id === id); if (a) { if (d.tail) a.tc = d.tc0; else if (d.s0) a.slide = d.s0; else delete a.slide; } }
+        if (undo.length && undo[undo.length - 1].before === d.before) undo.pop();
+        // (a save queued meanwhile may have sent the half-way slide: the sheet as it is now is saved over it)
+        queueSave(DOC.pages[PI].name);
+        renderItems(); renderProps(); return;
+      }
+    }
+    if ((d.move || d.slide || d.tail) && d.moved) afterChange(DOC.pages[PI].name);
+    if ((d.move || d.slide || d.tail) && !d.moved && !d.dead && d.cycle) {
+      // (a click, not a drag, on the same spot: the next item down - after the bottom one, back to the top)
+      const i = d.cycle.indexOf(d.key), nx = d.cycle[(i + 1) % d.cycle.length];
+      stepped = { from: d.key, t: Date.now() };
+      sel = nx; renderSel(); renderProps();
+      toast(`${d.cycle.indexOf(nx) + 1} of ${d.cycle.length} items here - click again for the next`);
+    }
     return;
   }
   if ((tool === 'rect' || tool === 'cloud') && draft && draft.a) {
@@ -2034,6 +2195,10 @@ svg.addEventListener('pointerup', ev => {
 });
 svg.addEventListener('dblclick', ev => {
   if (tool !== 'select') return;
+  // (the second click of a double-click stepped down the stack: the double-click is about the item clicked first)
+  if (stepped && Date.now() - stepped.t < 700) { sel = stepped.from; stepped = null; renderSel(); renderProps(); }
+  const nk = dimNumAt(ev, toPaper(ev));
+  if (nk) { editText(nk); return; }
   const g = ev.target.closest && ev.target.closest('#items g[data-key]'); if (!g) return;
   editText(g.dataset.key);
 });
@@ -2050,7 +2215,8 @@ function editText(key) {
   if (!pickable(layerOf(key, itemByKey(key)))) return;
   if (key.startsWith('ad:') && DOC.pages[PI].items[+key.slice(3)].grp === 'nums') return;      // (a cabinet number is the Mozaik number)
   const it = itemByKey(key); if (!it || it.text === undefined) return;
-  const p = it.t === 'dim' ? (it.tc || [(it.ea[0] + it.eb[0]) / 2 - 0.2, (it.ea[1] + it.eb[1]) / 2 - 0.12]) : [it.box[0], it.box[1]];
+  const nb = it.t === 'dim' && dimNumBox(it);
+  const p = it.t === 'dim' ? (it.tc || (nb ? [nb.c[0] - 0.2, nb.c[1] - 0.12] : [(it.ea[0] + it.eb[0]) / 2 - 0.2, (it.ea[1] + it.eb[1]) / 2 - 0.12])) : [it.box[0], it.box[1]];
   openEditor(p, it.text, it.size || 8, v => setText(key, v));
 }
 function setText(key, v) {
@@ -2187,7 +2353,17 @@ function renderProps() {
       row.append(el('button', { class: 'btn', onclick: () => change(oo => { for (const r of riders('ad:' + id)) delete oo.moved[r.id]; delete oo.moved[id]; delete oo.text[id]; }) }, 'Put back as SheetSmith drew it'));
     row.append(el('button', { class: 'btn danger', onclick: deleteSel }, 'Delete'));
     P.append(row);
-    if (it.t === 'dim') P.append(el('p', { class: 'note' }, 'Drag to slide the dimension line in or out. Its witness points stay on the drawing.'));
+    if (it.t === 'dim') P.append(el('p', { class: 'note' }, it.tc ? 'Drag the line to slide it in or out (its witness points stay on the drawing). Drag the number to put it anywhere - hold Shift to keep it level or plumb.'
+      : 'Drag the line to slide it in or out (its witness points stay on the drawing). Drag the number to slide it along the line.'));
+    { const mm = src === 'ad' ? o.moved[id] : null;
+      if (it.t === 'dim' && it.tc && mm && (mm[3] || mm[4]))
+        P.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => change(oo => {
+          const m = oo.moved[id]; if (!m) return; if (m[0] || m[1] || m[2]) oo.moved[id] = [m[0], m[1], m[2] || 0]; else delete oo.moved[id]; }) }, 'Number back where SheetSmith put it')));
+    }
+    if (it.t === 'dim' && it.slide && !it.tc)
+      P.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => change(oo => {
+        if (src === 'ad') { const m = oo.moved[id]; if (m) { if (m[0] || m[1]) oo.moved[id] = [m[0], m[1]]; else delete oo.moved[id]; } }
+        else { const a = oo.added.find(x => x.id === id); if (a) delete a.slide; } }) }, 'Number back to the middle')));
     return;
   }
   P.classList.remove('open');
@@ -2197,7 +2373,8 @@ function renderProps() {
   const add = (k, val) => kv.append(el('dt', {}, k), el('dd', {}, val));
   if (v) { add('View', v.scene || '—'); if (v.scale) add('Scale', scaleName(v.scale)); }
   add('SheetSmith items', String(pg.items.filter(x => x.grp !== 'nums').length - o.removed.length));
-  { const nn = pg.items.filter(x => x.grp === 'nums' && x.t === 'text').length; if (nn) add('Cabinet numbers', SET.nums ? String(nn) : nn + ' (hidden - job settings)'); }
+  { const all = pg.items.filter(x => x.grp === 'nums' && x.t === 'text'), nn = all.length, shown = all.filter(numShown).length;
+    if (nn) add('Cabinet numbers', shown === nn ? String(nn) : `${shown} of ${nn} (the rest hidden - job settings)`); }
   add('Your markups', String(o.added.length));
   P.append(kv);
   // (user, Dec 7: "I still can't change the 3D for the cover page") the cover picture is picked right here on the
@@ -2247,7 +2424,7 @@ function renderProps() {
   P.append(el('div', { class: 'eyebrow', style: 'margin-top:14px' }, 'Layers'));
   const lt = el('div', { class: 'layers', role: 'list' });
   for (const [l, name] of LAYERS) {
-    if (l === 'nums' && !SET.nums) continue;
+    if (l === 'nums' && !SET.nums && !numsNOn()) continue;
     const eye = el('button', { class: 'lyb', title: SHOW[l] ? 'Hide' : 'Show', 'aria-label': (SHOW[l] ? 'Hide ' : 'Show ') + name, 'aria-pressed': String(!SHOW[l]), onclick: () => setShow(l, !SHOW[l]) });
     eye.innerHTML = SHOW[l] ? ICON.eye : ICON.eyeOff;
     const lk = el('button', { class: 'lyb' + (LOCK[l] ? ' on' : ''), title: LOCK[l] ? 'Unlock' : 'Lock', 'aria-label': (LOCK[l] ? 'Unlock ' : 'Lock ') + name, 'aria-pressed': String(LOCK[l]), 'data-lock': l, onclick: () => setLock(l, !LOCK[l]) });
@@ -2287,6 +2464,18 @@ let saveVer = 0, retryIn = 0, mkReady = false;
 // (sheets edited before the store's first answer - even ones already kept in this browser after the 10 s give-up -
 //  are laid over what the store holds when that answer comes, however late: review of batch 2, B2)
 let gotFirst = false, storeWanted = false; const EARLY = new Set();
+// (the store's copy arrived while a number was being dragged: that drag changes only its own part of the dimension's
+//  kept move - the number's slide, or a tail number's place - the rest comes from the store, not from this window)
+function dragMerge(page, stored) {
+  if (!drag || !(drag.slide || drag.tail) || !drag.key.startsWith('ad:') || !DOC.pages[PI] || DOC.pages[PI].name !== page) return;
+  const id = drag.key.slice(3), o = OV[page], st = ((stored && stored.moved) || {})[id], cur = o && o.moved && o.moved[id];
+  if (!o || !Array.isArray(st) || !Array.isArray(cur)) return;
+  const r = drag.tail ? [st[0] || 0, st[1] || 0, st[2] || 0, cur[3] || 0, cur[4] || 0] : [st[0] || 0, st[1] || 0, cur[2] || 0, st[3] || 0, st[4] || 0];
+  while (r.length > 2 && !r[r.length - 1]) r.pop();
+  o.moved[id] = r;
+  // (the drag goes on from the store's values: its start is what it now changes)
+  drag.was = clone(st);
+}
 function queueSave(name) { if (!gotFirst) EARLY.add(name); pending.set(name, ++saveVer); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600); status('Saving…'); }
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('no answer'), { code: 'timeout' })), ms))]);
 async function flush() {
@@ -2315,6 +2504,19 @@ async function flush() {
     else status(db ? 'Saved' : 'Saved in this browser');
   }
 }
+// (the app's PDF save waits for this: every touch-up and setting on screen is in the store first, so the PDF it
+//  hands over is known to match the store - Send to crew app then knows the PDF is current. true = all saved)
+window.adSaveSettled = async (ms = 15000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const setOpen = ['sheet', 'logo'].some(id => settingsChanged(id).length);
+    if (!pending.size && !saving && !setOpen) { try { await settingsChain; } catch (e) {} if (!pending.size && !saving) return true; }
+    if (pending.size && !saving) { clearTimeout(saveTimer); flush(); }
+    if (setOpen && db) saveSettings();
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return false;
+};
 // (edits made before the store answered are laid over what it holds for that sheet - never instead of it)
 function mergeMk(st, me) {
   if (!st) return me; if (!me) return st;
@@ -2343,6 +2545,7 @@ function applySettings(v) {
   let redraw = false;
   if (v.vdim) { const vd = v.vdim === 'turned' ? 'turned' : 'level'; if (vd !== SET.vdim) { SET.vdim = vd; redraw = true; } }
   if (typeof v.nums === 'boolean' && v.nums !== SET.nums) { SET.nums = v.nums; redraw = true; try { sel = null; } catch (e) {} }
+  if ((typeof v.numsN === 'boolean' || v.numsN === null) && v.numsN !== SET.numsN) { SET.numsN = v.numsN; redraw = true; try { sel = null; } catch (e) {} }
   if (typeof v.color === 'boolean' && v.color !== SET.color) { SET.color = v.color; redraw = true; }
   if (typeof v.matplan === 'boolean' && v.matplan !== SET.matplan) { SET.matplan = v.matplan; redraw = true; }
   if (typeof v.caps === 'boolean' && v.caps !== SET.caps) { SET.caps = v.caps; redraw = true; }
@@ -2359,7 +2562,7 @@ function applySettings(v) {
       b64(v.logo.png) ? { png: v.logo.png } : {}, b64(v.logo.mask) && +v.logo.mw > 0 && +v.logo.mh > 0 ? { mask: v.logo.mask, mw: +v.logo.mw, mh: +v.logo.mh } : {}) : null;
     if ((L && L.jpg) !== (SET.logo && SET.logo.jpg)) { SET.logo = L; redraw = true; }
   }
-  $('vdimSel').value = SET.vdim; $('numsChk').checked = SET.nums; $('colorChk').checked = SET.color; $('matPlanChk').checked = SET.matplan; $('capsChk').checked = SET.caps; colorAvail(); fillCoverSel();
+  $('vdimSel').value = SET.vdim; $('numsChk').checked = SET.nums; $('numsNChk').checked = numsNOn(); $('colorChk').checked = SET.color; $('matPlanChk').checked = SET.matplan; $('capsChk').checked = SET.caps; colorAvail(); fillCoverSel();
   if (document.activeElement !== $('addrIn')) $('addrIn').value = SET.addr;
   $('logoDel').hidden = !SET.logo;
   if (redraw && DOC) { renderItems(); try { renderLines(); } catch (e) {} }
@@ -2397,7 +2600,7 @@ let settingsChain = Promise.resolve(), settingsRetry = null, settingsLoadedOk = 
 const settingsLoaded = new Promise(r => { settingsLoadedOk = r; });   // (no save before the shop's settings are in)
 const sj = (x) => JSON.stringify(x === undefined || x === '' ? null : x);
 const sk = (k, x) => k === 'logo' ? sj(x && x.jpg) : sj(x);          // (a logo is its picture)
-const settingKeys = (id) => id === 'logo' ? ['logo'] : ['vdim', 'nums', 'color', 'matplan', 'caps', 'cover', 'addr', ...FIELDS.map(f => 'fields.' + f)];
+const settingKeys = (id) => id === 'logo' ? ['logo'] : ['vdim', 'nums', 'numsN', 'color', 'matplan', 'caps', 'cover', 'addr', ...FIELDS.map(f => 'fields.' + f)];
 const settingGet = (o, k) => k.startsWith('fields.') ? (o.fields || {})[k.slice(7)] : o[k];
 const settingSet = (o, k, v) => { if (k.startsWith('fields.')) { o.fields = Object.assign({}, o.fields || {}); if (v == null || v === '') delete o.fields[k.slice(7)]; else o.fields[k.slice(7)] = v; } else o[k] = v; };
 // (settings changed here but not yet in the store are remembered in this browser with the stored value they were
@@ -2483,15 +2686,15 @@ async function connect() {
         if (!v || !v.page) return;
         // (merged even mid-drag - the drop would otherwise save the sheet without its stored work: B3; the undo
         //  steps from before the merge would put the unmerged copy back, so they go: B4)
-        if (first && (EARLY.has(v.page) || (drag && drag.move && DOC.pages[PI] && DOC.pages[PI].name === v.page && OV[v.page]))) { OV[v.page] = mergeMk(v.markups, OV[v.page]); dropUndo(v.page); queueSave(v.page); touched = true; return; }
-        if (pending.has(v.page) || (drag && drag.move)) return;
+        if (first && (EARLY.has(v.page) || (drag && (drag.move || drag.slide || drag.tail) && DOC.pages[PI] && DOC.pages[PI].name === v.page && OV[v.page]))) { OV[v.page] = mergeMk(v.markups, OV[v.page]); dragMerge(v.page, v.markups); dropUndo(v.page); queueSave(v.page); touched = true; return; }
+        if (pending.has(v.page) || (drag && (drag.move || drag.slide || drag.tail))) return;
         if (JSON.stringify(OV[v.page]) !== JSON.stringify(v.markups)) { OV[v.page] = v.markups; touched = true; }
       });
       // (an early edit on a sheet the store has nothing for yet - perhaps kept in this browser at the 10 s give-up -
       //  is saved to the store now too: H3)
       if (first) { const have = new Set(snap.docs.map(x => (x.data() || {}).page)); for (const n of EARLY) if (!have.has(n)) queueSave(n); EARLY.clear(); }
       mkReady = true;
-      if (!(drag && drag.move) && recarry()) touched = true;
+      if (!(drag && (drag.move || drag.slide || drag.tail)) && recarry()) touched = true;
       if (touched) { renderItems(); renderPages(); renderProps(); }
       reviewStart(); reviewRender();
       if (!pending.size && !saving) status('Saved');
@@ -2835,7 +3038,11 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   $('coverSel').addEventListener('change', e => { SET.cover = e.target.value; coverMemo = null; sel = null; renderItems(); try { renderLines(); } catch (x) {} try { renderProps(); } catch (x) {} saveSettings(); toast(SET.cover ? 'Cover picture: ' + SET.cover : 'Cover picture as made'); });
   $('matPlanChk').addEventListener('change', e => { SET.matplan = e.target.checked; sel = null; renderItems(); saveSettings(); toast(SET.matplan ? 'Materials box shown on the plans' : 'Materials box hidden on the plans'); });
   $('capsChk').addEventListener('change', e => { SET.caps = e.target.checked; renderItems(); saveSettings(); toast(SET.caps ? 'Notes and materials in capitals' : 'Notes and materials as typed in Mozaik'); });
-  $('numsChk').addEventListener('change', e => { SET.nums = e.target.checked; sel = null; renderItems(); saveSettings(); toast(SET.nums ? 'Cabinet numbers shown' : 'Cabinet numbers hidden'); });
+  $('numsChk').addEventListener('change', e => {
+    // (the N switch keeps what it showed: a job that never set it followed the C switch until now)
+    if (SET.numsN === null || SET.numsN === undefined) SET.numsN = SET.nums;
+    SET.nums = e.target.checked; sel = null; renderItems(); renderProps(); saveSettings(); toast(SET.nums ? 'C numbers shown' : 'C numbers hidden'); });
+  $('numsNChk').addEventListener('change', e => { SET.numsN = e.target.checked; sel = null; renderItems(); renderProps(); saveSettings(); toast(SET.numsN ? 'N numbers shown' : 'N numbers hidden'); });
   $('vdimSel').addEventListener('change', e => { SET.vdim = e.target.value; renderItems(); saveSettings(); toast(SET.vdim === 'level' ? 'Vertical dimension numbers are level' : 'Vertical dimension numbers turn with the line'); });
   // a logo: shrunk to 480 px and kept as a JPEG (it goes in the PDF as one); a logo with see-through parts keeps
   // them (Timberline, Dec 5: a PNG with no background came out on a white box): the PNG for the screen, and an
@@ -3379,11 +3586,15 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   // (on unless this installer turned them off on this iPad - the office's own setting for the customer's set doesn't
   //  count here)
   const numsOn = () => lsGet('crew-nums', true) !== false;
-  SET.nums = numsOn();
-  const _sfs = settingsFromStore; settingsFromStore = function () { const r = _sfs.apply(this, arguments); if (SET.nums !== numsOn()) { SET.nums = numsOn(); if (DOC) renderItems(); } return r; };
+  // (both the C and the N numbers - the office's separate N switch doesn't count here either)
+  SET.nums = numsOn(); SET.numsN = null;
+  // (forced here, not changed here: the forced values count as the stored ones, so the crew's read-only store isn't
+  //  written to)
+  const crewNumsBase = () => { try { settingsBase.nums = sk('nums', SET.nums); settingsBase.numsN = sk('numsN', SET.numsN); } catch (e) {} };
+  const _sfs = settingsFromStore; settingsFromStore = function () { const r = _sfs.apply(this, arguments); if (SET.nums !== numsOn() || SET.numsN !== null) { SET.nums = numsOn(); SET.numsN = null; if (DOC) renderItems(); } crewNumsBase(); return r; };
   $c('crewNums').setAttribute('aria-pressed', String(numsOn()));
   $c('crewNums').onclick = () => {
-    const on = !numsOn(); lsSet('crew-nums', on); SET.nums = on; $c('crewNums').setAttribute('aria-pressed', String(on));
+    const on = !numsOn(); lsSet('crew-nums', on); SET.nums = on; SET.numsN = null; crewNumsBase(); $c('crewNums').setAttribute('aria-pressed', String(on));
     if (DOC) { renderItems(); draw(); }
   };
 

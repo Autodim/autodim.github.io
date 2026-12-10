@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>SheetSmith Crew - Cut lists</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SheetSmith">
+<meta name="theme-color" content="#1b2a3a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* Cut lists (user, Dec 10): the foreman checks the cut lists the office sends, marks them up with the Apple Pencil,
+   sends 'needs changes' to the office or says 'checked - OK', then sends them to the shop. The crew see only cut
+   lists sent to the shop. Built to the approved mockup (docs/mockups/crew_cut_lists). */
+:root { --bg: #f4f3ee; --card: #fff; --fg: #1b2a3a; --mute: #5b6976; --line: #d6dadf; --accent: #1d4ed8; --warm: #c2410c; --ok: #15803d; color-scheme: light; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif; }
+header { padding: calc(12px + env(safe-area-inset-top)) 16px 8px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; background: var(--bg); z-index: 5; border-bottom: 1px solid var(--line); }
+header a.back { font-size: 26px; color: var(--accent); text-decoration: none; padding: 0 6px; }
+header .t { flex: 1; min-width: 0; } header .t b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header .t small { color: var(--mute); font-size: 12.5px; }
+main { padding: 10px 16px calc(40px + env(safe-area-inset-bottom)); max-width: 1100px; margin: 0 auto; }
+.msg { color: var(--mute); padding: 30px 4px; line-height: 1.5; }
+.room { margin: 16px 0 6px; font-weight: 700; color: var(--mute); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+a.cl { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; margin-bottom: 8px; color: inherit; text-decoration: none; }
+a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm small { color: var(--mute); font-size: 12.5px; }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 10px; white-space: nowrap; background: #eef0f2; color: var(--mute); }
+.pill.new { background: #e8efff; color: var(--accent); } .pill.again { background: #fff1e6; color: var(--warm); } .pill.changes { background: #fff1e6; color: #b45309; }
+.pill.ok { background: #e7f6ec; color: var(--ok); } .pill.shop { background: var(--ok); color: #fff; }
+/* the cut list itself */
+#view { display: flex; gap: 14px; align-items: flex-start; }
+#pages { flex: 1; min-width: 0; }
+.vers { display: flex; gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
+.vers button { font: inherit; font-size: 13.5px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.vers button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.pg { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); margin-bottom: 14px; }
+.pg canvas { display: block; width: 100%; }
+.pg svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-x pan-y pinch-zoom; }
+.pg svg.finger { touch-action: none; }
+.pg .pno { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #8a96a3; }
+#side { width: 300px; flex: none; position: sticky; top: 74px; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tools button { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.tools button.on { background: var(--fg); color: var(--bg); }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 4px 0; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
+.chg { display: flex; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.chg:first-of-type { border-top: 0; }
+.chg .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--warm); color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.chg .w { flex: 1; min-width: 0; } .chg .w b { display: block; } .chg .w .note { color: var(--fg); } .chg .w .none { color: var(--mute); font-style: italic; }
+.chg .ans { margin-top: 3px; font-size: 12.5px; color: var(--ok); } .chg .ans.grey { color: var(--mute); }
+.chg.old .n { background: #8a96a3; }
+.act button { display: block; width: 100%; font: inherit; font-size: 15px; font-weight: 600; padding: 12px; border-radius: 11px; border: 0; margin-top: 8px; }
+.act .need { background: var(--warm); color: #fff; } .act .okb { background: var(--ok); color: #fff; } .act .shopb { background: var(--fg); color: var(--bg); }
+.act button:disabled { background: #d6dadf; color: #8a96a3; }
+.legend { font-size: 12px; color: var(--mute); margin: -4px 0 10px; } .legend i { display: inline-block; width: 12px; height: 12px; background: rgba(22,163,74,.28); vertical-align: -2px; margin-right: 4px; }
+@media (max-width: 760px) { #view { flex-direction: column-reverse; } #side { width: 100%; position: static; } }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f141a; --card: #1a2129; --fg: #e6eaee; --mute: #a3adb8; --line: #2f3944; --accent: #7aa2f7; color-scheme: dark; } }
+</style></head>
+<body>
+<header><a class="back" id="back" href="./" aria-label="Back">&lsaquo;</a><div class="t"><b id="title">Cut lists</b><small id="sub"></small></div></header>
+<main id="main"><div class="msg">Loading cut lists…</div></main>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const Q = new URLSearchParams(location.search), KEY = Q.get('job') || '';
+if (!/^[A-Za-z0-9_-]{6,60}$/.test(KEY)) location.replace('./');
+const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+const auth = firebase.auth(), db = firebase.firestore(), TS = () => firebase.firestore.FieldValue.serverTimestamp();
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let ME = '', ROLE = 'crew', JOB = null, JREC = {}, LISTS = {}, STATE = {}, MARKS = {};
+const foreman = () => ROLE === 'foreman' || ROLE === 'office';
+
+// ---------- what the foreman sees on each cut list ----------
+function status(cid) {
+  const r = LISTS[cid] || {}, s = STATE[cid] || {}, n = r.n || 0;
+  if (s.state === 'shop' && s.shopN === n) return { cls: 'shop', text: 'In the shop' };
+  if (!foreman()) return { cls: 'shop', text: 'In the shop' };
+  if (!s.state) return { cls: 'new', text: 'New - check it' };
+  if ((s.n || 0) < n) return { cls: 'again', text: 'Updated - check again' };
+  if (s.state === 'changes') { const k = marksOf(cid, n).length; return { cls: 'changes', text: `Sent to office - ${k} change${k === 1 ? '' : 's'}` }; }
+  if (s.state === 'ok' || s.state === 'shop') return { cls: 'ok', text: 'Checked - OK' };
+  return { cls: '', text: 'Not checked yet' };
+}
+// (the version sent before this one - printings in between that never went out don't count; review H2)
+const prevOf = (cid, n) => Math.max(0, ...Object.keys((LISTS[cid] || {}).vers || {}).map(Number).filter(v => v < n));
+const marksOf = (cid, n) => Object.values(MARKS).filter(m => m.cid === cid && m.n === n && !m.deleted).sort((a, b) => a.num - b.num);
+// (the crew see a cut list only once the foreman sent it to the shop - and the version he sent)
+//  (it stays with them while the foreman checks a newer version the office sent)
+const visible = cid => foreman() || !!(STATE[cid] || {}).shopN;
+const shownN = cid => foreman() ? (LISTS[cid] || {}).n : (STATE[cid] || {}).shopN;
+
+function renderList() {
+  const ids = Object.keys(LISTS).filter(visible).sort((a, b) => {
+    const x = LISTS[a], y = LISTS[b]; return ((x.roomNum || 1e9) - (y.roomNum || 1e9)) || String(x.room).localeCompare(String(y.room)) || String(x.name).localeCompare(String(y.name)); });
+  $('title').textContent = 'Cut lists' + (JREC.name ? ' · ' + JREC.name : ''); $('sub').textContent = foreman() ? 'Check each one, mark what\'s wrong, then send it to the shop' : 'Cut lists the foreman sent to the shop';
+  if (!ids.length) { $('main').innerHTML = `<div class="msg">${foreman() ? 'No cut lists from the office for this job yet.' : 'No cut lists in the shop for this job yet - the foreman sends them here once he has checked them.'}</div>`; return; }
+  let room = null, h = '';
+  for (const cid of ids) {
+    const r = LISTS[cid], st = status(cid);
+    if (r.room !== room) { h += `<div class="room">${esc(r.room || 'Room not set')}</div>`; room = r.room; }
+    const n = shownN(cid);
+    h += `<a class="cl" href="?job=${encodeURIComponent(KEY)}&cid=${cid}"><div class="nm"><b>${esc(r.name)}</b><small>Version ${n}${r.sentAt ? ' · sent by office ' + esc(when(r.sentAt)) : ''}</small></div><span class="pill ${st.cls}">${esc(st.text)}</span></a>`;
+  }
+  $('main').innerHTML = h;
+}
+
+// ---------- a version's PDF: its pieces put back together, kept on this iPad ----------
+async function pdfBytes(cid, n) {
+  const where = `/crew-cuts/${KEY}/${cid}/${n}`;
+  try { const c = await caches.open('crew-drawings'); const r = await c.match(where); if (r) return new Uint8Array(await r.arrayBuffer()); } catch (e) {}
+  const v = ((LISTS[cid] || {}).vers || {})[String(n)] || {}; const parts = v.parts || 1;
+  const get = async i => {
+    const path = `shops/${window.CREW_SHOP}/jobs/${KEY}/cutfiles/${cid}_${n}_${i}`;
+    if (firebase.__restGet) return firebase.__restGet(path);
+    const tok = await auth.currentUser.getIdToken();
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${window.CREW_FIREBASE.projectId}/databases/(default)/documents/${path}`, { headers: { Authorization: 'Bearer ' + tok } });
+    if (r.status === 404) return null; if (!r.ok) throw new Error('the cut list could not be fetched (' + r.status + ')');
+    const f = (await r.json()).fields || {}; return { d: f.d && f.d.stringValue };
+  };
+  const ps = await Promise.all([...Array(parts).keys()].map(get));
+  if (ps.some(p => !p || !p.d)) throw new Error('the cut list is still on its way - try again in a moment');
+  const bin = atob(ps.map(p => p.d).join('')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  try { const c = await caches.open('crew-drawings'); await c.put(where, new Response(u8, { headers: { 'Content-Type': 'application/pdf' } })); } catch (e) {}
+  return u8;
+}
+// (each page's words with where they sit, top-left origin, in PDF points)
+async function pageWords(page) {
+  const vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), out = [];
+  for (const it of tc.items) { const s = (it.str || '').trim(); if (!s) continue;
+    // (text can run any way on the page - Mozaik's cut lists are turned: the run's own direction and 'up' from its matrix)
+    const [a, b2, c, d, x, y] = it.transform, ls = Math.hypot(a, b2) || 1, us = Math.hypot(c, d) || 1, h = us || it.height || 8;
+    const wd = it.width || s.length * h * .5, dx = a / ls, dy = b2 / ls, ux = c / us, uy = d / us;
+    const cs = [[x, y], [x + dx * wd, y + dy * wd], [x + ux * h, y + uy * h], [x + dx * wd + ux * h, y + dy * wd + uy * h]].map(([px, py]) => vp.convertToViewportPoint(px, py));
+    const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
+    out.push({ s, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }); }
+  return out;
+}
+// (a mark's name: the cut-list words under it - 'R2C4 FER 23 1/4 34 1/2' - or the nearest ones)
+function labelFor(words, b) {
+  const pad = 4, hit = words.filter(w => w.x < b.x2 + pad && w.x + w.w > b.x1 - pad && w.y < b.y2 + pad && w.y + w.h > b.y1 - pad);
+  let use = hit;
+  if (!use.length) {
+    const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
+    const d = w => Math.hypot(w.x + w.w / 2 - cx, w.y + w.h / 2 - cy);
+    // (nothing under it - a cutting pattern's part names are often drawn, not text: its nearest sizes)
+    use = words.slice().sort((p, q) => d(p) - d(q)).filter(w => d(w) < 140 && !/^Page \d+ of \d+$/.test(w.s)).slice(0, 2);
+    return use.map(w => w.s).join(' · ').slice(0, 80);
+  }
+  use = use.slice().sort((p, q) => (Math.round(p.y / 6) - Math.round(q.y / 6)) || (p.x - q.x)).slice(0, 8);
+  return use.map(w => w.s).join(' ').replace(/\s+/g, ' ').slice(0, 80);
+}
+
+// ---------- the cut list on screen ----------
+let DRAW = 0, PAGES_N = 0;
+let CID = null, SHOW = 0, DRAWN_N = 0, TOOL = 'pen', FINGER = false, PAGES = [], MINE = [], CMP = null;
+async function openList(cid) {
+  CID = cid; const r = LISTS[cid]; if (!r) { $('main').innerHTML = '<div class="msg">That cut list isn\'t here any more.</div>'; return; }
+  if (!visible(cid)) { $('main').innerHTML = '<div class="msg">This cut list isn\'t in the shop yet.</div>'; return; }
+  $('back').href = `cuts.html?job=${encodeURIComponent(KEY)}`;
+  SHOW = SHOW || shownN(cid); DRAWN_N = r.n;
+  // (opened by the foreman: the office sees he has it)
+  const s = STATE[cid] || {};
+  if (foreman() && (!s.state || (s.n || 0) < r.n)) queue('cutstate', cid, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s.shopN ? { shopN: s.shopN } : {}));
+  $('main').innerHTML = `<div id="view"><div id="pages"><div class="vers" id="vers"></div><div class="legend" id="legend" hidden></div><div id="pgs"><div class="msg">Opening the cut list…</div></div></div><div id="side"></div></div>`;
+  await drawPages();
+}
+async function drawPages() {
+  const my = ++DRAW, r = LISTS[CID], cur = shownN(CID);
+  // (nothing can be marked or approved until this version's pages are on screen - review H3)
+  PAGES_N = 0; renderSide();
+  $('title').textContent = r.name; $('sub').textContent = `${r.room || 'Room not set'} · version ${SHOW}${SHOW === r.n && r.sentAt ? ' · sent by office ' + when(r.sentAt) : ''}`;
+  // (the foreman flips between the version he marked and the new one)
+  const vs = foreman() ? Object.keys(r.vers || {}).map(Number).filter(n => n <= r.n).sort((a, b) => a - b) : [cur];
+  $('vers').innerHTML = vs.length > 1 ? vs.map(n => `<button data-n="${n}" class="${n === SHOW ? 'on' : ''}">${n === r.n ? `Version ${n} · new` : `Version ${n}` + (marksOf(CID, n).length ? ' (your marks)' : '')}</button>`).join('') : '';
+  $('vers').querySelectorAll('button').forEach(b => b.onclick = () => { SHOW = +b.dataset.n; drawPages(); });
+  let bytes;
+  try { bytes = await pdfBytes(CID, SHOW); } catch (e) { if (my === DRAW) { $('pgs').innerHTML = `<div class="msg">${esc(e.message || e)}</div>`; renderSide(); } return; }
+  if (my !== DRAW) return;
+  if (!window.pdfjsLib) { $('pgs').innerHTML = '<div class="msg">The cut list viewer didn\'t load - open the app once with signal.</div>'; return; }
+  const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  if (my !== DRAW) return;
+  // (a newer version: what changed since the one before, in green)
+  CMP = null;
+  const pv = prevOf(CID, SHOW);
+  if (pv && foreman()) { try { CMP = await compare(await pdfBytes(CID, pv), doc); } catch (e) { CMP = null; } }
+  if (my !== DRAW) return;
+  $('legend').hidden = !CMP; if (CMP) $('legend').innerHTML = CMP.any ? `<i></i>Green = changed since version ${pv}` + (CMP.gone.length ? ` · no longer on it: ${esc(CMP.gone.slice(0, 8).join(', '))}${CMP.gone.length > 8 ? '…' : ''}` : '') : `Nothing found changed since version ${pv}`;
+  const box = $('pgs'); box.innerHTML = ''; PAGES = []; const pages = [];
+  const W = Math.min(box.clientWidth || 800, 1400), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 }), sc = W / vp1.width, vp = page.getViewport({ scale: sc * dpr });
+    const d = document.createElement('div'); d.className = 'pg'; d.dataset.p = i;
+    const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', `0 0 ${vp1.width} ${vp1.height}`); if (FINGER) sv.classList.add('finger');
+    const no = document.createElement('div'); no.className = 'pno'; no.textContent = `Page ${i} of ${doc.numPages}`;
+    d.append(cv, sv, no); box.append(d);
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    if (my !== DRAW) return;
+    const P = { i, page, svg: sv, w: vp1.width, h: vp1.height, words: null };
+    P.wordsP = pageWords(page).then(w => { P.words = w; return w; }).catch(() => { P.words = []; return []; });
+    pages.push(P); PAGES = pages; inkOn(P);
+  }
+  PAGES_N = SHOW; paintMarks(); renderSide();
+}
+
+// (what changed between two printings: words on the new one not on the old - by the whole cut list, since a re-print
+//  can lay parts out differently; with no words at all (a scanned page), the pictures compared)
+async function compare(oldBytes, nd) {
+  const od = await pdfjsLib.getDocument({ data: oldBytes.slice() }).promise;
+  const words = async d => { const o = []; for (let i = 1; i <= d.numPages; i++) o.push(await pageWords(await d.getPage(i))); return o; };
+  const ow = await words(od), nw = await words(nd);
+  const skip = s => /^Page \d+ of \d+$/.test(s) || /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s) || /Yield=|Kerf=/.test(s);
+  const bag = new Map(); for (const p of ow) for (const w of p) if (!skip(w.s)) bag.set(w.s, (bag.get(w.s) || 0) + 1);
+  const boxes = {}; let any = false;
+  if (ow.flat().length + nw.flat().length > 0) {
+    nw.forEach((p, k) => { for (const w of p) { if (skip(w.s)) continue; const c = bag.get(w.s) || 0;
+      if (c > 0) bag.set(w.s, c - 1); else { (boxes[k + 1] = boxes[k + 1] || []).push(w); any = true; } } });
+    const gone = []; for (const [s, c] of bag) if (c > 0 && /[A-Za-z]/.test(s)) gone.push(s);
+    return { boxes, gone, any: any || gone.length > 0 };
+  }
+  // (pictures only: 24 px blocks that differ)
+  for (let i = 1; i <= Math.min(od.numPages, nd.numPages); i++) {
+    const draw = async d => { const pg = await d.getPage(i), vp = pg.getViewport({ scale: 1 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; return c; };
+    const a = await draw(od), b = await draw(nd); if (a.width !== b.width || a.height !== b.height) continue;
+    const A = a.getContext('2d').getImageData(0, 0, a.width, a.height).data, B = b.getContext('2d').getImageData(0, 0, b.width, b.height).data;
+    for (let y = 0; y < a.height; y += 24) for (let x = 0; x < a.width; x += 24) {
+      let diff = 0; for (let yy = y; yy < Math.min(y + 24, a.height); yy += 2) for (let xx = x; xx < Math.min(x + 24, a.width); xx += 2) { const k = (yy * a.width + xx) * 4; if (Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) > 90) diff++; }
+      if (diff > 3) { (boxes[i] = boxes[i] || []).push({ x, y, w: 24, h: 24 }); any = true; } }
+  }
+  if (nd.numPages !== od.numPages) any = true;
+  return { boxes, gone: [], any };
+}
+
+// ---------- marks ----------
+const NS = 'http://www.w3.org/2000/svg';
+function paintMarks() {
+  for (const P of PAGES) {
+    P.svg.innerHTML = '';
+    if (CMP && CMP.boxes[P.i]) for (const b of CMP.boxes[P.i]) { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', b.x - 1.5); r.setAttribute('y', b.y - 1.5); r.setAttribute('width', b.w + 3); r.setAttribute('height', b.h + 3); r.setAttribute('fill', 'rgba(22,163,74,.28)'); r.setAttribute('rx', 2); P.svg.append(r); }
+    for (const m of marksOf(CID, SHOW)) {
+      if (m.page !== P.i) continue;
+      const pts = m.pts || [];
+      if (m.tool !== 'text' && pts.length >= 4) {
+        const pl = document.createElementNS(NS, 'polyline'); const a = []; for (let k = 0; k + 1 < pts.length; k += 2) a.push(pts[k] + ',' + pts[k + 1]);
+        pl.setAttribute('points', a.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round');
+        pl.setAttribute('stroke', m.tool === 'hi' ? 'rgba(250,204,21,.45)' : (m.color || '#dc2626')); pl.setAttribute('stroke-width', m.w || (m.tool === 'hi' ? 12 : 1.6));
+        pl.dataset.id = m.id; P.svg.append(pl);
+      }
+      if (m.tool === 'text' && m.text) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', m.x + 10); t.setAttribute('y', m.y + 4); t.setAttribute('font-size', 9); t.setAttribute('fill', '#dc2626'); t.setAttribute('font-weight', 700); t.textContent = m.text; t.dataset.id = m.id; P.svg.append(t); }
+      const g = document.createElementNS(NS, 'g'); g.dataset.id = m.id;
+      const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', m.x); c.setAttribute('cy', m.y); c.setAttribute('r', 7); c.setAttribute('fill', '#c2410c');
+      const t = document.createElementNS(NS, 'text'); t.setAttribute('x', m.x); t.setAttribute('y', m.y + 3.2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 8.5); t.setAttribute('font-weight', 700); t.setAttribute('fill', '#fff'); t.textContent = m.num;
+      g.append(c, t); P.svg.append(g);
+    }
+  }
+}
+function canMark() { const r = LISTS[CID]; return foreman() && SHOW === r.n && PAGES_N === SHOW && !((STATE[CID] || {}).state === 'shop' && STATE[CID].shopN === r.n); }
+function inkOn(P) {
+  let live = null, pts = [], pid = null;
+  // (iPad: an Apple Pencil touching the page draws - it must not scroll it; a finger still scrolls - review H5)
+  P.svg.addEventListener('touchstart', e => { if (canMark() && (FINGER || [...e.touches].some(t => t.touchType === 'stylus'))) e.preventDefault(); }, { passive: false });
+  P.svg.addEventListener('touchmove', e => { if (live && (FINGER || [...e.touches].some(t => t.touchType === 'stylus'))) e.preventDefault(); }, { passive: false });
+  const at = e => { const b = P.svg.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * P.w, (e.clientY - b.top) / b.height * P.h]; };
+  const drawsHere = e => canMark() && (e.pointerType === 'pen' || e.pointerType === 'mouse' || FINGER);
+  P.svg.addEventListener('pointerdown', e => {
+    if (!drawsHere(e)) return;
+    if (TOOL === 'erase') { const id = e.target && e.target.closest && e.target.closest('[data-id]') && e.target.closest('[data-id]').dataset.id; if (id) erase(id); return; }
+    if (TOOL === 'text') { e.preventDefault(); const [x, y] = at(e); const s = prompt('Note on the cut list:'); if (s && s.trim()) addMark(P, { tool: 'text', pts: [], x, y, text: s.trim().slice(0, 500), b: { x1: x - 20, y1: y - 6, x2: x + 60, y2: y + 6 } }); return; }
+    if (live) return;
+    e.preventDefault(); try { P.svg.setPointerCapture(e.pointerId); } catch (x) {}
+    pid = e.pointerId; pts = [at(e)]; live = document.createElementNS(NS, 'polyline'); live.setAttribute('fill', 'none'); live.setAttribute('stroke-linecap', 'round');
+    live.setAttribute('stroke', TOOL === 'hi' ? 'rgba(250,204,21,.45)' : '#dc2626'); live.setAttribute('stroke-width', TOOL === 'hi' ? 12 : 1.6); P.svg.append(live);
+  });
+  P.svg.addEventListener('pointermove', e => { if (!live || e.pointerId !== pid) return; e.preventDefault(); const q = at(e), l = pts[pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < .8) return; pts.push(q); live.setAttribute('points', pts.map(p => p.join(',')).join(' ')); });
+  const end = (e, keep) => {
+    if (!live || e.pointerId !== pid) return; const l = live; live = null; l.remove();
+    // (a line the iPad took back - a scroll, the palm - is let go, not saved as a mark)
+    if (!keep || pts.length < 2) { pts = []; return; }
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), b = { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+    // (lifting the pencil ends the mark - its pin goes at the top right of it)
+    const flat = []; for (const p of pts.slice(0, 2900)) flat.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10);
+    addMark(P, { tool: TOOL === 'hi' ? 'hi' : 'pen', pts: flat, x: Math.min(P.w - 8, b.x2 + 6), y: Math.max(8, b.y1 - 6), b }); pts = [];
+  };
+  P.svg.addEventListener('pointerup', e => end(e, true)); P.svg.addEventListener('pointercancel', e => end(e, false));
+}
+function marksRef() { return db.collection('shops').doc(window.CREW_SHOP).collection('jobs').doc(KEY).collection('cutmarks'); }
+// ---------- every change kept on this iPad until the database has it (no signal on the shop floor; the app closed
+// before it went) - review H4. Each: [where under the job, what, set or update], sent in order ----------
+const QK = 'crew-cutq:' + KEY;
+// (the iPad's store full: the changes kept in the app meanwhile and it says so - review N1)
+let QMEM = null;
+const qGet = () => { if (QMEM) return QMEM.slice(); try { const v = JSON.parse(localStorage.getItem(QK) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const qPut = q => { try { localStorage.setItem(QK, JSON.stringify(q)); QMEM = null; } catch (e) { try { localStorage.removeItem('crew-cuts:' + KEY); localStorage.setItem(QK, JSON.stringify(q)); QMEM = null; } catch (x) { QMEM = q.slice(); } } };
+const jobRef = () => db.collection('shops').doc(window.CREW_SHOP).collection('jobs').doc(KEY);
+let qBusy = false, qTimer = null;
+function queue(coll, id, data, upd) { const q = qGet(); q.push({ k: Date.now() + '-' + Math.random().toString(36).slice(2, 7), coll, id, data, upd: !!upd }); qPut(q); applyQ(); if (CID) { paintMarks(); renderSide(); } qFlush(); }
+// (what's waiting laid over what the database says, so the screen shows it)
+function applyQ() {
+  for (const it of qGet()) {
+    const b = it.coll === 'cutmarks' ? MARKS : it.coll === 'cutstate' ? STATE : null; if (!b) continue;
+    b[it.id] = Object.assign({}, it.upd ? b[it.id] || {} : {}, it.data, it.coll === 'cutmarks' ? { id: it.id } : {}, { waiting: true });
+  }
+}
+async function qFlush() {
+  if (qBusy || !window.CREW_SHOP) return; qBusy = true; clearTimeout(qTimer);
+  try {
+    for (;;) {
+      const q = qGet(); if (!q.length) break; const it = q[0];
+      const ref = jobRef().collection(it.coll).doc(it.id), d = Object.assign({}, it.data, { updatedAt: TS() });
+      try { await Promise.race([it.upd ? ref.update(d) : ref.set(d), new Promise((_, no) => setTimeout(() => no({ code: 'timeout' }), 20000))]); }
+      catch (e) {
+        // (refused by the database - not a signal problem: dropped, and said once)
+        if (e && e.code && !['timeout', 'unavailable', 'deadline-exceeded', 'resource-exhausted', 'cancelled', 'unknown', 'internal', 'aborted'].includes(e.code)) { qPut(qGet().filter(x => x.k !== it.k)); alert('A change could not be saved (' + e.code + ') - it was left out.'); continue; }
+        qTimer = setTimeout(qFlush, navigator.onLine === false ? 30000 : 10000); break;
+      }
+      qPut(qGet().filter(x => x.k !== it.k));
+    }
+  } finally { qBusy = false; if (CID) renderSide(); }
+}
+addEventListener('online', qFlush);
+async function addMark(P, m) {
+  // (the page's words first - the mark is numbered and kept in one go, so a second quick stroke or an Undo can't get
+  //  in between; review)
+  if (!P.words) await P.wordsP;
+  // (a number is never given twice - an undone mark keeps its number)
+  const num = 1 + Math.max(0, ...Object.values(MARKS).filter(x => x.cid === CID && x.n === SHOW).map(x => x.num || 0));
+  const id = marksRef().doc().id;
+  const rec = { cid: CID, n: SHOW, page: P.i, tool: m.tool, pts: m.pts, x: Math.round(m.x * 10) / 10, y: Math.round(m.y * 10) / 10, num,
+    label: '', text: m.text || '', color: '#dc2626', w: m.tool === 'hi' ? 12 : 1.6, by: ME, at: new Date().toISOString() };
+  rec.label = labelFor(P.words || [], m.b);
+  MINE.push(id); queue('cutmarks', id, rec);
+}
+function erase(id) {
+  const m = MARKS[id]; if (!m || m.cid !== CID || m.n !== SHOW) return;
+  if (m.answer || m.done) { alert('The office already answered this one - it stays.'); return; }
+  queue('cutmarks', id, { deleted: true, deletedBy: ME }, true); paintMarks(); renderSide();
+}
+function note(id) {
+  const m = MARKS[id]; if (!m || !canMark()) return;
+  const s = prompt('Note for the office:', m.text || ''); if (s == null) return;
+  queue('cutmarks', id, { text: s.trim().slice(0, 2000) }, true); renderSide(); paintMarks();
+}
+function setState(state) {
+  // (only about the version on screen, with its pages drawn - a newer one that just came is checked first; review H3)
+  const r = LISTS[CID]; if (!r || SHOW !== r.n || PAGES_N !== SHOW) { renderSide(); return; }
+  const o = { state, n: r.n, by: ME, at: new Date().toISOString() };
+  if (state === 'shop') o.shopN = r.n; else if ((STATE[CID] || {}).shopN) o.shopN = STATE[CID].shopN;
+  queue('cutstate', CID, o); renderSide();
+}
+function renderSide() {
+  const side = $('side'); if (!side || !CID) return;
+  const r = LISTS[CID], s = STATE[CID] || {}, here = marksOf(CID, SHOW), mark = canMark();
+  let h = '';
+  if (mark) h += `<div class="tools">${[['pen', 'Pen'], ['hi', 'Hi-lite'], ['erase', 'Erase'], ['text', 'Text']].map(([k, t]) => `<button data-t="${k}" class="${TOOL === k ? 'on' : ''}">${t}</button>`).join('')}<button data-t="undo">Undo</button><button data-t="finger" class="${FINGER ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button></div>`;
+  // (on the new version: his marks on the one before, with the office's answers)
+  const pv = prevOf(CID, SHOW), prev = SHOW === r.n && pv ? marksOf(CID, pv) : [];
+  if (prev.length) {
+    h += `<div class="box"><h3>Your ${prev.length} change${prev.length === 1 ? '' : 's'} on version ${pv}</h3>`;
+    for (const m of prev) h += `<div class="chg old"><span class="n">${m.num}</span><div class="w"><b>${esc(m.label || 'Mark')}${m.text ? ': ' + esc(m.text) : ''}</b>${m.answer ? `<div class="ans${/no change/i.test(m.answer) ? ' grey' : ''}">Office: ${esc(m.answer)}</div>` : '<div class="ans grey">No answer from the office yet</div>'}</div></div>`;
+    h += `<p>Mark anything still wrong right on version ${SHOW}; new marks start a new list.</p></div>`;
+  }
+  h += `<div class="box"><h3>${prev.length ? 'New changes' : 'Changes on this cut list'} <span style="color:var(--mute);font-weight:400">${here.length}</span></h3>`;
+  if (!here.length) h += `<p>${mark ? 'Each mark you make becomes a numbered line. Lift the pencil, it\'s added.' : 'No marks on this version.'}</p>`;
+  for (const m of here) h += `<div class="chg" data-id="${m.id}"><span class="n">${m.num}</span><div class="w"><b>${esc(m.label || (m.tool === 'hi' ? 'Highlighted' : 'Mark'))}${m.tool === 'hi' ? ' · highlighted' : ''}${PAGES.length > 1 ? ` <span style="color:var(--mute);font-weight:400">· page ${m.page}</span>` : ''}</b>${m.text ? `<div class="note">${esc(m.text)}</div>` : `<div class="none">${mark ? 'No note - tap to add one' : 'no note'}</div>`}${m.answer ? `<div class="ans${/no change/i.test(m.answer) ? ' grey' : ''}">Office: ${esc(m.answer)}</div>` : ''}</div></div>`;
+  h += '</div>';
+  if (foreman() && SHOW === r.n) {
+    const open = here.filter(m => !m.done).length, sentN = s.state === 'changes' && s.n === r.n;
+    h += '<div class="act">';
+    if (s.state === 'shop' && s.shopN === r.n) h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`;
+    else {
+      if (here.length && !sentN) h += `<button class="need" data-a="changes">Needs changes - send ${here.length} to office</button>`;
+      if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. You'll see their answers here; they re-print it as a new version when it's fixed.</p>`;
+      if ((s.state === 'ok') && s.n === r.n && !open) h += `<button class="shopb" data-a="shop">Send to shop</button><p>The crew only ever see cut lists you sent to the shop.</p>`;
+      else h += `<button class="okb" data-a="ok" ${open ? 'disabled' : ''}>Checked - OK${open ? ` (clear the ${open} first)` : ''}</button>`;
+    }
+    h += '</div>';
+  }
+  const wq = qGet().length;
+  if (QMEM) h += `<p style="color:#b42318;font-size:12.5px;font-weight:600">This iPad's storage is full - keep the app open until these are sent.</p>`;
+  if (wq) h += `<p style="color:var(--warm);font-size:12.5px">${wq} change${wq === 1 ? '' : 's'} not sent yet - kept on this iPad, ${navigator.onLine === false ? 'they go when there\'s signal' : 'sending…'}</p>`;
+  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb)"/g, '<button disabled class="$1"');
+  side.innerHTML = h;
+  side.querySelectorAll('.tools button').forEach(b => b.onclick = () => {
+    const t = b.dataset.t;
+    // (his newest mark on this version not answered yet - after a reload too)
+    if (t === 'undo') { const m = marksOf(CID, SHOW).filter(x => x.by === ME && !x.answer && !x.done).pop(); if (m) erase(m.id); return; }
+    if (t === 'finger') { FINGER = !FINGER; for (const P of PAGES) P.svg.classList.toggle('finger', FINGER); renderSide(); return; }
+    TOOL = t; renderSide(); });
+  side.querySelectorAll('.chg[data-id]').forEach(d => d.onclick = () => note(d.dataset.id));
+  side.querySelectorAll('.act button[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'shop' && !confirm('Send this cut list to the shop? The crew will see it.')) return;
+    setState(a); });
+}
+
+// ---------- signed in: the job's cut lists, live ----------
+auth.onAuthStateChanged(async u => {
+  if (!u) { location.replace('./?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+  ME = (u.email || '').toLowerCase();
+  let root;
+  try { root = await window.CREW_ROOT(u); } catch (e) { $('main').innerHTML = '<div class="msg">The cut lists could not be loaded - check you have signal.</div>'; return; }
+  if (!root) { $('main').innerHTML = `<div class="msg">Your Google account <b>${esc(ME)}</b> isn't on a crew list yet.</div>`; return; }
+  // (his role kept on this iPad: no signal doesn't turn the foreman into crew - review M6)
+  const RK = 'crew-role:' + ME;
+  try { const m = await Promise.race([root.collection('members').doc(ME).get(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]);
+    ROLE = m.exists ? (m.data().role || 'crew') : 'crew'; try { localStorage.setItem(RK, ROLE); } catch (e) {} }
+  catch (e) { try { ROLE = localStorage.getItem(RK) || 'crew'; } catch (x) { ROLE = 'crew'; } }
+  qFlush();
+  JOB = root.collection('jobs').doc(KEY);
+  // (nothing is drawn until the cut lists, their states and the marks have all answered once)
+  const seen = new Set();
+  const redraw = () => {
+    if (seen.size < 3) return;
+    if (!Q.get('cid')) { renderList(); return; }
+    if (!CID) { openList(Q.get('cid')); return; }
+    const r = LISTS[CID];
+    // (the office sent a newer version while it was open: shown at once)
+    if (r && foreman() && r.n !== DRAWN_N) { SHOW = r.n; DRAWN_N = r.n; drawPages(); return; }
+    paintMarks(); renderSide();
+  };
+  // (the last lists, states and marks kept on this iPad: with no signal it opens from them - review M6)
+  const CK = 'crew-cuts:' + KEY;
+  let kept = null; try { kept = JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) {}
+  const keep = () => { try { localStorage.setItem(CK, JSON.stringify({ LISTS, STATE, MARKS: Object.fromEntries(Object.entries(MARKS).filter(([, m]) => !m.waiting)) })); } catch (e) { try { localStorage.removeItem(CK); } catch (x) {} } };
+  const tick = (k, live) => { seen.add(k); if (live && seen.size >= 3) keep(); redraw(); };
+  const fromKept = k => { if (!kept) return false; if (k === 'l') LISTS = kept.LISTS || {}; if (k === 's') STATE = kept.STATE || {}; if (k === 'm') { MARKS = kept.MARKS || {}; } applyQ(); tick(k); return true; };
+  const failed = e => { if (e && e.code !== 'permission-denied' && fromKept('l')) return;
+    $('main').innerHTML = `<div class="msg">${e && e.code === 'permission-denied' ? 'You can\'t see this job\'s cut lists.' : 'The cut lists could not be loaded - check you have signal.'}</div>`; };
+  const cached = s => s.metadata && s.metadata.fromCache && !s.size && kept;
+  JOB.onSnapshot(d => { JREC = d.exists ? d.data() : {}; if (!Q.get('cid') && seen.size >= 3) renderList(); }, () => {});
+  JOB.collection('cutlists').onSnapshot(s => { if (cached(s)) return fromKept('l'); LISTS = {}; s.docs.forEach(d => { LISTS[d.id] = d.data(); }); tick('l', true); }, failed);
+  JOB.collection('cutstate').onSnapshot(s => { if (cached(s)) return fromKept('s'); STATE = {}; s.docs.forEach(d => { STATE[d.id] = d.data(); }); applyQ(); tick('s', true); }, () => fromKept('s') || tick('s'));
+  // (marks not sent yet - kept on this iPad - stay on screen over what the database has)
+  JOB.collection('cutmarks').onSnapshot(s => { if (cached(s)) return fromKept('m'); MARKS = {}; s.docs.forEach(d => { MARKS[d.id] = Object.assign({ id: d.id }, d.data()); }); applyQ(); tick('m', true); }, () => fromKept('m') || tick('m'));
+});
+</script>
+</body></html>

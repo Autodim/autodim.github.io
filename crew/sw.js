@@ -1,11 +1,12 @@
 // SheetSmith Crew - keeps the app itself on the device so it opens with no signal (Dec 8). The jobs, punch
 // items and mark-ups are kept by Firebase on the device; this keeps the pages and the code they run.
-const V = 'crew-4f3d4600f8';
-const SHELL = ['./', 'index.html', 'job.html', 'config.js', 'common.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
+const V = 'crew-9dea2ee4f2';
+const SHELL = ['./', 'index.html', 'job.html', 'cuts.html', 'config.js', 'common.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });

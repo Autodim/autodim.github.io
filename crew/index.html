@@ -23,6 +23,8 @@ main { padding: 8px max(16px, env(safe-area-inset-left)) calc(40px + env(safe-ar
 input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); margin-bottom: 12px; }
 a.job { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; color: inherit; text-decoration: none; }
 a.job:active { border-color: var(--accent); }
+/* (cut lists, Dec 10: their own way in under the job - there can be cut lists before any drawings) */
+a.cuts { display: block; margin: -6px 0 12px 14px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 2px; }
 a.job b { font-size: 17px; display: block; }
 a.job .ad { color: var(--mute); font-size: 13.5px; margin-top: 2px; }
 a.job .up { color: var(--mute); font-size: 12.5px; font-weight: 600; margin-top: 6px; }
@@ -111,7 +113,8 @@ function render() {
   const js = JOBS.filter(j => !q || ((j.name || '') + ' ' + (j.address || '') + ' ' + (j.customer || '')).toLowerCase().includes(q));
   $('list').innerHTML = js.length ? js.map(j => { const st = status(j);
     return `<a class="job ${st.cls}" data-id="${esc(j.id)}" href="job.html?job=${encodeURIComponent(j.id)}">
-    <b>${esc(j.name)}</b>${j.address ? `<div class="ad">${esc(j.address)}</div>` : ''}<div class="up">${esc(st.text)}</div></a>`; }).join('')
+    <b>${esc(j.name)}</b>${j.address ? `<div class="ad">${esc(j.address)}</div>` : ''}<div class="up">${esc(st.text)}</div></a>`
+    + (j.cuts ? `<a class="cuts" href="cuts.html?job=${encodeURIComponent(j.id)}">Cut lists ›</a>` : ''); }).join('')
     : `<div class="msg">${JOBS.length ? 'No job matches.' : 'No jobs yet. The office sends a job here when it makes its sheets.'}</div>`;
   // (only jobs not looked at yet - typing in the search box doesn't re-check every job; review M3)
   look(js.filter(j => !(ck(j) in CUR)));
@@ -158,7 +161,7 @@ auth.onAuthStateChanged(async u => {
       if (LIVE !== !fc) { LIVE = !fc; if (fc && JOBS.length) render(); }
       if (fc && JOBS.length) return;   // (no signal: the kept list stays)
       JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
-      try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office })))); } catch (e) {}
+      try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office, cuts: j.cuts })))); } catch (e) {}
       // (every job's drawings fetched in the background, so a job opens at once - and at a site with no signal)
       //  (each time the list changes - on the first look too, even when the list came from this device)
       fetchMissing(true); },
