@@ -34,6 +34,7 @@
   --accent: var(--ss-blue);    /* selection, active tool, snap marks */
   --on-accent: #ffffff;
   --accent-soft: var(--ss-blue-bg);
+  --card: var(--ss-card); --toolbg: var(--ss-soft); --brand: var(--ss-brand);
   --warn: var(--ss-orange);
   --tint: rgba(27,42,58,.06); --tint2: rgba(27,42,58,.1);
   --bg: #ffffff;
@@ -46,13 +47,13 @@
   :root:not([data-theme="light"]) {
     --band: #141b22; --band-fg: #e6eaee; --band-mute: #a3adb8;
     --table: #0f141a; --panel: #1a2129; --line: #2f3944; --fg: #e6eaee; --mute: #a3adb8;
-    --accent: #7aa2f7; --on-accent: #0b1220; --accent-soft: #23314d; --warn: #fdba74; --tint: rgba(255,255,255,.06); --tint2: rgba(255,255,255,.1); --bg: #10161c; color-scheme: dark;
+    --accent: #7aa2f7; --on-accent: #0b1220; --accent-soft: #23314d; --warn: #fdba74; --tint: rgba(255,255,255,.06); --tint2: rgba(255,255,255,.1); --bg: #10161c; --card: #222b34; --toolbg: rgba(255,255,255,.07); --brand: #f59e5b; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --band: #141b22; --band-fg: #e6eaee; --band-mute: #a3adb8;
   --table: #0f141a; --panel: #1a2129; --line: #2f3944; --fg: #e6eaee; --mute: #a3adb8;
-  --accent: #7aa2f7; --on-accent: #0b1220; --accent-soft: #23314d; --warn: #fdba74; --tint: rgba(255,255,255,.06); --tint2: rgba(255,255,255,.1); --bg: #10161c; color-scheme: dark;
+  --accent: #7aa2f7; --on-accent: #0b1220; --accent-soft: #23314d; --warn: #fdba74; --tint: rgba(255,255,255,.06); --tint2: rgba(255,255,255,.1); --bg: #10161c; --card: #222b34; --toolbg: rgba(255,255,255,.07); --brand: #f59e5b; color-scheme: dark;
 }
 html, body { height: 100%; }
 body { background: var(--table); color: var(--fg); font-family: var(--ui); font-size: 13px; display: flex; flex-direction: column; overflow: hidden; }
@@ -62,10 +63,10 @@ button { cursor: pointer; }
 
 header { background: var(--band); color: var(--band-fg); border-bottom: 1px solid var(--line); padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .brand { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.brand b { font-weight: 700; font-size: 15px; letter-spacing: .01em; display: flex; align-items: center; gap: 7px; } .brand b .sm { color: var(--ss-brand); } .brand b svg { width: 20px; height: 20px; flex: none; }
+.brand b { font-weight: 700; font-size: 15px; letter-spacing: .01em; display: flex; align-items: center; gap: 7px; } .brand b .sm { color: var(--brand); } .brand b svg { width: 20px; height: 20px; flex: none; }
 .brand span { color: var(--band-mute); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tools { display: flex; flex-wrap: wrap; gap: 2px; background: var(--ss-soft); border-radius: 11px; padding: 3px; }
-.tools button { background: transparent; border: 0; color: var(--ss-tag-grey); border-radius: 8px; width: 56px; height: 46px; padding: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 2px; background: var(--toolbg); border-radius: 11px; padding: 3px; }
+.tools button { background: transparent; border: 0; color: var(--band-mute); border-radius: 8px; width: 56px; height: 46px; padding: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; }
 .tools button span { line-height: 1; }
 .hbtn { background: transparent; border: 0; color: var(--band-fg); border-radius: 8px; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; }
 .tools button:hover, .hbtn:hover { background: var(--tint2); }
@@ -79,11 +80,11 @@ header { background: var(--band); color: var(--band-fg); border-bottom: 1px soli
 .status { font-size: 11.5px; color: var(--band-mute); white-space: nowrap; }
 .status.warn { color: var(--warn); }
 .primary { background: var(--accent); color: var(--on-accent); border: 0; border-radius: var(--ss-r); min-height: 38px; padding: 0 16px; font-weight: 600; font-size: 14px; }
-.hbtn#printBtn { border: 1px solid var(--line); background: var(--ss-card); font-weight: 600; font-size: 14px; padding: 0 14px; border-radius: var(--ss-r); }
+.hbtn#printBtn { border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14px; padding: 0 14px; border-radius: var(--ss-r); }
 /* the rest under one ⋯ menu: CAD export, Report a problem (design review, item 5) */
 .emore { position: relative; display: inline-flex; }
 .emore > .hbtn { font-size: 18px; font-weight: 700; padding: 0 10px; }
-.emenu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--ss-card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--ss-r-lg); box-shadow: 0 8px 24px rgba(27,42,58,.16); padding: 6px; z-index: 14; display: flex; flex-direction: column; }
+.emenu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--ss-r-lg); box-shadow: 0 8px 24px rgba(27,42,58,.16); padding: 6px; z-index: 14; display: flex; flex-direction: column; }
 .emenu[hidden] { display: none; }
 .emenu > * { all: unset; cursor: pointer; padding: 10px 12px; border-radius: 8px; font-size: 14px; color: var(--fg); }
 .emenu > *:hover, .emenu > *:focus-visible { background: var(--accent-soft); } .emenu > *[disabled] { opacity: .5; cursor: default; }
@@ -138,7 +139,7 @@ aside { background: var(--panel); border-color: var(--line); border-style: solid
 .toggle { display: flex; gap: 8px; align-items: center; font-size: 12.5px; }
 .layers { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }
 .lyrow { display: flex; align-items: center; gap: 4px; border-radius: 6px; padding: 1px 2px; }
-.lyrow.cur { background: var(--ss-card); box-shadow: 0 0 0 1px var(--line); }
+.lyrow.cur { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .lyname { flex: 1; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 12.5px; padding: 5px 4px; cursor: pointer; border-radius: 4px; }
 .lyrow.cur .lyname { font-weight: 600; }
 .lyb { background: none; border: 1px solid transparent; border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 13px; color: inherit; opacity: .55; }
@@ -182,15 +183,27 @@ aside { background: var(--panel); border-color: var(--line); border-style: solid
 .qlist .num.res { background: #9ca3af; }
 .qlist .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg .q { font-size: 10.5px; background: #d97706; color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
-#setPop { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 52px; z-index: 12; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 12px 14px; width: min(300px, 90vw); font-size: 13px; }
-#setPop label { display: block; font-weight: 600; margin-bottom: 6px; }
-#setPop select, #setPop textarea, #setPop input:not([type=file]) { width: 100%; box-sizing: border-box; font: inherit; }
-#setPop input:not([type=file]) { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
-#setPop .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#setPop { max-height: calc(100vh - 70px); overflow-y: auto; }
-#setPop textarea { resize: vertical; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+/* sheet settings (design review, Dec 10): a title, sections, on / off switches on the right like the app's settings */
+#setPop { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 60px; z-index: 12; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.2); padding: 0; width: min(360px, 92vw); font-size: 13px; max-height: calc(100vh - 76px); overflow-y: auto; }
+#setPop[hidden] { display: none; }
+#setPop .sphead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 12px 10px 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+#setPop .sphead div { flex: 1; } #setPop .sphead b { display: block; font-size: 16px; } #setPop .sphead span { color: var(--mute); font-size: 12px; }
+#setPop .sphead button { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--mute); font-size: 20px; }
+#setPop .sphead button:hover { background: var(--accent-soft); }
+#setPop section { padding: 12px 16px 14px; border-bottom: 1px solid var(--line); } #setPop section:last-child { border-bottom: 0; }
+#setPop h4 { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+#setPop .swrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; }
+#setPop .swrow .t { flex: 1; min-width: 0; } #setPop .swrow b { display: block; font-weight: 600; font-size: 13.5px; } #setPop .swrow small { display: block; color: var(--mute); font-size: 12px; margin-top: 1px; }
+#setPop .swrow input { appearance: none; -webkit-appearance: none; width: 36px; height: 22px; border-radius: 11px; background: #c8cdd3; position: relative; margin: 0; cursor: pointer; flex: none; border: 0; padding: 0; }
+#setPop .swrow input::after { content: ''; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+#setPop .swrow input:checked { background: var(--accent); } #setPop .swrow input:checked::after { left: 16px; }
+#setPop .swrow input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#setPop .fld { margin-top: 10px; } #setPop .fld label { display: block; font-weight: 600; margin-bottom: 5px; }
+#setPop select, #setPop textarea, #setPop .fld input:not([type=file]) { width: 100%; box-sizing: border-box; font: inherit; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+#setPop .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #setPop .two .fld { margin-top: 10px; }
+#setPop textarea { resize: vertical; }
 #setPop .logorow { display: flex; gap: 8px; align-items: center; } #setPop .logorow input { flex: 1; min-width: 0; font-size: 12px; }
-#setPop p { margin: 8px 0 0; color: var(--mute); font-size: 12px; }
+#setPop p { margin: 6px 0 0; color: var(--mute); font-size: 12px; }
 #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); }
 
 @media (max-width: 980px) { main { grid-template-columns: 170px minmax(0, 1fr); } #props { display: none; } #props.open { display: flex; position: absolute; right: 0; top: 0; bottom: 0; width: min(280px, 85vw); z-index: 8; box-shadow: -6px 0 20px rgba(0,0,0,.15); } main { position: relative; } }
@@ -208,16 +221,16 @@ main { grid-template-columns: 190px minmax(0, 1fr) !important; }
 #pages .pg { min-height: 44px; }
 .crewbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* (design review, Dec 10: every control 44 px; View / Punch / Draw one group - pick one; Cabinet numbers an on / off switch) */
-.crewbar a, .crewbar button { font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--line); background: var(--ss-card); color: var(--fg); border-radius: 11px; padding: 0 14px; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.crewbar a, .crewbar button { font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 11px; padding: 0 14px; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .crewbar #crewJobs { color: var(--accent); }
 .crewbar .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
 .crewbar .seg button { border: 0; border-radius: 0; border-left: 1px solid var(--line); }
 .crewbar .seg button:first-child { border-left: 0; }
 .crewbar button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .crewbar .dock { display: contents; }
-.crewbar .seg.mode { background: var(--ss-soft); border: 0; padding: 3px; gap: 2px; border-radius: 12px; }
-.crewbar .seg.mode button { border: 0; border-radius: 9px; min-height: 40px; background: transparent; color: var(--ss-tag-grey); }
-.crewbar .seg.mode button[aria-pressed="true"] { background: var(--ss-card); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.crewbar .seg.mode { background: var(--toolbg); border: 0; padding: 3px; gap: 2px; border-radius: 12px; }
+.crewbar .seg.mode button { border: 0; border-radius: 9px; min-height: 40px; background: transparent; color: var(--band-mute); }
+.crewbar .seg.mode button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 #crewNums { background: transparent !important; color: var(--fg) !important; border-color: transparent !important; }
 #crewNums::before { content: ''; width: 40px; height: 24px; border-radius: 12px; background: #c8cdd3; flex: none; transition: background .15s;
   background-image: radial-gradient(circle at 12px 12px, #fff 9px, transparent 10px); }
@@ -307,7 +320,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   .crewbar { display: contents; } #crewJobs { order: -1; }
   #crewSave:not(.warn) { display: none; }   /* (only a problem saving shows on a phone - the sheet name needs the room) */
   #pageSelect { flex: 1 1 120px; width: auto; min-width: 0; max-width: none !important; min-height: 44px; font-size: 16px; font-weight: 600; border-radius: 11px; }
-  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); box-sizing: border-box; }
   .crewbar .dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--band); border-top: 1px solid var(--line); }
   .crewbar .dock .seg.mode { flex: 3; } .crewbar .dock .seg.mode button { flex: 1; justify-content: center; min-height: 44px; }
   .crewbar .dock #crewNums { flex: 1.3; justify-content: center; padding: 0 6px; } #crewNums::before { width: 34px; height: 20px; background-image: radial-gradient(circle at 10px 10px, #fff 7px, transparent 8px); }
@@ -349,33 +362,39 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     <div class="row end"><button class="btn" id="signCancel" type="button">Cancel</button><button class="primary" id="signGo" type="button" disabled>Sign</button></div>
   </div>
 </div>
-<div id="setPop" hidden>
-  <label for="vdimSel">Numbers on vertical dimensions</label>
-  <select id="vdimSel"><option value="level">Level, line broken behind (like LayOut)</option><option value="turned">Turned with the line</option></select>
-  <p>Applies to every sheet of this job, on screen and in the PDF.</p>
-  <label class="toggle" style="margin-top:14px"><input type="checkbox" id="numsChk" checked> C numbers on the elevations (cabinets)</label>
-  <label class="toggle" style="margin-top:8px"><input type="checkbox" id="numsNChk" checked> N numbers on the elevations (fillers, panels...)</label>
-  <p>The blue C / N numbers on every elevation of this job, on screen and in the PDF.</p>
-  <label class="toggle" style="margin-top:14px"><input type="checkbox" id="colorChk"> Color (the Mozaik textures)</label>
-  <p id="colorHint">Each part in the color of its Mozaik texture, on screen and in the PDF.</p>
-  <label class="toggle" style="margin-top:14px"><input type="checkbox" id="matPlanChk" checked> Materials box on the plans</label>
-  <p>The MATERIALS box on the plan sheets (P1, P2...). Off: it stays on the elevations only.</p>
-  <label for="coverSel" style="margin-top:14px">Cover picture</label>
-  <select id="coverSel"><option value="">As made (first 3D view / job setting)</option></select>
-  <p>Which 3D view is on the cover page. Pick any 3D sheet of this job; it is drawn to fill the cover's picture area.</p>
-  <label class="toggle" style="margin-top:14px"><input type="checkbox" id="capsChk"> All capitals in the notes and materials</label>
-  <p>The KEY / NOTES table and the MATERIALS box in capital letters (FINISH, DOOR STYLE...), on screen and in the PDF.</p>
-  <label for="stSel" style="margin-top:14px">Status</label>
-  <select id="stSel"><option>For Approval</option><option>Approved</option><option>Revised - For Approval</option><option>For Fabrication</option><option>As Built</option></select>
-  <div class="two"><div><label for="issIn" style="margin-top:12px">Issue date</label><input id="issIn" placeholder="as made"></div>
-  <div><label for="reiIn" style="margin-top:12px">Reissue date</label><input id="reiIn" placeholder="none"></div></div>
-  <label for="revIn" style="margin-top:12px">Revisions (one a line, up to 6)</label>
-  <textarea id="revIn" rows="3" placeholder="R1 11/30 - moved sink 2&quot;"></textarea>
-  <label for="logoIn" style="margin-top:14px">A different logo for this job</label>
-  <div class="logorow"><input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp,image/svg+xml"><button class="btn" id="logoDel" type="button" hidden>Remove</button></div>
-  <label for="addrIn" style="margin-top:12px">A different name / address for this job</label>
-  <textarea id="addrIn" rows="4" placeholder="Shop name&#10;Street&#10;City, ST 00000&#10;(000) 000-0000"></textarea>
-  <p>Leave both empty to use your shop's logo and lines from SheetSmith's Settings (Your shop and logo).</p>
+<div id="setPop" hidden role="dialog" aria-labelledby="setPopT">
+  <div class="sphead"><div><b id="setPopT">Sheet settings</b><span>This job, on screen and in the PDF</span></div><button id="setPopX" type="button" aria-label="Close sheet settings">×</button></div>
+  <section><h4>On the drawings</h4>
+    <label class="swrow"><span class="t"><b>C numbers</b><small>Cabinets, in blue tags on every elevation</small></span><input type="checkbox" id="numsChk" role="switch" checked></label>
+    <label class="swrow"><span class="t"><b>N numbers</b><small>Fillers, panels and the rest</small></span><input type="checkbox" id="numsNChk" role="switch" checked></label>
+    <label class="swrow"><span class="t"><b>Colour</b><small id="colorHint">Each part in the colour of its Mozaik texture.</small></span><input type="checkbox" id="colorChk" role="switch"></label>
+    <label class="swrow"><span class="t"><b>Materials box on the plans</b><small>Off: it stays on the elevations only.</small></span><input type="checkbox" id="matPlanChk" role="switch" checked></label>
+    <label class="swrow"><span class="t"><b>All capitals in notes</b><small>The KEY / NOTES table and the MATERIALS box.</small></span><input type="checkbox" id="capsChk" role="switch"></label>
+    <div class="fld"><label for="vdimSel">Numbers on up-and-down dimensions</label>
+    <select id="vdimSel"><option value="level">Level, line broken behind (like LayOut)</option><option value="turned">Turned with the line</option></select></div>
+  </section>
+  <section><h4>Cover</h4>
+    <div class="fld"><label for="coverSel">Cover picture</label>
+    <select id="coverSel"><option value="">As made (first 3D view / job setting)</option></select>
+    <p>Any 3D sheet of this job, drawn to fill the cover's picture area.</p></div>
+  </section>
+  <section><h4>Title block</h4>
+    <div class="fld"><label for="stSel">Status</label>
+    <select id="stSel"><option>For Approval</option><option>Approved</option><option>Revised - For Approval</option><option>For Fabrication</option><option>As Built</option></select></div>
+    <div class="two"><div class="fld"><label for="issIn">Issue date</label><input id="issIn" placeholder="as made"></div>
+    <div class="fld"><label for="reiIn">Reissue date</label><input id="reiIn" placeholder="none"></div></div>
+    <label class="swrow"><span class="t"><b>Field verified</b><small id="fvHint">Ticked with its date in the bottom strip of every sheet.</small></span><input type="checkbox" id="fvChk" role="switch"></label>
+    <div class="fld" id="fvRow" hidden><label for="fvIn">Field verified on</label><input id="fvIn" placeholder="today"></div>
+    <div class="fld"><label for="revIn">Revisions (one a line, up to 6)</label>
+    <textarea id="revIn" rows="3" placeholder="R1 11/30 - moved sink 2&quot;"></textarea></div>
+  </section>
+  <section><h4>This job's own logo</h4>
+    <p style="margin-top:0">Leave empty to use your shop's logo and lines from SheetSmith's Settings.</p>
+    <div class="fld"><label for="logoIn">Logo</label>
+    <div class="logorow"><input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp,image/svg+xml"><button class="btn" id="logoDel" type="button" hidden>Remove</button></div></div>
+    <div class="fld"><label for="addrIn">Name and address under the logo</label>
+    <textarea id="addrIn" rows="4" placeholder="Shop name&#10;Street&#10;City, ST 00000&#10;(000) 000-0000"></textarea></div>
+  </section>
 </div>
 <main>
   <aside id="pages" aria-label="Sheets"><div class="eyebrow" style="padding:0 8px 6px">Sheets</div></aside>
@@ -1509,8 +1528,8 @@ function zoomAt(f, cx, cy) { const ns = Math.max(15, Math.min(4000, view.s * f))
 function colorAvail() {
   const has = !!(DOC && DOC.pages.some(p => (p.views || []).some(v => v.paint && v.paint.jpg)));
   const c = $('colorChk'); if (!c) return; c.disabled = !has;
-  $('colorHint').textContent = has ? 'Each part in its Mozaik texture, on screen and in the PDF.'
-    : 'These sheets have no color yet: create the sheets again in the app (with Mozaik\'s Textures folder found) and it appears here.';
+  $('colorHint').textContent = has ? 'Each part in the colour of its Mozaik texture.'
+    : 'No colour in these sheets yet: make them again in the app (with Mozaik\'s Textures folder found).';
 }
 // (user, Dec 7: "pick a 3D image for the cover") the cover shows the 3D sheet picked in the job settings: that
 // sheet's own drawing (and its color), sized to fill the cover's picture area - drawn from the sheet as it is now,
@@ -2628,11 +2647,18 @@ function fillCoverSel() {
   if (document.activeElement !== s) s.value = cur;
   s.disabled = !ch.length && !cur;
 }
+function fvHint() {
+  $('fvHint').textContent = DOC && DOC.pages.some(pg => pg.items.some(it => it.fld === 'fieldver')) ? 'Ticked with its date in the bottom strip of every sheet.' : 'Shows on sheets made from now on - make the sheets again to add the box.';
+}
 function fillFieldInputs() {
   const f = SET.fields, a = document.activeElement;
   if (a !== $('stSel')) $('stSel').value = f.status || 'For Approval';
   if (a !== $('issIn')) $('issIn').value = f.issue || '';
   if (a !== $('reiIn')) $('reiIn').value = f.reissue || '';
+  if (a !== $('fvChk')) $('fvChk').checked = !!f.fieldver;
+  $('fvRow').hidden = !f.fieldver; if (a !== $('fvIn')) $('fvIn').value = (f.fieldver || '').replace(/^✓\s*/, '');
+  // (sheets made before the Field Verified box was added: it shows once they're made again)
+  fvHint();
   if (a !== $('revIn')) $('revIn').value = [0, 1, 2, 3, 4, 5].map(i => f['rev' + i] || '').join('\n').replace(/\n+$/, '');
 }
 function loadSettingsLocal() { try { const v = localStorage.getItem('adsheet:' + DOC.job + ':settings'); if (v) applySettings(JSON.parse(v)); } catch (e) {} }
@@ -3053,7 +3079,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.emore')) { $('
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('edMenu').hidden) { $('edMenu').hidden = true; $('edMoreBtn').setAttribute('aria-expanded', 'false'); } });
 function toast(t) { const x = $('toast'); x.textContent = t; x.classList.add('on'); clearTimeout(x._t); x._t = setTimeout(() => x.classList.remove('on'), 2600); }
 $('pdfBtn').onclick = exportPdf; $('printBtn').onclick = printSheets;
-$('printMenu').onclick = () => { if (!$('printBtn').disabled) printSheets(); };
+$('printMenu').onclick = () => { if (!$('printBtn').disabled) printSheets(); else toast('Getting the sheets ready to print - try again in a moment'); };
 $('undoBtn').onclick = () => doUndo(undo, redo); $('redoBtn').onclick = () => doUndo(redo, undo);
 $('zIn').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); };
 $('zOut').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); };
@@ -3136,10 +3162,14 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   $('stSel').addEventListener('change', e => { setField('status', e.target.value === 'For Approval' ? '' : e.target.value); fieldsChanged(); });
   $('issIn').addEventListener('input', e => { setField('issue', e.target.value.trim()); fieldsChanged(); });
   $('reiIn').addEventListener('input', e => { setField('reissue', e.target.value.trim()); fieldsChanged(); });
+  const fvSet = () => { if ($('fvChk').checked) setField('fieldver', '✓ ' + ($('fvIn').value.trim() || new Date().toLocaleDateString('en-US'))); else setField('fieldver', ''); $('fvRow').hidden = !$('fvChk').checked; fieldsChanged(); };
+  $('fvChk').addEventListener('change', () => { if ($('fvChk').checked && !$('fvIn').value.trim()) $('fvIn').value = new Date().toLocaleDateString('en-US'); fvSet(); });
+  $('fvIn').addEventListener('input', fvSet);
   $('revIn').addEventListener('input', e => { const ls = e.target.value.split('\n'); for (let i = 0; i < 6; i++) setField('rev' + i, (ls[i] || '').trim()); fieldsChanged(); });
   let addrT = null;
   $('addrIn').addEventListener('input', e => { SET.addr = e.target.value.slice(0, 400); renderItems(); clearTimeout(addrT); addrT = setTimeout(saveSettings, 600); });
-  $('setBtn').addEventListener('click', () => { const pop = $('setPop'); pop.hidden = !pop.hidden; $('setBtn').setAttribute('aria-expanded', String(!pop.hidden)); });
+  $('setBtn').addEventListener('click', () => { const pop = $('setPop'); pop.hidden = !pop.hidden; fvHint(); $('setBtn').setAttribute('aria-expanded', String(!pop.hidden)); });
+  $('setPopX').addEventListener('click', () => { $('setPop').hidden = true; $('setBtn').setAttribute('aria-expanded', 'false'); $('setBtn').focus(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('setPop').hidden) { $('setPop').hidden = true; $('setBtn').setAttribute('aria-expanded', 'false'); } });
   status('Saved in this browser');
   connect();
@@ -3372,9 +3402,12 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   S.tool = 'pen'; S.size = 1; S.hcolor = HCOL[0][0]; S.color = MCOL[1][0];
   function inkBar() {
     const t = S.tool, cols = t === 'hi' ? HCOL : MCOL, cur = t === 'hi' ? S.hcolor : S.color;
-    $c('crewCol').innerHTML = t === 'erase' ? '' : `<span class="seg" role="group" aria-label="Colour">${cols.map(([c, n]) => `<button data-c="${c}" aria-label="${n}" aria-pressed="${c === cur}"><i style="background:${c}"></i></button>`).join('')}</span>`;
+    // (user, Dec 10: the bar mustn't change size when the tool changes - the colours keep their room (hidden for the
+    //  eraser), padded to the longer of the two colour sets)
+    const pad = Math.max(HCOL.length, MCOL.length) - cols.length;
+    $c('crewCol').innerHTML = `<span class="seg" role="group" aria-label="Colour" style="visibility:${t === 'erase' ? 'hidden' : 'visible'}">${cols.map(([c, n]) => `<button data-c="${c}" aria-label="${n}" aria-pressed="${c === cur}"${t === 'erase' ? ' tabindex="-1" aria-hidden="true"' : ''}><i style="background:${c}"></i></button>`).join('')}${'<button class="padc" tabindex="-1" aria-hidden="true" style="visibility:hidden"><i></i></button>'.repeat(pad)}</span>`;
     $c('crewColors').querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
-    $c('crewColors').querySelectorAll('[data-size]').forEach(b => { b.setAttribute('aria-pressed', String(+b.dataset.size === S.size)); b.hidden = t === 'erase'; });
+    $c('crewColors').querySelectorAll('[data-size]').forEach(b => { b.setAttribute('aria-pressed', String(+b.dataset.size === S.size)); b.hidden = false; b.style.visibility = t === 'erase' ? 'hidden' : ''; b.tabIndex = t === 'erase' ? -1 : 0; });
     const on = DOC && DOC.pages[PI] ? curSheet() : '';
     $c('crewUndo').disabled = !undo.some(a => a.sheet === on); $c('crewRedo').disabled = !redo.some(a => a.sheet === on);
   }
@@ -3397,16 +3430,17 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   const again = m => { const n = nid('k'); ren.set(newest(m.id), n); return Object.assign({}, m, { id: n, at: today(), by: S.me }); };
   const lastOn = st => { const sh = curSheet(); for (let i = st.length - 1; i >= 0; i--) if (st[i].sheet === sh) return i; return -1; };
   function step(a, sheet) { a.sheet = sheet; return a; }
+  // (a step can both add and take away lines: the eraser cuts a line into the pieces it didn't touch - user Dec 10)
   $c('crewUndo').onclick = () => {
     const i = lastOn(undo); if (i < 0) return; const a = undo.splice(i, 1)[0];
-    if (a.add) { dropMarks(a.add); redo.push(step({ add: a.add.map(again) }, a.sheet)); }
-    else if (a.erase) { const back = a.erase.map(again); addMarks(back); redo.push(step({ erase: back }, a.sheet)); }
+    dropMarks(a.add || []); const back = (a.erase || []).map(again); addMarks(back);
+    redo.push(step({ add: (a.add || []).map(again), erase: back }, a.sheet));
     draw(); inkBar();
   };
   $c('crewRedo').onclick = () => {
     const i = lastOn(redo); if (i < 0) return; const a = redo.splice(i, 1)[0];
-    if (a.add) { addMarks(a.add); undo.push(step({ add: a.add }, a.sheet)); }
-    else if (a.erase) { dropMarks(a.erase); undo.push(step({ erase: a.erase.map(again) }, a.sheet)); }
+    addMarks(a.add || []); dropMarks(a.erase || []);
+    undo.push(step({ add: a.add || [], erase: (a.erase || []).map(again) }, a.sheet));
     draw(); inkBar();
   };
   $c('crewListBtn').onclick = () => { $c('crewList').hidden = !$c('crewList').hidden; renderList(); };
@@ -3551,19 +3585,46 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (q.length === 1) { ictx.beginPath(); ictx.arc(X + q[0][0] * S_, Y + q[0][1] * S_, rad(live.w, q[0][2]) * S_, 0, 7); ictx.fill(); }
   }
   const inkClear = () => { if (ictx) { ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.clearRect(0, 0, ink.width, ink.height); ictx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0); } };
-  // the eraser takes whole lines it touches
-  function eraseAt(pp, list) {
+  // the eraser takes only the part of a line under it (user, Dec 10: it took the whole line): the line is cut into the
+  // pieces it didn't touch - each piece a line of its own; a typed / legacy mark it touches goes whole
+  function cutLine(m, c, r) {
+    const P = m.pts, out = [], step_ = Math.max(r / 3, 1e-3);
+    const near = q => Math.hypot(q[0] - c[0], q[1] - c[1]) < r;
+    // (points along the line close enough that a straight stretch with only its two ends is cut where the eraser was)
+    const dense = [P[0]];
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.min(400, Math.ceil(L / step_));
+      for (let k = 1; k <= n; k++) { const t = k / n, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (a.length > 2) q.push(Math.round(((a[2] ?? 0.5) + ((b[2] ?? 0.5) - (a[2] ?? 0.5)) * t) * 100) / 100); dense.push(q); }
+    }
+    let run = [];
+    for (const q of dense) { if (near(q)) { if (run.length) out.push(run); run = []; } else run.push(q.map(v => Math.round(v * 1000) / 1000)); }
+    if (run.length) out.push(run);
+    // (crumbs shorter than the line is wide are dropped; each piece thinned back to the points it needs)
+    const len = pp => { let L = 0; for (let i = 1; i < pp.length; i++) L += Math.hypot(pp[i][0] - pp[i - 1][0], pp[i][1] - pp[i - 1][1]); return L; };
+    return out.filter(pp => pp.length >= 2 && len(pp) >= Math.max(m.w || 1, 0.5)).map(pp => simplify(pp, (m.w || 1) * (m.tool === 'hi' ? 0.05 : 0.1)));
+  }
+  function eraseAt(pp, lv) {
     const r = 14 / view.s, sh = curSheet(), hit = [];
     for (const m of Object.values(S.marks)) {
-      if (m.sheet !== sh || !m.pts || list.some(x => x.id === m.id)) continue;
+      if (m.sheet !== sh || !m.pts || lv.erase.some(x => x.id === m.id)) continue;
       const pad = r + (m.tool ? m.w / 2 : (m.w || 3) / view.s / 2);
       for (let i = 0; i < m.pts.length; i++) {
         const a = m.pts[i], b = m.pts[Math.min(m.pts.length - 1, i + 1)], vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
         const t = l2 ? Math.max(0, Math.min(1, ((pp[0] - a[0]) * vx + (pp[1] - a[1]) * vy) / l2)) : 0;
-        if (Math.hypot(a[0] + vx * t - pp[0], a[1] + vy * t - pp[1]) < pad) { hit.push(m); break; }
+        if (Math.hypot(a[0] + vx * t - pp[0], a[1] + vy * t - pp[1]) < pad) { hit.push([m, pad]); break; }
       }
     }
-    for (const m of hit) { list.push(m); applyOne('unmark', { id: m.id }); persist('unmark', { id: m.id }); }
+    for (const [m, pad] of hit) {
+      applyOne('unmark', { id: m.id }); persist('unmark', { id: m.id });
+      // (a piece made earlier in this same wipe is simply gone again - it never needs bringing back)
+      const k = lv.added.findIndex(x => x.id === m.id);
+      if (k >= 0) lv.added.splice(k, 1); else lv.erase.push(m);
+      if (!m.tool || m.pts.length < 2) continue;
+      for (const piece of cutLine(m, pp, pad - m.w / 2)) {
+        const mk = { id: nid('k'), tool: m.tool, sheet: m.sheet, page: m.page, pts: piece, color: m.color, w: m.w, by: S.me, at: today() };
+        applyOne('mark', mk); persist('mark', mk); lv.added.push(mk);
+      }
+    }
     if (hit.length) draw();
   }
   function draw() {
@@ -3610,7 +3671,13 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     if (all || !lastWH) lastWH = wh;
     if (wh === lastWH) lastFit = fitS();
   };
-  const _applyView = applyView; applyView = function () { clampView(); _applyView.apply(this, arguments); viewDraw(); if (!live) noteSize(); };
+  // (user, Dec 10: turning pages was choppy - every frame re-placed the whole sheet. While a page is dragged or slides,
+  //  the sheet is moved as one picture (the iPad moves it without redrawing it); it's put back in place once it stops)
+  let baseY = null;
+  const pageAt = y => { if (baseY === null) baseY = y; svg.style.willChange = 'transform'; svg.style.transform = `translate3d(0, ${Math.round((view.y - baseY) * 100) / 100}px, 0)`; };
+  const pageSettle = () => { if (baseY === null) return; baseY = null; svg.style.transform = ''; svg.style.willChange = ''; };
+  const _applyView0 = applyView; applyView = function () { pageSettle(); clampView(); _applyView0.apply(this, arguments); viewDraw(); if (!live) noteSize(); };
+  const _applyView = function () { pageSettle(); return _applyView0.apply(this, arguments); };
   // (the editor's own resize handler calls fit() on every resize, and on window it runs before ours: a fit asked by a
   //  resize is left to onResize, which keeps a zoom and waits for a line being drawn - review)
   const _fit = fit; fit = function () { if (!DOC) return _fit.apply(this, arguments); if (window.event && window.event.type === 'resize' && !fitFromResize) return; view.s = fitS(); clampView(); _applyView(); draw(); noteSize(true); };
@@ -3618,21 +3685,29 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   let animating = 0;          // (a page sliding on its own - a turn or a snap back: nothing interrupts it)
   function slide(from, to, ms) {
     animating++;
+    // (the sheet is where it was last placed - 'from' unless a drag has been moving it as a picture)
+    if (baseY === null) baseY = from;
     return new Promise(res0 => {
       const res = () => { animating--; res0(); };
       const t0 = performance.now();
-      const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); view.y = from + (to - from) * e; _applyView(); viewDraw(); if (k < 1) requestAnimationFrame(step); else res(); };
+      const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); view.y = from + (to - from) * e; pageAt(); if (k < 1) requestAnimationFrame(step); else res(); };
       requestAnimationFrame(step);
     });
   }
+  const frames = n => new Promise(r => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
   async function flip(dir, fromY) {
     // (the page slides off, the next one slides in from the other side)
     const i = PI + dir, r = stage.getBoundingClientRect();
     if (i < 0 || i >= DOC.pages.length) { flipping = true; await slide(fromY, (r.height - DOC.height * view.s) / 2, 160); flipping = false; return applyView(); }
     flipping = true;
-    await slide(fromY, dir > 0 ? -DOC.height * view.s - 20 : r.height + 20, 140);
+    await slide(fromY, dir > 0 ? -DOC.height * view.s - 20 : r.height + 20, 150);
+    // (the next sheet drawn in place while it's still off the screen, then given two frames to be ready - so nothing
+    //  is drawn while it moves)
     goPage(i); view.s = fitS(); view.x = (r.width - DOC.width * view.s) / 2;
-    await slide(dir > 0 ? r.height + 20 : -DOC.height * view.s - 20, (r.height - DOC.height * view.s) / 2, 170);
+    const fy = (r.height - DOC.height * view.s) / 2, inY = dir > 0 ? r.height + 20 : -DOC.height * view.s - 20;
+    view.y = fy; _applyView(); viewDraw(); baseY = fy; view.y = inY; pageAt();
+    await frames(2);
+    await slide(inY, fy, 200);
     flipping = false; applyView();
   }
 
@@ -3707,7 +3782,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
         // (a page the hand was dragging goes back; one already sliding on its own finishes - the Pencil waits for it)
         if (tapStart && tapStart.page && !animating) { flipping = false; view.x = tapStart.vx; view.y = tapStart.vy; applyView(); }
         // (a line a finger had started - usually the palm's own stray mark - is dropped; an erase so far keeps its undo)
-        if (live) { if (live.erase && live.erase.length) { undo.push(step({ erase: live.erase }, live.sheet)); redo.length = 0; } live = null; inkClear(); }
+        if (live) { if (live.erase && (live.erase.length || live.added.length)) { undo.push(step({ erase: live.erase, add: live.added }, live.sheet)); redo.length = 0; } live = null; inkClear(); }
         tapStart = null;
       }
     }
@@ -3717,7 +3792,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
     { const q = scr(ev); q.pen = ev.pointerType === 'pen'; q.touch = ev.pointerType === 'touch'; pts.set(ev.pointerId, q); }
     if (pts.size === 2) {                      // two fingers: pinch, and drop a line just started
-      if (live && live.erase && live.erase.length) { undo.push(step({ erase: live.erase }, live.sheet)); redo.length = 0; }
+      if (live && live.erase && (live.erase.length || live.added.length)) { undo.push(step({ erase: live.erase, add: live.added }, live.sheet)); redo.length = 0; }
       live = null; tapStart = null; inkClear(); clearTimeout(holdT);
       const [a, b] = [...pts.values()];
       gest = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: view.s, x: view.x, y: view.y };
@@ -3727,7 +3802,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     tapStart = { p: scr(ev), t: Date.now(), moved: false, vx: view.x, vy: view.y, paper: toPaper(ev) };
     if (S.mode === 'draw' && DOC && !flipping && !animating && !(S.pen && ev.pointerType === 'touch')) {
       const pr = ev.pointerType === 'pen' ? (ev.pressure || 0.5) : 0.5, q = toPaper(ev).map(n => Math.round(n * 10000) / 10000);
-      if (S.tool === 'erase') { live = { erase: [], pen: ev.pointerType === 'pen', sheet: curSheet() }; eraseAt(q, live.erase); }
+      if (S.tool === 'erase') { live = { erase: [], added: [], pen: ev.pointerType === 'pen', sheet: curSheet() }; eraseAt(q, live); }
       else {
         live = { tool: S.tool, pts: [[Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000, pr]], color: S.tool === 'hi' ? S.hcolor : S.color, w: SIZES[S.tool][S.size], pen: ev.pointerType === 'pen', sheet: curSheet(), page: DOC.pages[PI].name };
         if (S.tool === 'hi') live.pts[0].length = 2;
@@ -3755,7 +3830,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
       const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [], from = live.pts ? live.pts.length : 0;
       for (const e of (evs.length ? evs : [ev])) {
         const q = toPaper(e);
-        if (live.erase) { eraseAt(q, live.erase); continue; }
+        if (live.erase) { eraseAt(q, live); continue; }
         live.raw = [q[0], q[1], e.pointerType === 'pen' ? e.pressure : 0.5];
         const l = live.pts[live.pts.length - 1];
         // (a point every 3/4 dot on screen, but never closer than a sliver of the line's width on paper)
@@ -3770,7 +3845,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     }
     if (!tapStart.moved) return;
     if (tapStart.page == null) tapStart.page = atFit() && Math.abs(dy) > Math.abs(dx);   // (decided once per drag)
-    if (tapStart.page) { flipping = true; view.y = tapStart.vy + dy; _applyView(); viewDraw(); return; }
+    if (tapStart.page) { flipping = true; if (baseY === null) baseY = tapStart.vy; view.y = tapStart.vy + dy; pageAt(); return; }
     view.x = tapStart.vx + dx; view.y = tapStart.vy + dy; applyView();
   }, true);
   const up = ev => {
@@ -3783,7 +3858,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
       const m = live; live = null; inkClear();
       if (resizeLater) setTimeout(onResize, 0);
       const still = tapStart && !tapStart.moved;
-      if (m.erase) { if (m.erase.length) { undo.push(step({ erase: m.erase }, m.sheet)); redo.length = 0; inkBar(); } tapStart = null; return; }
+      if (m.erase) { if (m.erase.length || m.added.length) { undo.push(step({ erase: m.erase, add: m.added }, m.sheet)); redo.length = 0; inkBar(); } tapStart = null; return; }
       // (a tap on a pin opens it, however many points the Pencil gave while it rested there - review)
       if (still) { const hit = pinAt(tapStart.p); if (hit) { draw(); tapStart = null; return openDlg(hit); } }
       if (m.pts.length > 1 || still) {

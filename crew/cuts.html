@@ -54,7 +54,8 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
 .box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 4px 0; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
 .act button { display: block; width: 100%; font: inherit; font-size: 15px; font-weight: 600; padding: 12px; border-radius: 11px; border: 0; margin-top: 8px; }
-.act .need { background: var(--warm); color: #fff; } .act .outb { background: var(--card); color: var(--fg); border: 1px solid var(--line); font-size: 14px; }
+.act .need { background: var(--warm); color: #fff; } .act .seenb { background: var(--card); color: var(--fg); border: 1px solid var(--line); }
+.act .sth { margin: 4px 0 2px; font-size: 13px; color: var(--muted, #7b8794); font-weight: 600; } .act button:not(.cur):not(.outb) { opacity: .78; } .act button.cur { opacity: 1; outline: 3px solid var(--fg); outline-offset: 2px; } .act .outb { background: var(--card); color: var(--fg); border: 1px solid var(--line); font-size: 14px; }
 .pg { cursor: pointer; } .pgopen { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; color: var(--accent); background: rgba(255,255,255,.9); padding: 3px 8px; border-radius: 8px; }
 .pg svg { pointer-events: none; }
 /* one page full screen (like the sheets) */
@@ -67,10 +68,10 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .fstools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 .fstools .dot { width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; background: var(--c); border: 4px solid #1b2a3a; }
 .fstools .dot.on { background: var(--c); border-color: #1b2a3a; box-shadow: 0 0 0 3px #fff; }
-.fstools .sz { width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; } .fstools .sz i { display: block; border-radius: 50%; background: currentColor; }
+.fstools .fsslot { display: inline-flex; align-items: center; gap: inherit; } .fstools .sz { width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; } .fstools .sz i { display: block; border-radius: 50%; background: currentColor; }
 .fssep { width: 1px; height: 26px; background: #44576c; margin: 0 2px; } .fsro { color: #c9d3dd; font-size: 13px; }
 .fsstage { flex: 1; position: relative; overflow: hidden; touch-action: none; }
-.fspage { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.fspage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
 .fspage canvas { display: block; width: 100%; height: 100%; } .fspage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fsnote { position: absolute; left: 50%; top: 90px; transform: translateX(-50%); width: min(520px, 92vw); background: var(--card); color: var(--fg); border-radius: 14px; padding: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.4); z-index: 2; }
 .fsnote textarea { width: 100%; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); color: var(--fg); }
@@ -462,29 +463,60 @@ async function openPage(i) {
   ov.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) fsAction(b.dataset.a, b); });
   await fsShow(i);
 }
-function freeCanvas(F) { try { if (F.task) F.task.cancel(); } catch (e) {} if (F.cv) { F.cv.width = 0; F.cv.height = 0; } F.task = null; F.cv = null; }
-function closePage() { if (!FS) return; stopDictate(); freeCanvas(FS); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+function freeCanvas(F) { try { if (F.task) F.task.cancel(); } catch (e) {} if (F.cv && !F.cvCached) { F.cv.width = 0; F.cv.height = 0; } F.task = null; F.cv = null; F.cvCached = false; }
+function closePage() { if (!FS) return; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+// (user, Dec 10: turning pages was choppy - each page was drawn big while it slid in. Now every page is first drawn at
+//  screen size and kept (this page and the ones either side, drawn ahead), so a page slides in already drawn; the
+//  sharp copy for zooming in is drawn once it has stopped)
+const PCACHE = new Map();
+function cacheTrim(F) { for (const [k, c] of PCACHE) if (Math.abs(k - F.i) > 1 || c.doc !== DOC) { if (F.cv !== c.cv) { c.cv.width = 0; c.cv.height = 0; } PCACHE.delete(k); } }
+async function quickPage(i) {
+  const c = PCACHE.get(i); if (c && c.doc === DOC) return c.p;
+  const d = DOC, st = $('fsStage'), sw = (st && st.clientWidth) || 1000, sh = (st && st.clientHeight) || 700;
+  const p = (async () => {
+    const page = await d.getPage(i), v1 = page.getViewport({ scale: 1 });
+    const fit = Math.min(sw / v1.width, sh / v1.height), vp = page.getViewport({ scale: fit * Math.min(window.devicePixelRatio || 1, 2) });
+    const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    const e = PCACHE.get(i); if (e) e.cv = cv;
+    return { page, v1, cv };
+  })();
+  PCACHE.set(i, { doc: d, p, cv: document.createElement('canvas') });
+  p.catch(() => PCACHE.delete(i));
+  return p;
+}
 async function fsShow(i) {
   const F = FS; if (!F || !DOC) return; F.i = i;
   $('fsNo').textContent = `Page ${i} of ${DOC.numPages}`;
-  const page = await DOC.getPage(i), v1 = page.getViewport({ scale: 1 });
+  let q; try { q = await quickPage(i); } catch (e) { console.error("fsShow", e && e.message); return; }
   if (FS !== F || F.i !== i) return;
-  freeCanvas(F);
+  freeCanvas(F); clearTimeout(F.sharpT);
+  const { page, v1 } = q;
   const st = $('fsStage'), sw = st.clientWidth || 1000, sh = st.clientHeight || 700;
   F.w = v1.width; F.h = v1.height; F.fit = Math.min(sw / v1.width, sh / v1.height);
-  // (drawn sharp enough to zoom in on: about 3x the fitted size - but iPads leave a picture over ~16 million dots
-  //  blank, so at most ~14 million and 3600 across the long side; review H1)
-  const res = Math.min(3600 / Math.max(v1.width, v1.height), Math.sqrt(14e6 / (v1.width * v1.height)), F.fit * 3 * Math.min(window.devicePixelRatio || 1, 2));
-  const vp = page.getViewport({ scale: res });
   const pg = $('fsPage'); pg.innerHTML = ''; pg.style.width = v1.width * F.fit + 'px'; pg.style.height = v1.height * F.fit + 'px';
-  const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-  const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', `0 0 ${v1.width} ${v1.height}`);
-  pg.append(cv, sv); F.svg = sv; F.cv = cv;
+  const cv = q.cv; const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', `0 0 ${v1.width} ${v1.height}`);
+  pg.append(cv, sv); F.svg = sv; F.cv = cv; F.cvCached = true;
   F.z = 1; F.tx = (sw - v1.width * F.fit) / 2; F.ty = (sh - v1.height * F.fit) / 2; fsMove();
   drawMarksInto(sv, i); fsTools();
   if (!F.bound) { fsInput(F); F.bound = true; }
-  F.task = page.render({ canvasContext: cv.getContext('2d'), viewport: vp });
-  try { await F.task.promise; } catch (e) {}
+  cacheTrim(F);
+  // (the pages either side drawn ahead, one after the other, while this one is looked at)
+  setTimeout(() => { if (FS === F && F.i === i) quickPage(i + 1 <= DOC.numPages ? i + 1 : i).then(() => { if (FS === F && F.i === i && i > 1) quickPage(i - 1); }).catch(() => {}); }, 120);
+  // (drawn sharp enough to zoom in on: about 3x the fitted size - but iPads leave a picture over ~16 million dots
+  //  blank, so at most ~14 million and 3600 across the long side; review H1) - once the page has stopped
+  const sharpen = async () => {
+    if (FS !== F || F.i !== i) return;
+    if (F.flipping) { F.sharpT = setTimeout(sharpen, 300); return; }
+    const res = Math.min(3600 / Math.max(v1.width, v1.height), Math.sqrt(14e6 / (v1.width * v1.height)), F.fit * 3 * Math.min(window.devicePixelRatio || 1, 2));
+    const vp = page.getViewport({ scale: res }), hc = document.createElement('canvas'); hc.width = vp.width; hc.height = vp.height;
+    F.task = page.render({ canvasContext: hc.getContext('2d'), viewport: vp });
+    try { await F.task.promise; } catch (e) { hc.width = 0; hc.height = 0; return; }
+    F.task = null;
+    if (FS !== F || F.i !== i || !cv.parentNode) { hc.width = 0; hc.height = 0; return; }
+    cv.replaceWith(hc); F.cv = hc; F.cvCached = false;
+  };
+  F.sharpT = setTimeout(sharpen, 450);
 }
 function fsShowFit() { const F = FS, st = $('fsStage'); if (!F || !st) return; F.z = 1; F.tx = ((st.clientWidth || 1000) - F.w * F.fit) / 2; F.ty = ((st.clientHeight || 700) - F.h * F.fit) / 2; fsMove(); }
 function fsMove() { const F = FS; if (F && $('fsPage')) $('fsPage').style.transform = `translate(${F.tx}px, ${F.ty}px) scale(${F.z})`; }
@@ -493,9 +525,13 @@ function fsTools() {
   if (!canMark() || FS.n !== SHOW) { t.innerHTML = '<span class="fsro">View only</span><button data-a="fit">Fit</button>'; return; }
   const cols = ED.tool === 'hi' ? HCOL : MCOL, cur = ED.tool === 'hi' ? ED.hcolor : ED.color;
   t.innerHTML = [['pen', 'Pen'], ['hi', 'Highlighter'], ['text', 'Text'], ['erase', 'Eraser']].map(([k, n]) => `<button data-a="tool" data-t="${k}" class="${ED.tool === k ? 'on' : ''}">${n}</button>`).join('')
-    + (ED.tool !== 'erase' ? '<span class="fssep"></span>' + cols.map(([c, n]) => `<button data-a="color" data-c="${c}" class="dot${c === cur ? ' on' : ''}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join('') : '')
-    + (ED.tool === 'erase' ? '<span class="fssep"></span>' + [0, 1, 2].map(k => `<button data-a="esize" data-s="${k}" class="sz${ED.esize === k ? ' on' : ''}" title="${['Small', 'Medium', 'Large'][k]} eraser" aria-label="${['Small', 'Medium', 'Large'][k]} eraser"><i style="width:${6 + k * 6}px;height:${6 + k * 6}px;background:none;border:2px solid currentColor"></i></button>`).join('') : '')
-    + (ED.tool === 'pen' || ED.tool === 'hi' ? '<span class="fssep"></span>' + [0, 1, 2].map(k => `<button data-a="size" data-s="${k}" class="sz${ED.size === k ? ' on' : ''}" title="${['Fine', 'Medium', 'Thick'][k]}" aria-label="${['Fine', 'Medium', 'Thick'][k]}"><i style="width:${4 + k * 4}px;height:${4 + k * 4}px"></i></button>`).join('') : '')
+    // (user, Dec 10: the bar keeps its size whatever the tool - the colours keep their room (hidden for the eraser,
+    //  padded to the longer colour set), the sizes' room holds the pen's or the eraser's sizes (hidden for text))
+    + '<span class="fssep"></span><span class="fsslot" style="visibility:' + (ED.tool === 'erase' ? 'hidden' : 'visible') + '">' + cols.map(([c, n]) => `<button data-a="color" data-c="${c}" class="dot${c === cur ? ' on' : ''}" title="${n}" aria-label="${n}" style="--c:${c}"${ED.tool === 'erase' ? ' tabindex="-1"' : ''}></button>`).join('')
+    + '<button class="dot padc" tabindex="-1" aria-hidden="true" style="visibility:hidden"></button>'.repeat(Math.max(HCOL.length, MCOL.length) - cols.length) + '</span>'
+    + '<span class="fssep"></span><span class="fsslot" style="visibility:' + (ED.tool === 'text' ? 'hidden' : 'visible') + '">'
+    + (ED.tool === 'erase' ? [0, 1, 2].map(k => `<button data-a="esize" data-s="${k}" class="sz${ED.esize === k ? ' on' : ''}" title="${['Small', 'Medium', 'Large'][k]} eraser" aria-label="${['Small', 'Medium', 'Large'][k]} eraser"><i style="width:${6 + k * 6}px;height:${6 + k * 6}px;background:none;border:2px solid currentColor"></i></button>`).join('')
+      : [0, 1, 2].map(k => `<button data-a="size" data-s="${k}" class="sz${ED.size === k ? ' on' : ''}" title="${['Fine', 'Medium', 'Thick'][k]}" aria-label="${['Fine', 'Medium', 'Thick'][k]}"${ED.tool === 'text' ? ' tabindex="-1"' : ''}><i style="width:${4 + k * 4}px;height:${4 + k * 4}px"></i></button>`).join('')) + '</span>'
     + `<span class="fssep"></span><button data-a="undo" aria-label="Undo" title="Undo (or tap twice with two fingers)">↶</button><button data-a="redo" aria-label="Redo" title="Redo">↷</button><button data-a="fit" title="Whole page">Fit</button><button data-a="finger" class="${ED.finger ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button>`;
 }
 function fsAction(a, b) {
@@ -560,7 +596,7 @@ function fsInput(F) {
     requestAnimationFrame(step); });
   F.flip = async (dir, axis) => {
     if (F.flipping) return;
-    const i = F.i + dir, x0 = F.tx, y0 = F.ty; F.flipping = true;
+    const i = F.i + dir, x0 = F.tx, y0 = F.ty; F.flipping = true; clearTimeout(F.sharpT); try { if (F.task) F.task.cancel(); } catch (e) {}
     try {
       clamp(); const cx = F.tx, cy = F.ty;
       if (i < 1 || i > DOC.numPages) { await slide(x0, y0, cx, cy, 160); return; }
@@ -684,7 +720,7 @@ function fsInput(F) {
     clearTimeout(holdT);
     const L = live; live = null; pid = null; if (L.el) L.el.remove();
     if (L.erase) { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') hideRing(); else if (e.pointerType === 'pen') setTimeout(hideRing, 400);
-      if (L.gone && L.gone.length) { F.hist.push({ page: F.i, erase: L.gone }); F.redo.length = 0; } return; }
+      if ((L.gone && L.gone.length) || (L.added && L.added.length)) { F.hist.push({ page: F.i, erase: L.gone || [], add: L.added || [] }); F.redo.length = 0; } return; }
     // (a line the iPad took back - a scroll, the palm - is let go)
     if (!keep) return;
     // (a tap of the Pencil leaves a dot)
@@ -696,11 +732,11 @@ function fsInput(F) {
     addMarks(F.i, parts.filter(p => p.length >= 2).map(part => ({ tool: L.tool, pts: fl(part), ptw: 3, x: Math.round(part[0][0] * 10) / 10, y: Math.round(part[0][1] * 10) / 10, color: L.color, w: L.w })));
   };
   st.addEventListener('pointerup', e => up(e, true)); st.addEventListener('pointercancel', e => up(e, false));
-  // (the eraser takes whole marks it touches - his own; one Undo brings back all a single wipe took)
+  // (the eraser takes whole marks it touches - made on any iPad, by anyone who checks cut lists (user Dec 10); one Undo brings back all a single wipe took)
   const eraseAt = q => {
     // (the circle's size on the page: what's under the circle on screen goes)
     const r = ERASE_PX[ED.esize] / (F.fit * F.z);
-    for (const m of marksOf(CID, SHOW).filter(m => m.page === F.i && m.by === ME)) {
+    for (const m of marksOf(CID, SHOW).filter(m => m.page === F.i)) {
       let hit = false;
       if (m.tool === 'text') { const lines = String(m.text || '').split('\n'), fs = m.w || 11, wd = Math.max(...lines.map(l => l.length)) * fs * 0.6;
         hit = q[0] > m.x - r && q[0] < m.x + wd + r && q[1] > m.y - fs - r && q[1] < m.y + (lines.length - 1) * fs * 1.2 + r; }
@@ -712,8 +748,36 @@ function fsInput(F) {
           hit = Math.hypot(ax + vx * t - q[0], ay + vy * t - q[1]) < lim;
         }
       }
-      if (hit) { erase(m.id); if (live && live.erase) (live.gone = live.gone || []).push(m.id); }
+      if (!hit) continue;
+      erase(m.id);
+      // (a piece made earlier in this same wipe just goes again; anything else is brought back by Undo)
+      const lv = live && live.erase ? live : null;
+      if (lv && lv.added && lv.added.includes(m.id)) lv.added.splice(lv.added.indexOf(m.id), 1); else if (lv) (lv.gone = lv.gone || []).push(m.id);
+      // (user, Dec 10: only the part under the eraser goes - the rest of the line stays, as pieces of their own)
+      if (m.tool === 'text' || !m.pts || m.pts.length < 4) continue;
+      const pieces = cutPieces(m, q, r);
+      if (pieces.length) { const ids = addMarks(m.page, pieces, true); if (lv) (lv.added = lv.added || []).push(...ids); }
     }
+  };
+  // the line's points outside the eraser's circle, in runs (points added along long straight stretches first, so a line
+  // with only its two ends is cut where the eraser was)
+  const cutPieces = (m, c, r) => {
+    const k3 = m.ptw === 3 ? 3 : 2, f = m.pts, P = [];
+    for (let k = 0; k + 1 < f.length; k += k3) P.push([f[k], f[k + 1], k3 === 3 ? f[k + 2] : -1]);
+    const stp = Math.max(r / 3, 0.05), dense = [P[0]];
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], n = Math.min(400, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / stp));
+      for (let k = 1; k <= n; k++) { const t = k / n; dense.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] < 0 ? -1 : a[2] + (b[2] - a[2]) * t]); }
+    }
+    const lim = r + (m.w || 2) / 2, runs = []; let run = [];
+    for (const p of dense) { if (Math.hypot(p[0] - c[0], p[1] - c[1]) < lim) { if (run.length) runs.push(run); run = []; } else run.push(p); }
+    if (run.length) runs.push(run);
+    const len = pp => { let L = 0; for (let i = 1; i < pp.length; i++) L += Math.hypot(pp[i][0] - pp[i - 1][0], pp[i][1] - pp[i - 1][1]); return L; };
+    return runs.filter(pp => pp.length >= 2 && len(pp) >= Math.max(1, (m.w || 2) * 0.5)).map(pp => {
+      if (window.SheetInk) pp = SheetInk.simplify(pp, (m.w || 2) * (m.tool === 'hi' ? 0.05 : 0.1));
+      const o = []; for (const p of pp.slice(0, 1900)) o.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, p[2] < 0 ? -1 : Math.round(p[2] * 100) / 100);
+      return { tool: m.tool, pts: o, ptw: 3, x: o[0], y: o[1], color: m.color, w: m.w };
+    });
   };
 }
 // (a small word on screen for a moment - 'Undo', like the sheets)
@@ -757,9 +821,9 @@ async function qFlush() {
   } finally { qBusy = false; if (CID) renderSide(); }
 }
 addEventListener('online', qFlush);
-function addMarks(page, list) {
+function addMarks(page, list, noHist) {
   // (numbered only to keep them in order - nothing is guessed from the page; user Dec 10)
-  if (FS && FS.n !== SHOW) return;          // (never onto another version than the one on screen)
+  if (FS && FS.n !== SHOW) return [];       // (never onto another version than the one on screen)
   const ids = [];
   for (const m of list) {
     const num = 1 + Math.max(0, ...Object.values(MARKS).filter(x => x.cid === CID && x.n === SHOW).map(x => x.num || 0));
@@ -768,7 +832,8 @@ function addMarks(page, list) {
     if (m.ptw) rec.ptw = m.ptw;
     queue('cutmarks', id, rec); ids.push(id);
   }
-  if (FS && ids.length) { FS.hist.push({ page, add: ids }); FS.redo.length = 0; }
+  if (FS && ids.length && !noHist) { FS.hist.push({ page, add: ids }); FS.redo.length = 0; }
+  return ids;
 }
 function erase(id) {
   const m = MARKS[id]; if (!m || m.cid !== CID || m.n !== SHOW || m.deleted) return;
@@ -780,7 +845,7 @@ function fsUndo() {
   if (!FS) return false; const h = FS.hist;
   for (let k = h.length - 1; k >= 0; k--) if (h[k].page === FS.i) {
     const x = h.splice(k, 1)[0];
-    if (x.add) x.add.forEach(id => erase(id)); else x.erase.forEach(unerase);
+    (x.add || []).forEach(id => erase(id)); (x.erase || []).forEach(unerase);
     FS.redo.push(x); return true; }
   return false;
 }
@@ -788,7 +853,7 @@ function fsRedo() {
   if (!FS) return false; const r = FS.redo;
   for (let k = r.length - 1; k >= 0; k--) if (r[k].page === FS.i) {
     const x = r.splice(k, 1)[0];
-    if (x.add) x.add.forEach(unerase); else x.erase.forEach(id => erase(id));
+    (x.add || []).forEach(unerase); (x.erase || []).forEach(id => erase(id));
     FS.hist.push(x); return true; }
   return false;
 }
@@ -811,30 +876,39 @@ function renderSide() {
     const sentN = s.state === 'changes' && s.n === r.n, after = sentN ? here.filter(m => String(m.at) > String(s.at)).length : 0;
     h += '<div class="act">';
     if (s.shopN && s.shopN !== r.n) h += `<button class="outb" data-a="out-old">Take version ${s.shopN} out of the shop</button><p>The crew still have version ${s.shopN} until you send this one to the shop.</p>`;
-    if (s.state === 'shop' && s.shopN === r.n) {
-      // (user Dec 10: sent to the shop by mistake - or something came up - it can be taken back out)
-      h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`
-        + `<button class="outb" data-a="out-ok">Take it out of the shop - back to Checked - OK</button><button class="outb" data-a="out-seen">Take it out of the shop - needs checking again</button>`;
-    } else {
-      if (here.length && (!sentN || after)) h += `<button class="need" data-a="changes">Needs changes - send to office${pagesMarked.length ? ` (${pagesMarked.length} page${pagesMarked.length > 1 ? 's' : ''} marked)` : ''}</button>`;
-      if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. They re-print it as a new version when it's fixed.</p>`;
-      if (s.state === 'ok' && s.n === r.n) h += `<button class="shopb" data-a="shop">Send to shop</button><p>The crew only ever see cut lists you sent to the shop.</p>`;
-      else h += `<button class="okb" data-a="ok">Checked - OK</button>`;
-    }
+    // (user Dec 10: the state can be changed at any time - all four always there, the one it's at marked)
+    const inShop = s.state === 'shop' && s.shopN === r.n, cur = inShop ? 'shop' : (s.n === r.n && ['seen', 'changes', 'ok'].includes(s.state) ? s.state : 'seen');
+    const opt = (k, cls, txt) => `<button class="${cls}${cur === k ? ' cur' : ''}" data-a="${k}" aria-pressed="${cur === k}">${cur === k ? '✓ ' : ''}${txt}</button>`;
+    h += `<h4 class="sth">Where it stands</h4>`
+      + opt('seen', 'seenb', 'Needs checking')
+      + opt('changes', 'need', sentN && after ? `Needs changes - send the ${after} new mark${after === 1 ? '' : 's'} to the office` : `Needs changes - send to office${pagesMarked.length ? ` (${pagesMarked.length} page${pagesMarked.length > 1 ? 's' : ''} marked)` : ''}`)
+      + opt('ok', 'okb', 'Checked - OK')
+      + opt('shop', 'shopb', 'In the shop');
+    if (inShop) h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`;
+    else if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. They re-print it as a new version when it's fixed.</p>`;
+    else h += `<p>The crew only ever see cut lists you put in the shop.</p>`;
     h += '</div>';
   }
   const wq = qGet().length;
   if (QMEM) h += `<p style="color:#b42318;font-size:12.5px;font-weight:600">This iPad's storage is full - keep the app open until these are sent.</p>`;
   if (wq) h += `<p style="color:var(--warm);font-size:12.5px">${wq} change${wq === 1 ? '' : 's'} not sent yet - kept on this iPad, ${navigator.onLine === false ? 'they go when there\'s signal' : 'sending…'}</p>`;
-  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb|outb)"/g, '<button disabled class="$1"');
+  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb|outb|seenb)/g, '<button disabled class="$1');
   side.innerHTML = h;
   side.querySelectorAll('.act button[data-a]').forEach(b => b.onclick = () => {
-    const a = b.dataset.a;
-    if (a === 'shop' && !confirm('Send this cut list to the shop? The crew will see it.')) return;
-    if (a === 'ok' && here.length && !confirm('Your marks stay on it. Say it\'s checked and OK?')) return;
+    const a = b.dataset.a, inShop = s.state === 'shop' && s.shopN === r.n;
     if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false); return; }
-    if (a.startsWith('out-')) { if (!confirm('Take it out of the shop? The crew won\'t see it any more.')) return; setState(a === 'out-ok' ? 'ok' : 'seen', false); return; }
-    setState(a); });
+    // (the one it's at: nothing to do - but 'Needs changes' again sends the marks made since)
+    if (b.classList.contains('cur') && !(a === 'changes' && s.state === 'changes' && here.some(m => String(m.at) > String(s.at)))) return;
+    if (a === 'shop') {
+      // (review 3 M4: from 'Needs changes' or never checked, it says so before the crew get it)
+      const q = s.state === 'changes' && s.n === r.n ? 'You sent this cut list to the office for changes. Put it in the shop anyway? The crew will see it.'
+        : !(s.state === 'ok' && s.n === r.n) ? 'This cut list isn\'t marked Checked - OK. Put it in the shop anyway? The crew will see it.'
+        : 'Send this cut list to the shop? The crew will see it.';
+      if (!confirm(q)) return; setState('shop'); return; }
+    if (inShop && !confirm('Take it out of the shop? The crew won\'t see it any more.')) return;
+    if (a === 'ok' && here.length && !inShop && !confirm('Your marks stay on it. Say it\'s checked and OK?')) return;
+    if (a === 'changes' && !here.length && !confirm('Nothing is marked on it. Tell the office it needs changes anyway?')) return;
+    setState(a, inShop ? false : undefined); });
   if (FS) fsTools();
 }
 // ---------- signed in: the job's cut lists, live ----------
