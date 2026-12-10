@@ -464,7 +464,7 @@ async function openPage(i) {
   await fsShow(i);
 }
 function freeCanvas(F) { try { if (F.task) F.task.cancel(); } catch (e) {} if (F.cv && !F.cvCached) { F.cv.width = 0; F.cv.height = 0; } F.task = null; F.cv = null; F.cvCached = false; }
-function closePage() { if (!FS) return; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+function closePage() { if (!FS) return; window.CUT_WIPE = null; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
 // (user, Dec 10: turning pages was choppy - each page was drawn big while it slid in. Now every page is first drawn at
 //  screen size and kept (this page and the ones either side, drawn ahead), so a page slides in already drawn; the
 //  sharp copy for zooming in is drawn once it has stopped)
@@ -656,7 +656,7 @@ function fsInput(F) {
     if (drawer(e) && !live && !pinch) {
       e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) {}
       const q = toPage(e);
-      if (ED.tool === 'erase') { live = { erase: true, last: q }; pid = e.pointerId; showRing(e); eraseAt(q); return; }
+      if (ED.tool === 'erase') { live = window.CUT_WIPE = { erase: true, last: q }; pid = e.pointerId; showRing(e); eraseAt(q); return; }
       if (ED.tool === 'text') { F.noteAt = q; $('fsText').value = ''; $('fsHint').hidden = true; $('fsNote').hidden = false; $('fsText').focus(); return; }
       pid = e.pointerId; const pr = e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
       live = { tool: ED.tool, pts: [[q[0], q[1], pr]], color: ED.tool === 'hi' ? ED.hcolor : ED.color, w: SIZES[ED.tool][ED.size], el: null,
@@ -719,8 +719,12 @@ function fsInput(F) {
     if (!live || e.pointerId !== pid) { if (!touches.size) move(); return; }
     clearTimeout(holdT);
     const L = live; live = null; pid = null; if (L.el) L.el.remove();
-    if (L.erase) { if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') hideRing(); else if (e.pointerType === 'pen') setTimeout(hideRing, 400);
-      if ((L.gone && L.gone.length) || (L.added && L.added.length)) { F.hist.push({ page: F.i, erase: L.gone || [], add: L.added || [] }); F.redo.length = 0; } return; }
+    if (L.erase) { if (window.CUT_WIPE === L) window.CUT_WIPE = null; if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') hideRing(); else if (e.pointerType === 'pen') setTimeout(hideRing, 400);
+      if ((L.gone && L.gone.length) || (L.added && L.added.length)) {
+        for (const id of L.gone || []) queue('cutmarks', id, { deleted: true, deletedBy: ME }, true);
+        for (const id of L.added || []) queue('cutmarks', id, L.recs[id]);
+        F.hist.push({ page: F.i, erase: L.gone || [], add: L.added || [] }); F.redo.length = 0; }
+      return; }
     // (a line the iPad took back - a scroll, the palm - is let go)
     if (!keep) return;
     // (a tap of the Pencil leaves a dot)
@@ -736,7 +740,7 @@ function fsInput(F) {
   const eraseAt = q => {
     // (the circle's size on the page: what's under the circle on screen goes)
     const r = ERASE_PX[ED.esize] / (F.fit * F.z);
-    for (const m of marksOf(CID, SHOW).filter(m => m.page === F.i)) {
+    for (const m of marksOf(CID, SHOW).filter(m => m.page === F.i && !(live && live.gone && live.gone.includes(m.id)))) {
       let hit = false;
       if (m.tool === 'text') { const lines = String(m.text || '').split('\n'), fs = m.w || 11, wd = Math.max(...lines.map(l => l.length)) * fs * 0.6;
         hit = q[0] > m.x - r && q[0] < m.x + wd + r && q[1] > m.y - fs - r && q[1] < m.y + (lines.length - 1) * fs * 1.2 + r; }
@@ -749,15 +753,20 @@ function fsInput(F) {
         }
       }
       if (!hit) continue;
-      erase(m.id);
-      // (a piece made earlier in this same wipe just goes again; anything else is brought back by Undo)
+      // (review 4 H1: the wipe cuts on screen only - what it took and the pieces left are saved once, when the Pencil
+      //  lifts; a piece made and cut again in the same wipe is never saved. M4: a mark the office answered or ticked
+      //  goes whole, so its answer stays with it)
       const lv = live && live.erase ? live : null;
-      if (lv && lv.added && lv.added.includes(m.id)) lv.added.splice(lv.added.indexOf(m.id), 1); else if (lv) (lv.gone = lv.gone || []).push(m.id);
-      // (user, Dec 10: only the part under the eraser goes - the rest of the line stays, as pieces of their own)
-      if (m.tool === 'text' || !m.pts || m.pts.length < 4) continue;
-      const pieces = cutPieces(m, q, r);
-      if (pieces.length) { const ids = addMarks(m.page, pieces, true); if (lv) (lv.added = lv.added || []).push(...ids); }
+      let pieces = [];
+      if (m.tool !== 'text' && m.pts && m.pts.length >= 4 && !m.answer && !m.done) { pieces = cutPieces(m, q, r); if (pieces === null) continue; }
+      if (!lv) { erase(m.id); if (pieces.length) addMarks(m.page, pieces, true); continue; }
+      MARKS[m.id] = Object.assign({}, MARKS[m.id], { deleted: true });
+      lv.recs = lv.recs || {}; lv.added = lv.added || []; lv.gone = lv.gone || [];
+      if (lv.recs[m.id]) { delete lv.recs[m.id]; lv.added.splice(lv.added.indexOf(m.id), 1); } else lv.gone.push(m.id);
+      for (const pc of pieces) { const [id, rec] = markRec(m.page, pc); MARKS[id] = Object.assign({}, rec, { id, waiting: true }); lv.recs[id] = rec; lv.added.push(id); }
+      lv.drew = true;
     }
+    if (live && live.drew && F.svg) { live.drew = false; drawMarksInto(F.svg, F.i); }
   };
   // the line's points outside the eraser's circle, in runs (points added along long straight stretches first, so a line
   // with only its two ends is cut where the eraser was)
@@ -772,6 +781,7 @@ function fsInput(F) {
     const lim = r + (m.w || 2) / 2, runs = []; let run = [];
     for (const p of dense) { if (Math.hypot(p[0] - c[0], p[1] - c[1]) < lim) { if (run.length) runs.push(run); run = []; } else run.push(p); }
     if (run.length) runs.push(run);
+    if (runs.length === 1 && runs[0].length === dense.length) return null;   // (only brushed past it - it stays as it is)
     const len = pp => { let L = 0; for (let i = 1; i < pp.length; i++) L += Math.hypot(pp[i][0] - pp[i - 1][0], pp[i][1] - pp[i - 1][1]); return L; };
     return runs.filter(pp => pp.length >= 2 && len(pp) >= Math.max(1, (m.w || 2) * 0.5)).map(pp => {
       if (window.SheetInk) pp = SheetInk.simplify(pp, (m.w || 2) * (m.tool === 'hi' ? 0.05 : 0.1));
@@ -803,6 +813,9 @@ function applyQ() {
     const b = it.coll === 'cutmarks' ? MARKS : it.coll === 'cutstate' ? STATE : null; if (!b) continue;
     b[it.id] = Object.assign({}, it.upd ? b[it.id] || {} : {}, it.data, it.coll === 'cutmarks' ? { id: it.id } : {}, { waiting: true });
   }
+  // (a wipe in progress stays on screen through a sync from the database - review 5 H1)
+  const W = window.CUT_WIPE;
+  if (W) { for (const id of W.gone || []) if (MARKS[id]) MARKS[id] = Object.assign({}, MARKS[id], { deleted: true }); for (const id of W.added || []) MARKS[id] = Object.assign({}, W.recs[id], { id, waiting: true }); }
 }
 async function qFlush() {
   if (qBusy || !window.CREW_SHOP) return; qBusy = true; clearTimeout(qTimer);
@@ -821,6 +834,14 @@ async function qFlush() {
   } finally { qBusy = false; if (CID) renderSide(); }
 }
 addEventListener('online', qFlush);
+// (one new mark's record and id - numbered only to keep them in order)
+function markRec(page, m) {
+  const num = 1 + Math.max(0, ...Object.values(MARKS).filter(x => x.cid === CID && x.n === SHOW).map(x => x.num || 0));
+  const id = marksRef().doc().id;
+  const rec = { cid: CID, n: SHOW, page, tool: m.tool, pts: m.pts || [], x: m.x, y: m.y, num, label: '', text: m.text || '', color: m.color || '#c81e1e', w: m.w || 2, by: ME, at: new Date().toISOString() };
+  if (m.ptw) rec.ptw = m.ptw;
+  return [id, rec];
+}
 function addMarks(page, list, noHist) {
   // (numbered only to keep them in order - nothing is guessed from the page; user Dec 10)
   if (FS && FS.n !== SHOW) return [];       // (never onto another version than the one on screen)
