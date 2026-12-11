@@ -58,9 +58,6 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .act .printb { background: var(--card); color: var(--fg); border: 1px solid var(--fg); }
 .act .askp { margin-top: 10px; padding: 10px; border-radius: 11px; background: var(--ss-blue-bg); } .act .askp b { display: block; font-size: 15px; }
 /* (Dec 11) Print: only the cut list's pages, one per sheet of paper */
-#printArea { display: none; }
-@media print { @page { margin: 0.25in; } body > *:not(#printArea) { display: none !important; } #printArea { display: block !important; }
-  #printArea img { display: block; width: 100%; height: auto; max-height: 100vh; object-fit: contain; page-break-after: always; break-after: page; } #printArea img:last-child { page-break-after: auto; break-after: auto; } }
 /* the cut list itself */
 #view { display: flex; gap: 14px; align-items: flex-start; }
 #pages { flex: 1; min-width: 0; }
@@ -128,6 +125,7 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 <script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="config.js"></script>
 <script>
 // SheetSmith ink: how a crew mark-up line is drawn - shared by the installers' iPad app and the office's Sheet
@@ -397,7 +395,7 @@ async function drawPages() {
   if (!window.pdfjsLib) { $('pgs').innerHTML = '<div class="msg">The cut list viewer didn\'t load - open the app once with signal.</div>'; return; }
   const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
   if (my !== DRAW) return;
-  DOC = doc;
+  DOC = doc; LIST_BYTES = { doc, bytes };
   CMP = null;
   const pv = prevOf(CID, SHOW);
   if (pv && foreman()) { try { CMP = await compare(await pdfBytes(CID, pv), doc); } catch (e) { CMP = null; } }
@@ -477,7 +475,7 @@ function drawMarksInto(svg, pageNo) {
   const ms = marksOf(CID, SHOW).filter(m => m.page === pageNo).sort((a, b) => (a.tool === 'hi' ? 0 : 1) - (b.tool === 'hi' ? 0 : 1));
   for (const m of ms) svg.append(markNode(m));
 }
-function paintMarks() { for (const P of PAGES) drawMarksInto(P.svg, P.i); if (FS && FS.svg) drawMarksInto(FS.svg, FS.i); }
+function paintMarks() { for (const P of PAGES) drawMarksInto(P.svg, P.i); if (FS && FS.svg) drawMarksInto(FS.svg, FS.i); if (PREP) prepSoon(); }
 function canMarkHere() { const r = LISTS[CID]; return !!r && foreman() && SHOW === r.n && !((STATE[CID] || {}).state === 'shop' && STATE[CID].shopN === r.n); }
 function canMark() { return canMarkHere() && PAGES_N === SHOW; }
 
@@ -995,43 +993,86 @@ function setState(state, keepShop) {
   else if (keepShop !== false && (STATE[CID] || {}).shopN && STATE[CID].shopN !== r.n) o.shopN = STATE[CID].shopN;
   queue('cutstate', CID, o); renderSide();
 }
-// (the cut list as the office sent it - no marks, no green - one page per sheet. No browser says whether it really
-//  printed (an iPad's print sheet doesn't even wait), so afterwards he's asked "Did it print?" and only a yes tags it.
-//  User Dec 11: Print often did nothing or "printing isn't allowed" - an iPad prints only straight from a tap, and the
-//  pages were drawn after the tap. Now they're drawn as soon as the cut list opens, so Print opens the print window
-//  in the tap itself; tapped before they're ready, it says so and offers "Print now" - a fresh tap - once they are)
-let PRINTING = false, ASK_PRINTED = null, PREP = null, PRINT_SOON = false;
-function prepKey() { const r = LISTS[CID]; return r && DOC && PAGES_N === SHOW && SHOW === r.n ? CID + '|' + r.n : null; }
+// ---------- Print (user Dec 11): the cut list PDF itself, with the foreman's marks and notes laid on it, handed to the
+// iPad's own Print (Share -> Print) - "with marks ... FAST". A web app can't send a file straight to a printer, and
+// printing a page of pictures took ~15 s, so the marked PDF is made ahead (when the list opens, again shortly after
+// each mark) and the tap only hands it over: an iPad allows that only straight from the tap, nothing waited for.
+// No browser says whether it really printed, so afterwards he's asked "Did it print?" and only a yes tags it ----------
+let PRINTING = false, ASK_PRINTED = null, PREP = null, PRINT_SOON = false, LIST_BYTES = null, PREP_T = null;
+function prepKey() { const r = LISTS[CID]; return r && DOC && LIST_BYTES && LIST_BYTES.doc === DOC && PAGES_N === SHOW && SHOW === r.n ? CID + '|' + r.n : null; }
+const marksSig = () => JSON.stringify(marksOf(CID, SHOW).map(m => [m.id, m.page, m.tool, m.text || '', (m.pts || []).length, m.x, m.y, m.color, m.w]));
+const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const v = m ? parseInt(m[1], 16) : 0xc81e1e; return window.PDFLib.rgb((v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255); };
+// (Helvetica can't write every letter: fractions and inch / foot marks become plain ones, anything else a '?' - never a
+//  silently shorter number on shop paper; review M1)
+const PRINT_SUBS = { '\u215b': ' 1/8', '\u215c': ' 3/8', '\u215d': ' 5/8', '\u215e': ' 7/8', '\u2153': ' 1/3', '\u2154': ' 2/3', '\u2155': ' 1/5', '\u2159': ' 1/6', '\u2150': ' 1/7', '\u2151': ' 1/9', '\u2152': ' 1/10',
+  '\u2033': '"', '\u2032': "'", '\u201c': '"', '\u201d': '"', '\u2018': "'", '\u2019': "'", '\u2713': 'v', '\u2714': 'v', '\u2192': '->', '\u2190': '<-', '\t': ' ', '\u00a0': ' ' };
+function printable(font, ln, fs) {
+  try { font.widthOfTextAtSize(ln, fs); return ln; } catch (e) {}
+  return [...ln].map(ch => { const t = PRINT_SUBS[ch] != null ? PRINT_SUBS[ch] : ch; try { font.widthOfTextAtSize(t, fs); return t; } catch (e2) { return '?'; } }).join('');
+}
+async function markedPdf(bytes, doc, marks, alive) {
+  const L = window.PDFLib; if (!L) throw new Error('the print part of the app didn\'t load - open it once with signal');
+  const out = await L.PDFDocument.load(bytes, { ignoreEncryption: true });
+  // (a locked PDF can't take marks - printed as it is, and he's told; review M2)
+  if (out.isEncrypted) return { bytes, plain: true };
+  if (!marks.length) return { bytes: await out.save() };
+  const font = await out.embedFont(L.StandardFonts.HelveticaBold);
+  const pages = out.getPages();
+  for (let i = 1; i <= pages.length; i++) {
+    if (alive && !alive()) return null;      // (a newer build took over - stop here; review M3)
+    const ms = marks.filter(m => m.page === i).sort((a, b) => (a.tool === 'hi' ? 0 : 1) - (b.tool === 'hi' ? 0 : 1));
+    if (!ms.length) continue;
+    const pg = pages[i - 1], vp = (await doc.getPage(i)).getViewport({ scale: 1 });
+    // (the marks are kept in the page as seen - turned, y down; vp.transform takes the PDF's own space there: its inverse back)
+    const [a, b, c, d, e, f] = vp.transform, det = a * d - b * c;
+    const I = [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+    const toPdf = (x, y) => [I[0] * x + I[2] * y + I[4], I[1] * x + I[3] * y + I[5]];
+    for (const m of ms) {
+      if (m.tool === 'text') {
+        const fs = m.ptw || (m.w || 0) >= 6 ? (m.w || 11) : 11, ang = Math.atan2(I[1], I[0]) * 180 / Math.PI;
+        String(m.text || '').split('\n').forEach((ln, k) => {
+          if (!ln) return; const [x, y] = toPdf(m.x, m.y + k * fs * 1.2);
+          // (Helvetica has no glyph for some letters / emoji: those are left out, not the whole note)
+          const t = printable(font, ln, fs);
+          if (t) pg.drawText(t, { x, y, size: fs, font, color: hexRgb(m.color || '#c81e1e'), rotate: L.degrees(ang) });
+        });
+        continue;
+      }
+      const pts = [], fl = m.pts || [], w3 = m.ptw === 3 ? 3 : 2;
+      for (let k = 0; k + 1 < fl.length; k += w3) pts.push(w3 === 3 && fl[k + 2] >= 0 ? [fl[k], fl[k + 1], fl[k + 2]] : [fl[k], fl[k + 1]]);
+      if (!pts.length) continue;
+      const hi = m.tool === 'hi', col = hi && !m.ptw && m.color === '#dc2626' ? '#facc15' : m.color;
+      const dd = window.SheetInk ? (hi ? SheetInk.smoothD(pts) : SheetInk.inkPath(pts, Number(m.w) || 0.032)) : 'M' + pts.map(p => p[0] + ' ' + p[1]).join(' L');
+      // (drawSvgPath flips y itself: the page-as-seen -> PDF matrix is given with that flip taken out)
+      pg.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(I[0], I[1], -I[2], -I[3], I[4], I[5]));
+      if (hi || !window.SheetInk) pg.drawSvgPath(dd, { x: 0, y: 0, borderColor: hexRgb(col), borderWidth: Number(m.w) || (hi ? 8 : 2), borderOpacity: hi ? 0.38 : 1, borderLineCap: L.LineCapStyle.Round, borderLineJoin: L.LineJoinStyle ? L.LineJoinStyle.Round : undefined, blendMode: hi ? L.BlendMode.Multiply : undefined });
+      else pg.drawSvgPath(dd, { x: 0, y: 0, color: hexRgb(col) });
+      pg.pushOperators(L.popGraphicsState());
+    }
+  }
+  if (alive && !alive()) return null;
+  return { bytes: await out.save() };
+}
 function prepPrint() {
   const key = prepKey(); if (!key) return null;
-  if (PREP && PREP.key === key && PREP.doc === DOC) return PREP;
-  const r = LISTS[CID], doc = DOC, cid = CID;
-  let area = document.getElementById('printArea');
-  if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.append(area); }
-  for (const im of area.querySelectorAll('img')) URL.revokeObjectURL(im.src);
-  area.innerHTML = '';
-  const P = { key, doc, ready: false, err: null };
+  const sig = marksSig();
+  if (PREP && PREP.key === key && PREP.doc === DOC && PREP.sig === sig) return PREP;
+  const r = LISTS[CID], doc = DOC, bytes = LIST_BYTES.bytes, marks = marksOf(CID, SHOW).slice();
   const wasWaiting = PRINT_SOON || PRINTING;
+  const P = { key, doc, sig, ready: false, err: null, file: null };
   PREP = P; PRINT_SOON = false; PRINTING = false;
-  if (wasWaiting) setTimeout(renderSide, 0);   // (a newer version came in while it waited: Print is free again - review M1)
+  if (wasWaiting) setTimeout(renderSide, 0);
   P.done = (async () => {
     try {
-      for (let i = 1; i <= doc.numPages; i++) {
-        if (PREP !== P) return;
-        const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 });
-        // (150 dots an inch, the page turned to stand upright if it's wider than tall - paper is portrait)
-        const vp = page.getViewport({ scale: 150 / 72, rotation: ((page.rotate || 0) + (vp1.width > vp1.height ? 90 : 0)) % 360 });
-        const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-        const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
-        cv.width = cv.height = 0; page.cleanup();       // (an iPad has little room for pictures - each freed at once)
-        if (!blob) throw new Error('page ' + i + ' could not be made');
-        if (PREP !== P) return;
-        const img = new Image(); img.alt = `${r.name} - page ${i}`; img.src = URL.createObjectURL(blob); area.append(img);
-        // (decoded before it counts as ready, so the print window has every picture in hand; one that won't load is an error)
-        await (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; })).catch(() => { throw new Error('page ' + i + ' could not be made'); });
-      }
-      if (PREP === P) P.ready = true;
+      let res;
+      // (marks that can't be laid on: the cut list prints without them rather than not at all; review M2)
+      try { res = await markedPdf(bytes.slice(), doc, marks, () => PREP === P); }
+      catch (e) { if (!window.PDFLib) throw e; res = { bytes, plain: true }; }
+      if (!res || PREP !== P) return;
+      const pdf = res.bytes; P.plain = !!res.plain && marks.length > 0;
+      const name = (r.name || 'Cut list').replace(/[\\/:*?"<>|#&']+/g, ' ').replace(/\s+/g, ' ').trim() + ` - v${r.n}.pdf`;
+      P.file = new File([pdf], name, { type: 'application/pdf' });
+      P.ready = true;
     } catch (e) { if (PREP === P) P.err = e.message || String(e); }
     if (PREP === P && PRINT_SOON) {
       PRINTING = false;
@@ -1040,15 +1081,27 @@ function prepPrint() {
   })();
   return P;
 }
+// (made again a moment after each mark, so a Print right after the last note already has it)
+function prepSoon() { clearTimeout(PREP_T); PREP_T = setTimeout(() => { if (foreman() && prepKey()) prepPrint(); }, 700); }
 function printList() {
   const P = prepPrint(); if (!P) return;
   if (P.err) { const e = P.err; PREP = null; PRINT_SOON = false; PRINTING = false; alert('The cut list could not be printed (' + e + ')'); renderSide(); return; }
   if (!P.ready) { PRINT_SOON = true; PRINTING = true; renderSide(); return; }
-  // (in the tap itself - nothing awaited before it)
+  // (in the tap itself - nothing awaited before handing it over)
   PRINT_SOON = false; PRINTING = false;
-  const [cid, n] = P.key.split('|');
-  window.print();
-  ASK_PRINTED = { cid, n: +n }; renderSide();
+  const [cid, n] = P.key.split('|'), ask = () => { ASK_PRINTED = { cid, n: +n }; renderSide(); };
+  if (P.plain) toast('Printed without your marks - this cut list file can\'t take them');
+  // (the Share sheet only on an iPad / iPhone - there it has Print; a computer's Share box has none: the PDF opens in a
+  //  tab and prints from there; review H1)
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && navigator.canShare && navigator.canShare({ files: [P.file] })) {
+    navigator.share({ files: [P.file] }).then(ask, e => { if (!e || e.name !== 'AbortError') ask(); });
+  } else {
+    // (a computer: the PDF opens in its own tab, printed from there)
+    const u = URL.createObjectURL(P.file), w = window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 120000);
+    if (!w) { alert('The browser blocked the print window - allow pop-ups for this site, then tap Print again'); return; }
+    ask();
+  }
 }
 function printedAnswer(yes) {
   const q = ASK_PRINTED; ASK_PRINTED = null;
