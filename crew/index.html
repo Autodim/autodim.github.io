@@ -29,7 +29,23 @@ header { padding: calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-
 header b { font-size: 20px; } header .sm { color: var(--ss-brand); }
 header .who { color: var(--mute); font-size: 13px; margin-left: auto; text-align: right; }
 header .who button { font: inherit; font-size: 14px; font-weight: 600; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 14px; display: block; margin: 4px 0 0 auto; cursor: pointer; }
-main { padding: 8px max(16px, env(safe-area-inset-left)) calc(40px + env(safe-area-inset-bottom)); max-width: 900px; margin: 0 auto; }
+main { padding: 8px max(16px, env(safe-area-inset-left)) calc(40px + env(safe-area-inset-bottom)); max-width: 1240px; margin: 0 auto; }
+/* (Dec 11, user: the redesign) each job a card: its name and address, then Sheets / Cut lists / Punch list at a glance;
+   two cards across on an iPad */
+#list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 820px) { #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#list .msg { grid-column: 1 / -1; }
+.jw { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.jw a.job { border: 0 !important; background: transparent; padding: 12px 2px 0; margin: 0; border-radius: 0; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.jw .tiles a { min-height: 64px; border-radius: 11px; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--ss-soft); position: static; transform: none; min-width: 0; align-items: flex-start; justify-content: flex-start; font-size: 12.5px; }
+.jw .tiles a .k { font-size: 11.5px; font-weight: 700; color: var(--mute); letter-spacing: .03em; text-transform: uppercase; }
+.jw .tiles a b { font-size: 16px; font-weight: 700; color: var(--fg); }
+.jw .tiles a small { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.jw .tiles a.todo { background: var(--ss-orange-bg); border-color: #f3d9b8; } .jw .tiles a.todo .k { color: var(--ss-orange); }
+.jw .tiles a.none { border-style: dashed; background: transparent; } .jw .tiles a:active { opacity: .8; }
+@media (prefers-color-scheme: dark) { .jw .tiles a { background: #141a20; border-color: #2a333d; } .jw .tiles a.todo { background: #3a2412; } }
 input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); margin-bottom: 12px; }
 a.job { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; color: inherit; text-decoration: none; }
 a.job:active { border-color: var(--accent); }
@@ -129,11 +145,52 @@ const auth = firebase.auth(), db = firebase.firestore();
 //  shop"; counted from the job's cut list records, looked up again when the office sends one)
 let ROOT = null, ROLE = null; const CUTN = {}, CUTGO = new Set();
 function cutBox(j) {
-  const c = CUTN[j.id + '|' + j.cuts], href = `cuts.html?job=${encodeURIComponent(j.id)}`;
-  if (!c || c.wait) return `<a class="cuts" href="${href}"><b>…</b>cut lists</a>`;
-  if (c.todo) return `<a class="cuts todo" href="${href}"><b>${c.todo}</b>to check</a>`;
-  if (c.shop !== null) return `<a class="cuts" href="${href}"><b>${c.shop}</b>in the shop</a>`;
-  return `<a class="cuts" href="${href}"><b>${c.all}</b>cut list${c.all === 1 ? '' : 's'}</a>`;
+  const c = CUTN[j.id + '|' + j.cuts], href = `cuts.html?job=${encodeURIComponent(j.id)}`, k = '<span class="k">Cut lists</span>';
+  if (!j.cuts) return `<a class="cuts none" href="${href}">${k}<b>None yet</b></a>`;
+  if (!c || c.wait) return `<a class="cuts" href="${href}">${k}<b>…</b></a>`;
+  if (c.todo) return `<a class="cuts todo" href="${href}">${k}<b>${c.todo} to check</b><small>${c.all} in all</small></a>`;
+  if (c.shop !== null) return `<a class="cuts" href="${href}">${k}<b>${c.shop} in the shop</b></a>`;
+  return `<a class="cuts" href="${href}">${k}<b>${c.all} cut list${c.all === 1 ? '' : 's'}</b><small>All checked</small></a>`;
+}
+// (the punch list's open items - counted at most every 2 minutes, kept on this iPad between)
+const PUN = {}, PUNGO = new Set();
+function punchBox(j) {
+  const c = PUN[j.id], href = `job.html?job=${encodeURIComponent(j.id)}&punch=1`, k = '<span class="k">Punch list</span>';
+  if (!(j.sheets && j.sheets.ver)) return `<a class="punch none" href="${href}">${k}<b>None</b></a>`;
+  if (!c) return `<a class="punch" href="${href}">${k}<b>…</b></a>`;
+  return `<a class="punch" href="${href}">${k}<b>${c.open ? c.open + ' open' : 'None open'}</b>${c.done ? `<small>${c.done} done</small>` : ''}</a>`;
+}
+// (review H2: reading every job's whole punch list each time the list opened cost ~100k reads a day on 4 iPads -
+//  over the free plan. Now: the punch list this iPad already keeps for a job it has opened (live there, no reads);
+//  a job never opened here is read once, then again only after 6 hours)
+const punchTally = items => { let open = 0, done = 0; for (const v of items || []) { if (!v || v.deleted || !v.sheet) continue; if (v.done) done++; else open++; } return { open, done }; };
+async function punchCounts(js) {
+  if (!ROOT) return;
+  for (const j of js) {
+    if (!(j.sheets && j.sheets.ver) || PUNGO.has(j.id)) continue;
+    let kept = null; try { kept = window.CREW_KEEP ? await window.CREW_KEEP.get(j.id, 'crew') : null; } catch (e) {}
+    // (the kept copy only while it is newer than the last count read here and under 6 hours old - others change the
+    //  punch list too; review 2 H2)
+    const srv = (PUN[j.id] && PUN[j.id].srvAt) || 0;
+    if (kept && kept.punch && typeof kept.punch === 'object' && (kept.keptAt || 0) > srv && Date.now() - (kept.keptAt || 0) < 6 * 3600e3) {
+      PUN[j.id] = Object.assign(punchTally(Array.isArray(kept.punch) ? kept.punch : Object.values(kept.punch)), { at: Date.now(), kept: true, srvAt: srv });
+      const t = document.querySelector(`.jw[data-id="${CSS.escape(j.id)}"] a.punch`); if (t) t.outerHTML = punchBox(j);
+      continue;
+    }
+    if (PUN[j.id] && Date.now() - (PUN[j.id].srvAt || 0) < 6 * 3600e3 && !(kept && (kept.keptAt || 0) > (PUN[j.id].srvAt || 0))) continue; PUNGO.add(j.id);
+    try {
+      const q = await ROOT.collection('jobs').doc(j.id).collection('punch').get();
+      PUN[j.id] = Object.assign(punchTally(q.docs.map(d => d.data())), { at: Date.now(), srvAt: Date.now() });
+      try { localStorage.setItem('crew-punchn:' + j.id, JSON.stringify(PUN[j.id])); } catch (e) {}
+    } catch (e) {} finally { PUNGO.delete(j.id); }
+    const t = document.querySelector(`.jw[data-id="${CSS.escape(j.id)}"] a.punch`); if (t) t.outerHTML = punchBox(j);
+  }
+}
+function sheetsBox(j) {
+  const href = `job.html?job=${encodeURIComponent(j.id)}`, k = '<span class="k">Sheets</span>';
+  if (!(j.sheets && j.sheets.ver)) return `<a class="sheets none" href="${href}">${k}<b>Not sent yet</b></a>`;
+  const w = when(j.updated);
+  return `<a class="sheets" href="${href}">${k}<b>Open</b>${w ? `<small>${esc(w)}</small>` : ''}</a>`;
 }
 async function cutCounts(js) {
   if (!ROOT) return;
@@ -151,7 +208,7 @@ async function cutCounts(js) {
       CUTN[k] = { all: lists.length, todo, shop: fm ? null : lists.filter(([id]) => !!(S[id] || {}).shopN).length, at: Date.now() };
     } catch (e) { CUTGO.delete(k); if (CUTN[k] && CUTN[k].wait) delete CUTN[k]; continue; }
     CUTGO.delete(k);
-    const a = document.querySelector(`a.job[data-id="${CSS.escape(j.id)}"]`); if (a) { const old = a.parentNode.querySelector('a.cuts'); if (old) old.outerHTML = cutBox(j); }
+    const a = document.querySelector(`.jw[data-id="${CSS.escape(j.id)}"] a.cuts`); if (a) a.outerHTML = cutBox(j);
   }
 }
 $('tipX').onclick = () => { $('install').hidden = true; try { localStorage.setItem('crew-tip-hidden', '1'); } catch (e) {} };
@@ -159,14 +216,15 @@ let JOBS = [], unsub = null;
 function render() {
   const q = $('q').value.trim().toLowerCase();
   const js = JOBS.filter(j => !q || ((j.name || '') + ' ' + (j.address || '') + ' ' + (j.customer || '')).toLowerCase().includes(q));
+  for (const j of js) if (!PUN[j.id]) { try { const v = JSON.parse(localStorage.getItem('crew-punchn:' + j.id) || 'null'); if (v) PUN[j.id] = v; } catch (e) {} }
   $('list').innerHTML = js.length ? js.map(j => { const st = status(j);
-    return `<div class="jw${j.cuts ? ' hc' : ''}"><a class="job ${st.cls}" data-id="${esc(j.id)}" href="job.html?job=${encodeURIComponent(j.id)}">
+    return `<div class="jw" data-id="${esc(j.id)}"><a class="job ${st.cls}" data-id="${esc(j.id)}" href="job.html?job=${encodeURIComponent(j.id)}">
     <b>${esc(j.name)}</b>${j.address ? `<div class="ad">${esc(j.address)}</div>` : ''}<div class="up">${esc(st.text)}</div></a>`
-    + (j.cuts ? cutBox(j) : '') + '</div>'; }).join('')
+    + `<div class="tiles">${sheetsBox(j)}${cutBox(j)}${punchBox(j)}</div></div>`; }).join('')
     : `<div class="msg">${JOBS.length ? 'No job matches.' : 'No jobs yet. The office sends a job here when it makes its sheets.'}</div>`;
   // (only jobs not looked at yet - typing in the search box doesn't re-check every job; review M3)
   look(js.filter(j => !(ck(j) in CUR)));
-  cutCounts(js);
+  cutCounts(js); punchCounts(js);
 }
 addEventListener('online', () => { render(); fetchMissing(); }); addEventListener('offline', () => { LIVE = false; render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); fetchMissing(); } });

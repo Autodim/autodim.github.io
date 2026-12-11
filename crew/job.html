@@ -114,6 +114,7 @@ aside { background: var(--panel); border-color: var(--line); border-style: solid
 #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #stage.tool-select { cursor: default; } #stage.panning { cursor: grabbing; }
 #stage:not(.tool-select) { cursor: crosshair; }
+#stage.snapping:not(.tool-select) { cursor: none; }   /* (the snap mark is the cursor while it shows) */
 .hint { position: absolute; left: 12px; bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--mute); max-width: calc(100% - 24px); pointer-events: none; }
 .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
 .zoom button { background: transparent; border: 0; padding: 4px 8px; border-radius: 4px; }
@@ -199,8 +200,12 @@ aside { background: var(--panel); border-color: var(--line); border-style: solid
 #setPop .swrow input:checked { background: var(--accent); } #setPop .swrow input:checked::after { left: 16px; }
 #setPop .swrow input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #setPop .fld { margin-top: 10px; } #setPop .fld label { display: block; font-weight: 600; margin-bottom: 5px; }
-#setPop select, #setPop textarea, #setPop .fld input:not([type=file]) { width: 100%; box-sizing: border-box; font: inherit; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
-#setPop .fvrooms { margin-top: 8px; display: grid; gap: 4px; } #setPop .fvrooms label { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 0; } #setPop .fvrooms label.all { font-weight: 600; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+#setPop select, #setPop textarea, #setPop .fld input:not([type=file]):not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+#setPop .fvrooms { margin-top: 8px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; max-height: 232px; overflow-y: auto; background: var(--bg); }
+#setPop .fvrooms label { display: flex; gap: 10px; align-items: center; justify-content: flex-start; text-align: left; font-weight: 400; margin: 0; padding: 6px 10px; line-height: 1.25; cursor: pointer; border-bottom: 1px solid var(--soft, rgba(0,0,0,.05)); }
+#setPop .fvrooms label:last-child { border-bottom: 0; } #setPop .fvrooms label:hover { background: rgba(37,99,201,.06); }
+#setPop .fvrooms input[type=checkbox] { flex: 0 0 auto; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent, #2563c9); }
+#setPop .fvrooms label.all { font-weight: 600; position: sticky; top: 0; background: var(--panel, #fff); border-bottom: 1px solid var(--line); z-index: 1; }
 #setPop .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #setPop .two .fld { margin-top: 10px; }
 #setPop textarea { resize: vertical; }
 #setPop .logorow { display: flex; gap: 8px; align-items: center; } #setPop .logorow input { flex: 1; min-width: 0; font-size: 12px; }
@@ -308,6 +313,36 @@ main { grid-template-columns: 190px minmax(0, 1fr) !important; }
 #crewColors [data-c][aria-pressed="true"] { background: var(--bg); color: var(--fg); }
 #crewColors [data-c][aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
 #crewColors [data-c] i { width: 20px; height: 20px; }
+
+/* (Dec 11, user: the redesign) the job's tabs - Sheets / Cut lists / Punch list - in the top bar; the sheet's tools float
+   at the bottom, out of the way of the sheet; the sheet gets the rest of the screen */
+.crewtabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--toolbg, #e9ebee); margin-left: auto; }
+.crewbar .crewtabs a, .crewbar .crewtabs button { border: 0; background: transparent; min-height: 40px; border-radius: 9px; color: var(--fg); gap: 6px; }
+.crewbar .crewtabs .on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.crewbar .crewtabs .count { background: var(--ss-orange, #8a4508); color: #fff; }
+#crewJobs { font-size: 0 !important; width: 44px; justify-content: center; }
+#crewJobs::before { content: '\2039'; font-size: 28px; line-height: 1; margin-top: -3px; }
+.crewbar .dock { display: flex !important; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 15;
+  align-items: center; gap: 6px; padding: 6px; border-radius: 16px; background: #1b2a3a; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+.crewbar .dock .seg.mode { background: transparent; }
+.crewbar .dock .seg.mode button { color: #fff; }
+.crewbar .dock .seg.mode button[aria-pressed="true"] { background: #fff; color: #1b2a3a; }
+.crewbar .dock #crewNums { color: #fff !important; }
+#crewBack { color: var(--accent) !important; }
+.crewRing { animation: crewRing 1.2s ease-in-out 6; transform-origin: center; }
+@keyframes crewRing { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+/* (side by side with a cut list: only the sheet, a page picker and the zoom) */
+.crew-embed header { padding: 4px 8px !important; min-height: 0 !important; }
+.crew-embed header > :not(.crewbar):not(#pageSelect) { display: none !important; }
+.crew-embed .crewbar { display: none !important; }
+.crew-embed main { grid-template-columns: minmax(0, 1fr) !important; }
+.crew-embed #pages { display: none !important; }
+.crew-embed #pageSelect { display: block !important; }
+@media (prefers-color-scheme: dark) { .crewtabs { background: #2a333d; } .crewbar .crewtabs .on { background: #3b4652; } }
+
+/* (review H3) a find's message on the sheet itself */
+#crewFindNote { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); z-index: 60; background: #1f2933; color: #fff; padding: 8px 14px; border-radius: 8px; font: 14px/1.3 system-ui, sans-serif; max-width: 90vw; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.crew-embed #crewFindNote { top: 8px; }
 /* the home-screen app (Dec 8): clear of the iPhone's notch / home bar; the bar tighter on a phone */
 header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-left: max(10px, env(safe-area-inset-left)) !important; padding-right: max(10px, env(safe-area-inset-right)) !important; }
 .zoom { bottom: max(10px, env(safe-area-inset-bottom)) !important; }
@@ -322,7 +357,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   #crewSave:not(.warn) { display: none; }   /* (only a problem saving shows on a phone - the sheet name needs the room) */
   #pageSelect { flex: 1 1 120px; width: auto; min-width: 0; max-width: none !important; min-height: 44px; font-size: 16px; font-weight: 600; border-radius: 11px; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); box-sizing: border-box; }
-  .crewbar .dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--band); border-top: 1px solid var(--line); }
+  .crewbar .dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #1b2a3a; border-top: 1px solid var(--line); transform: none; border-radius: 0; box-shadow: none; }
   .crewbar .dock .seg.mode { flex: 3; } .crewbar .dock .seg.mode button { flex: 1; justify-content: center; min-height: 44px; }
   .crewbar .dock #crewNums { flex: 1.3; justify-content: center; padding: 0 6px; } #crewNums::before { width: 34px; height: 20px; background-image: radial-gradient(circle at 10px 10px, #fff 7px, transparent 8px); }
   #crewNums[aria-pressed="true"]::before { background-image: radial-gradient(circle at 24px 10px, #fff 7px, transparent 8px); }
@@ -368,6 +403,10 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   <section><h4>On the drawings</h4>
     <label class="swrow"><span class="t"><b>C numbers</b><small>Cabinets, in blue tags on every elevation</small></span><input type="checkbox" id="numsChk" role="switch" checked></label>
     <label class="swrow"><span class="t"><b>N numbers</b><small>Fillers, panels and the rest</small></span><input type="checkbox" id="numsNChk" role="switch" checked></label>
+    <div class="fld"><label for="numSzSel">Cabinet number size</label>
+    <select id="numSzSel"><option value="small">Small - for crowded walls</option><option value="normal">Normal</option><option value="large">Large</option></select></div>
+    <div class="fld"><label for="numStySel">Cabinet number look</label>
+    <select id="numStySel"><option value="tag">Blue tags</option><option value="plain">Plain numbers - no box (less crowded)</option></select></div>
     <label class="swrow"><span class="t"><b>Colour</b><small id="colorHint">Each part in the colour of its Mozaik texture.</small></span><input type="checkbox" id="colorChk" role="switch"></label>
     <label class="swrow"><span class="t"><b>Materials box on the plans</b><small>Off: it stays on the elevations only.</small></span><input type="checkbox" id="matPlanChk" role="switch" checked></label>
     <label class="swrow"><span class="t"><b>All capitals in notes</b><small>The KEY / NOTES table and the MATERIALS box.</small></span><input type="checkbox" id="capsChk" role="switch"></label>
@@ -378,6 +417,9 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
     <div class="fld"><label for="coverSel">Cover picture</label>
     <select id="coverSel"><option value="">As made (first 3D view / job setting)</option></select>
     <p>Any 3D sheet of this job, drawn to fill the cover's picture area.</p></div>
+    <div class="fld"><label for="coverLaySel">Cover layout</label>
+    <select id="coverLaySel"><option value="standard">Standard</option><option value="big">Big picture + job info</option><option value="custom">Arranged by the shop</option></select>
+    <p>Big picture: the 3D view fills the top of the cover; job name, customer, address, issue date and rooms sit beside the signatures. Arranged by the shop: move and size the picture, job info and signatures yourself, add your own text and pictures - kept for every job.</p></div>
   </section>
   <section><h4>Title block</h4>
     <div class="fld"><label for="stSel">Status</label>
@@ -393,9 +435,11 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   <section><h4>This job's own logo</h4>
     <p style="margin-top:0">Leave empty to use your shop's logo and lines from SheetSmith's Settings.</p>
     <div class="fld"><label for="logoIn">Logo</label>
+    <input type="file" id="arrPicIn" accept="image/png,image/jpeg,image/webp" hidden>
     <div class="logorow"><input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp,image/svg+xml"><button class="btn" id="logoDel" type="button" hidden>Remove</button></div></div>
     <div class="fld"><label for="addrIn">Name and address under the logo</label>
-    <textarea id="addrIn" rows="4" placeholder="Shop name&#10;Street&#10;City, ST 00000&#10;(000) 000-0000"></textarea></div>
+    <textarea id="addrIn" rows="4" placeholder="Shop name&#10;Street&#10;City, ST 00000&#10;(000) 000-0000"></textarea>
+    <div id="addrCut" style="display:none;color:#b45309;font-size:12px;margin-top:4px">Too long for the side bar - the end is cut off (...). Shorten it or leave a line out.</div></div>
   </section>
 </div>
 <main>
@@ -541,6 +585,7 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
   const state = { punch: {}, marks: {} };
   const out = () => ({ punch: Object.values(state.punch), marks: Object.values(state.marks) });
   window.CREW_JOBS_URL = './';
+  window.CREW_CUTS_URL = 'cuts.html?job=' + encodeURIComponent(KEY);    // (Dec 11: the job's tabs - Sheets / Cut lists / Punch list)
 
   window.CREW_API = {
     liveSync: true,          // (it says itself when changes are up - Saved / waiting for signal)
@@ -773,7 +818,9 @@ const OV = {};                              // page name -> markups {added, remo
 const NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
 // sheet settings for this job (shared with everyone who opens the editor when the page has its store)
-const SET = { vdim: 'level', nums: true, numsN: null, color: false, matplan: true, caps: false, cover: '', logo: null, addr: '', fields: {}, fv: null };
+const SET = { vdim: 'level', nums: true, numsN: null, color: false, matplan: true, caps: false, cover: '', logo: null, addr: '', fields: {}, fv: null, numsz: 'normal', numstyle: 'tag', coverlay: 'standard', coverarr: null };
+// (cabinet number tags a size for the job - GBCH, Dec 9: crowded walls; scaled about each tag's middle)
+const NUMSZ = { small: 0.75, normal: 1, large: 1.25 };
 // (Field Verified, user Dec 10: by room - fv = { date, all, rooms: ['3 - Kitchen', ...] }, or null = off)
 const fvRoom = name => { const m = /^(.*) - (?:E|P|3D|S)\d+S?(?: - Rev \d+)?$/.exec(name || ''); return m ? m[1] : ''; };
 const fvText = pg => { const v = SET.fv; if (!v || !v.date) return ''; return v.all || (v.rooms || []).includes(fvRoom(pg && pg.name)) ? '✓ ' + v.date : ''; };
@@ -930,14 +977,29 @@ function drawFrame(pg, R) {
     // (the template's fill-in fields - status, dates, revisions - come from the sheet settings when set there)
     // (the shop's own logo / lines from Auto-Dim's setup give way to ones set in the editor)
     const mine = !!(SET.logo || SET.addr);
-    for (const it of pg.tpl) {
-      if (it.shop && mine) continue;
+    // (the shop's own text from the app's settings, as typed: laid out here with the real fonts, like one set here;
+    //  a logo set here alone keeps the app's text - review)
+    const raw = !SET.addr && pg.tpl.find(t => t.shop && typeof t.shopraw === 'string');
+    const big = coverBig(pg), cust = coverCustom(pg), sg = cust ? shopCov().sign : null;
+    // (Dec 11, user: no RFP box - sheets made before lose it here too, and Status takes its place)
+    const near = (a, v) => Math.abs(a - v) < 0.02;
+    const rfp = pg.tpl.some(t => t.t === 'text' && t.text === 'RFP' && t.box && near(t.box[0], 728.4 / 72));
+    for (const it0 of pg.tpl) {
+      if (rfp && ((it0.t === 'text' && it0.text === 'RFP') || (it0.t === 'rect' && it0.box && near(it0.box[0], 726.4 / 72) && near(it0.box[1], 571.7 / 72)))) continue;
+      if (rfp && it0.t === 'rect' && it0.box && near(it0.box[0], 627.9 / 72) && near(it0.box[1], 571.7 / 72)) { drawItem({ ...it0, box: [it0.box[0], it0.box[1], (767.1 - 627.9) / 72, it0.box[3]] }, R); continue; }
+      if (it0.shop && (mine || raw)) continue;
+      if (big && coverNameItem(it0)) continue;
+      const it = cust && isSignItem(it0) ? signXf(it0, sg) : it0;
       const sn = signField(it.fld);
       if (sn) { drawItem({ ...it, text: sn }, R); continue; }
       if (it.fld === 'fieldver') { drawItem({ ...it, text: fvText(pg), color: undefined }, R); continue; }
       drawItem(it.fld && SET.fields[it.fld] != null && SET.fields[it.fld] !== '' ? { ...it, text: SET.fields[it.fld], color: undefined } : it, R);
     }
-    drawShop(R); drawSigns(pg, R); return;
+    if (big) drawCoverInfo(pg, R, cust ? shopCov().info : null);
+    if (cust) drawCoverExtras(R);
+    if (raw) { const li = pg.tpl.find(t => t.shop && t.t === 'image'); drawShop(R, raw.shopraw, SET.logo || (li && DOC.images && DOC.images[li.img]) || null); }
+    else drawShop(R);
+    drawSigns(pg, R); return;
   }
   const W = DOC.width, H = DOC.height;
   R.poly([[0.25, 0.25], [W - 0.25, 0.25], [W - 0.25, H - 0.25], [0.25, H - 0.25]], { w: 0.8, closed: true, color: INK });
@@ -946,40 +1008,98 @@ function drawFrame(pg, R) {
 // the shop's lines wrapped to the side bar's top box (a long street line went past the box - user Dec 3): each typed
 // line wraps at word breaks to the box's width; the text gets smaller (7pt down to 5pt) only when a word won't fit
 // or there'd be more than 8 lines
-function shopLines(addr, width) {
-  const typed = (addr || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6);
-  let out = [], pt = 7;
-  for (; pt >= 5; pt -= 0.5) {
-    out = [];
+// (the standard cover's job name box - the big layout puts the name in its job info block instead)
+function coverNameItem(it) {
+  const b = it.box || (it.a && [it.a[0], it.a[1]]); if (!b) return false;
+  return b[0] < 3.85 && b[1] > 4.45 && b[1] < 4.95;
+}
+// the big cover's job info, right of the signatures: name, customer / address (the side bar's lines), issue date, rooms
+function drawCoverInfo(pg, R, box) {
+  const [x, y, w, h] = box || [3.95, 5.58, 10.3445 + 0.1775 - 3.95, 7.85 - 5.58];
+  R.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { w: 0.5, closed: true, color: INK });
+  let cy = y + 0.1;
+  const name = (DOC && DOC.job) || '';
+  let pt = Math.min(20, Math.max(6, h * 72 / 6)); while (pt > 6 && tw(name, pt, true, true) > w - 0.3) pt -= 1;
+  R.text(name, x + 0.15, cy, pt, 'tl', 0, { color: INK, bold: true, serif: true }); cy += pt / 72 * 1.25;
+  const side = (pg.tpl || []).filter(t => t.t === 'text' && t.ang === -90 && !t.bold && (t.text || '').trim() && t.box[0] > 10.9).map(t => t.text.trim());
+  for (const l of side) { if (l !== name) { R.text(l, x + 0.15, cy, 10, 'tl', 0, { color: INK, serif: true }); cy += 0.18; } }
+  const iss = (SET.fields && SET.fields.issue) || ((pg.tpl || []).find(t => t.fld === 'issue') || {}).text || '';
+  if (iss) { R.text('ISSUE DATE  ' + iss, x + 0.15, cy + 0.04, 8, 'tl', 0, { color: INK, serif: true }); cy += 0.22; }
+  const rooms = [];
+  for (const p of (DOC && DOC.pages) || []) { const m = /^(\d+ - .+?) - (?:E|P|3D|S)\d+/.exec(p.name); if (m && !rooms.includes(m[1])) rooms.push(m[1]); }
+  if (rooms.length) {
+    cy += 0.06; R.text('ROOMS', x + 0.15, cy, 7.5, 'tl', 0, { color: INK, bold: true, serif: true }); cy += 0.16;
+    const cols = rooms.length > 8 ? 2 : 1, cw = (w - 0.3) / cols, per = Math.ceil(rooms.length / cols), lh = Math.min(0.15, (y + h - 0.08 - cy) / Math.max(per, 1));
+    const fs = Math.max(5.5, Math.min(8, lh * 72 / 1.25));
+    rooms.forEach((r, k) => R.text(r, x + 0.15 + Math.floor(k / per) * cw, cy + (k % per) * lh, fs, 'tl', 0, { color: INK, serif: true }));
+  }
+}
+// (Dec 11, user: wrap, then shrink only if it still doesn't fit) the shop's name / address in the side bar's top box:
+// every typed line kept; wrapped at spaces at 7pt; smaller (to 5pt) only when the lines won't fit the room; a long
+// web / email address breaks after its / . @ - first, mid-word only when nothing else fits; never drops text silently -
+// what can't fit even at 5pt is cut with '...' and flagged (cut: true)
+function shopLines(addr, width, height) {
+  const typed = (addr || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const H = height || 1.6;
+  const brk = (w, pt, hard) => {            // a word wider than the box: after punctuation, then (hard) anywhere
+    const out = []; let cur = '';
+    // (after each / . @ - _ ? & = , - no lookbehind: older iPads' Safari can't read one)
+    const parts = hard ? [...w] : w.split(/([\/.@\-_?&=,])/).reduce((o, x, i) => { if (i % 2) o[o.length - 1] += x; else if (x || !o.length) o.push(x); return o; }, []).filter(Boolean);
+    for (const ch of parts) { if (cur && tw(cur + ch, pt, false, true) > width) { out.push(cur); cur = ch; } else cur += ch; }
+    if (cur) out.push(cur);
+    return out;
+  };
+  const wrap = (pt, mode) => {             // mode 0: spaces only; 1: + punctuation; 2: + anywhere
+    const out = []; let ok = true;
     for (const l of typed) {
       let cur = '';
-      for (const w of l.split(/\s+/)) {
-        const t = cur ? cur + ' ' + w : w;
-        if (!cur || tw(t, pt, false, true) <= width) cur = t; else { out.push(cur); cur = w; }
+      for (const w0 of l.split(/\s+/)) {
+        let ws = [w0];
+        if (tw(w0, pt, false, true) > width) { if (mode === 0) ok = false; ws = mode ? brk(w0, pt, false) : [w0];
+          if (mode === 2) ws = ws.flatMap(x => tw(x, pt, false, true) > width ? brk(x, pt, true) : [x]); }
+        for (let k = 0; k < ws.length; k++) {
+          const w = ws[k], t = cur ? cur + (k ? '' : ' ') + w : w;   // (pieces of one broken word join with no space)
+          if (!cur || tw(t, pt, false, true) <= width) cur = t; else { out.push(cur); cur = w; }
+        }
       }
       if (cur) out.push(cur);
     }
-    if (out.length <= 8 && out.every(l => tw(l, pt, false, true) <= width)) break;
+    return { out, ok: ok && out.every(x => tw(x, pt, false, true) <= width + 1e-6) };
+  };
+  const fits = (n, pt) => n * pt * 8.2 / 7 / 72 <= H + 1e-6;
+  // (a long email / web address breaks after its @ . / at full size before anything gets smaller - review; a long
+  //  plain word is made smaller first, and broken mid-word only when 5pt still can't hold it)
+  for (let pt = 7; pt >= 5; pt -= 0.5) for (const mode of [0, 1]) {
+    const { out, ok } = wrap(pt, mode);
+    if (ok && fits(out.length, pt)) return { lines: out, pt, cut: false };
   }
-  pt = Math.max(pt, 5);
-  // (still a word wider than the box at 5pt: break it where it reaches the edge)
-  out = out.flatMap(l => { const r = []; let cur = '';
-    for (const ch of l) { if (cur && tw(cur + ch, pt, false, true) > width) { r.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; }
-    if (cur) r.push(cur); return r; });
-  return { lines: out.slice(0, 8), pt };
+  for (let pt = 7; pt >= 5; pt -= 0.5) {
+    const { out, ok } = wrap(pt, 2);
+    if (ok && fits(out.length, pt)) return { lines: out, pt, cut: false };
+  }
+  // (even 5pt won't hold it all: as many lines as fit, the last one marked as cut)
+  const pt = 5, { out } = wrap(pt, 2), n = Math.max(1, Math.floor(H / (pt * 8.2 / 7 / 72) + 1e-6));
+  const lines = out.slice(0, n);
+  if (out.length > n) { let l = lines[n - 1]; while (l && tw(l + '...', pt, false, true) > width) l = l.slice(0, -1); lines[n - 1] = l + '...'; }
+  return { lines, pt, cut: out.length > n };
 }
-// the shop's logo and address in the side bar's top box (sheet settings)
+// the shop's logo and address in the side bar's top box (sheet settings, or the shop's own from the app's settings)
+let SHOP_CUT = false;     // (the shop's text didn't all fit even at 5pt - said under the box in the settings)
 const LOGO_BOX = [768.8 / 72, 8 / 72, 831.8 / 72, 136.2 / 72];
-function drawShop(R) {
+function drawShop(R, addr, logo) {
   const [x0, y0, x1, y1] = LOGO_BOX, pad = 4 / 72;
-  const { lines, pt } = shopLines(SET.addr, x1 - x0 - 2 * pad), lh = pt * 8.2 / 7 / 72;
+  const L = logo === undefined ? SET.logo : logo, A = addr === undefined ? SET.addr : addr;
+  // (with a logo the words get up to 60% of the box, the picture the rest)
+  const room = (y1 - y0 - 2 * pad) * (L ? 0.6 : 1);
+  const { lines, pt, cut } = shopLines(A, x1 - x0 - 2 * pad, room), lh = pt * 8.2 / 7 / 72;
+  SHOP_CUT = cut; const wn = document.getElementById('addrCut'); if (wn) wn.style.display = cut ? '' : 'none';
   const textTop = y1 - pad - lines.length * lh;
   lines.forEach((l, i) => R.text(l, x0 + pad, textTop + i * lh, pt, 'tl', 0, { color: INK, serif: true }));
-  const L = SET.logo; if (!L || !R.image) return;
+  if (!L || !R.image) return;
   const bw = x1 - x0 - 2 * pad, bh = (lines.length ? textTop - 3 / 72 : y1 - pad) - (y0 + pad);
   if (bh <= 0.1) return;
   const k = Math.min(bw / L.w, bh / L.h), w = L.w * k, h = L.h * k;
-  R.image(L, 'logo', [w, 0, 0, h, x0 + (x1 - x0 - w) / 2, y0 + pad + (bh - h) / 2], null);
+  R.image(L, L === SET.logo ? 'logo' : 'shoplogo', [w, 0, 0, h, x0 + (x1 - x0 - w) / 2, y0 + pad + (bh - h) / 2], null);
 }
 // (a box with rounded corners - the 2.96 cabinet number tags)
 function roundRect(x, y, w, h, r) {
@@ -1325,6 +1445,51 @@ const lostWhat = l => {
 };
 
 // ---------- the page as it should look: Auto-Dim's items with the markups applied ----------
+function numPlain(pg, it) {
+  if (!it || !it.box) return it;
+  const x = clone(it), size = (x.size || 9) * 0.8;
+  x.size = size; x.color = '#1f2933'; x.bold = true; x.fill = false;
+  // (centred exactly where the blue tag sits - the middle of its box, as moved / sized; user Dec 10)
+  const ri = pg.items.findIndex(r => r.grp === 'nums' && r.t === 'rect' && r.tag === it.tag && r.box);
+  const rb = ri >= 0 ? numSized(pg, adItem(pg, ri)).box : null;
+  const cx = rb ? rb[0] + rb[2] / 2 : x.box[0], cy = rb ? rb[1] + rb[3] / 2 : x.box[1];
+  const w = tw(String(x.text || ''), size, true, false), h = size / 72;
+  x.box = [cx, cy, w, h]; x.anchor = 'mc'; x.pbox = [cx - w / 2, cy - h / 2, w, h];
+  return x;
+}
+function numSized(pg, it) {
+  const f = NUMSZ[SET.numsz] || 1; if (f === 1 || !it || !it.box) return it;
+  // (about the middle of the tag's box - the box and its number together)
+  const r = pg.items.find(x => x.grp === 'nums' && x.t === 'rect' && x.tag === it.tag && x.box), b0 = r ? adItem(pg, pg.items.indexOf(r)).box : it.box;
+  const cx = b0[0] + b0[2] / 2, cy = b0[1] + b0[3] / 2, x = clone(it), b = x.box;
+  x.box = [cx + (b[0] - cx) * f, cy + (b[1] - cy) * f, b[2] * f, b[3] * f];
+  if (x.size) x.size *= f; if (x.rx) x.rx *= f; if (x.w) x.w *= f;
+  return x;
+}
+// (the finish schedule: a cell typed over is kept by its row's first cell + its column - Mozaik's text otherwise; kept
+//  on re-runs while that row is still there; Timberline list)
+const cellKey = (cells, r, c) => (r === 0 ? '#' : String(cells[r][0] || '').trim()) + '|' + c;
+function tableEdited(o, it) {
+  const m = o.cells; if (!m || !Object.keys(m).length) return it;
+  const x = clone(it); let any = false;
+  x.cells.forEach((row, r) => row.forEach((_, c) => { const k = cellKey(it.cells, r, c); if (k in m) { row[c] = m[k]; any = true; } }));
+  if (any) x.edited = true;
+  return any ? x : it;
+}
+// the finish schedule cell under a point on the paper: { key, text, orig, p }
+function tableCellAt(P) {
+  const pg = DOC.pages[PI], o = ov();
+  for (const [key, it] of pageItems(pg)) {
+    if (!it || it.t !== 'table' || !key.startsWith('ad:')) continue;
+    const L = tableLayout(it), [x, y] = it.box;
+    if (P[0] < x || P[0] > x + it.box[2] || P[1] < y || P[1] > y + L.h) continue;
+    const c = L.xs.findIndex((cx, j) => P[0] >= x + cx && P[0] <= x + cx + L.ws[j]), r = L.ys.findIndex((cy, i) => P[1] >= y + cy && P[1] <= y + cy + L.hs[i]);
+    if (c < 0 || r < 0) return null;
+    const orig = DOC.pages[PI].items[+key.slice(3)].cells;
+    return { key: cellKey(orig, r, c), text: String(it.cells[r][c] ?? ''), orig: String(orig[r][c] ?? ''), p: [x + L.xs[c] + 0.03, y + L.ys[r] + 0.02], pt: L.pt };
+  }
+  return null;
+}
 function adItem(pg, i) {
   const o = ov(pg.name); reconcile(pg, o); let it = pg.items[i];
   if (pg.fixed || !it) return it;
@@ -1472,15 +1637,36 @@ function pageItems(pg) {
   const o = ov(pg.name), out = []; reconcile(pg, o);
   const nb = (!SET.matplan || SET.caps) && !pg.fixed ? noteBlocks(pg) : null;
   if (showAD) pg.items.forEach((it, i) => {
-    if (it.grp === 'nums') { if (numShown(it) && !numOff(o, it)) out.push(['ad:' + i, adItem(pg, i)]); return; }
+    if (it.grp === 'nums') {
+      if (!numShown(it) || numOff(o, it)) return;
+      // (GBCH, Dec 9: plain numbers - the number alone, small and dark, no box - like Mozaik's multiprint)
+      if (SET.numstyle === 'plain') {
+        if (it.t === 'text') { out.push(['ad:' + i, numPlain(pg, numSized(pg, adItem(pg, i)))]); return; }
+        // (its box becomes a plain white patch just behind the number, so a line under it doesn't run through it)
+        const ti = pg.items.findIndex(x => x.grp === 'nums' && x.t === 'text' && x.tag === it.tag);
+        if (it.t !== 'rect' || ti < 0) return;
+        const t = numPlain(pg, numSized(pg, adItem(pg, ti))), r = clone(adItem(pg, i)), pd = 0.015;
+        r.box = [t.pbox[0] - pd, t.pbox[1] - pd, t.pbox[2] + 2 * pd, t.pbox[3] + 2 * pd]; r.fill = true; r.fc = '#ffffff'; r.fa = 1; r.stroke = false; r.rx = 0; r.dash = false;
+        out.push(['ad:' + i, r]); return;
+      }
+      out.push(['ad:' + i, numSized(pg, adItem(pg, i))]); return;
+    }
     const kind = nb && nb.get(i);
     if (kind === 'MATERIALS' && !SET.matplan && isPlanSheet(pg)) return;      // (job settings: no Materials box on the plans)
     if (pg.fixed || !o.removed.includes(i)) {
       let x = adItem(pg, i);
+      if (x && x.t === 'table') x = tableEdited(o, x);
       if (kind && SET.caps && x && x.t === 'text' && typeof x.text === 'string' && x.text !== x.text.toUpperCase()) x = Object.assign({}, x, { text: x.text.toUpperCase() });
       out.push(['ad:' + i, x]);
     }
   });
+  // (review 8) the Finish Schedule's HARDWARE table sits just under the finishes as they're laid out (that table
+  // grows with its rooms and wrapped text)
+  const main = out.find(([, x]) => x && x.t === 'table' && !x.hw), hwi = out.filter(([, x]) => x && x.hw && x.box);
+  if (main && hwi.length) {
+    const top = Math.min(...hwi.map(([, x]) => x.box[1])), dy = main[1].box[1] + tableLayout(main[1]).h + 0.3 - top;
+    if (Math.abs(dy) > 1e-6) for (const e of hwi) e[1] = Object.assign({}, e[1], { box: [e[1].box[0], e[1].box[1] + dy, e[1].box[2], e[1].box[3]] });
+  }
   if (showMine) o.added.forEach(it => out.push(['my:' + it.id, it]));
   return out;
 }
@@ -1520,6 +1706,7 @@ function setShow(l, on) { SHOW[l] = !!on; if (sel && !SHOW[layerOf(sel, itemByKe
 window.EDITOR_LAYERS = { setLayer, setLock, setShow, LOCK, SHOW, get current() { return LAYER; } };
 function applyView() {
   world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.s})`);
+  if (ARRANGE) try { renderArrange(); } catch (e) {}
   $('zPct').textContent = Math.round(view.s / 96 * 100) + '%';
   positionEditor();
 }
@@ -1546,13 +1733,161 @@ const isCover = (pg) => /^cover/i.test(pg.name);
 const noRev = (n) => String(n).replace(/ - Rev \d+$/, '');
 const coverChoices = () => DOC ? DOC.pages.filter(p => / - 3D\d+(?: - Rev \d+)?$/.test(p.name) && (p.views || []).some(v => (v.lines || []).length && Array.isArray(v.box))) : [];
 let coverMemo = null;
+// (Timberline list, Dec 10) cover layouts, picked in the sheet settings: 'big' - the picture fills the cover down to
+// the signatures, and the job's name, customer, address, issue date and rooms sit beside them
+const COVER_LAYOUTS = ['standard', 'big', 'custom'];
+const COVER_BIG = [0.1775, 0.1113, 10.3445, 5.33];
+const coverBig = (pg) => isCover(pg) && (SET.coverlay === 'big' || SET.coverlay === 'custom');
+const coverCustom = (pg) => isCover(pg) && SET.coverlay === 'custom';
+// (Timberline list, Dec 10) the shop's own cover: where the picture, the job info block and the signatures sit, and the
+// shop's own texts / pictures - kept by the app for every job (window.SHOP_COVER), else in this browser
+const SIGN_O = [0.1775, 5.58], SIGN_WH = [3.6225, 2.6125];
+const COVER_DEF = () => ({ pic: COVER_BIG.slice(), info: [3.95, 5.58, 6.5725, 2.27], sign: [0.1775, 5.58, 1], extras: [] });
+let SHOPCOV = null, ARRANGE = false, ARR_SEL = null, SHOPCOV_OK = false, SHOPCOV_Q = Promise.resolve();
+// (the shop's copy when the app has one; a viewer without it - crew, web - draws the job's own copy, kept with its
+// settings each time the shop's is saved; review 11)
+const shopCov = () => SHOPCOV || (SET.coverarr && cleanCover(SET.coverarr)) || COVER_DEF();
+const num4 = (a, n) => Array.isArray(a) && a.length === n && a.every(v => typeof v === 'number' && isFinite(v));
+function cleanCover(c) {
+  if (!c || typeof c !== 'object') return null;
+  const d = COVER_DEF();
+  const out = { pic: num4(c.pic, 4) ? c.pic : d.pic, info: num4(c.info, 4) ? c.info : d.info, sign: num4(c.sign, 3) && c.sign[2] > 0.2 ? c.sign : d.sign, extras: [] };
+  for (const x of Array.isArray(c.extras) ? c.extras.slice(0, 40) : []) {
+    if (x && x.t === 'text' && typeof x.text === 'string' && num4(x.box, 4)) out.extras.push({ t: 'text', box: x.box, text: x.text.slice(0, 500), size: Math.min(72, Math.max(4, +x.size || 12)), bold: !!x.bold });
+    else if (x && x.t === 'image' && num4(x.box, 4) && x.img && typeof x.img.jpg === 'string') out.extras.push({ t: 'image', box: x.box, img: { jpg: x.img.jpg, w: +x.img.w || 1, h: +x.img.h || 1 } });
+  }
+  return out;
+}
+async function loadShopCover() {
+  // (review 11: a read that failed never lets the defaults be saved over the shop's cover - arranging waits for a good read)
+  // (review 12: only the app keeps the shop's cover - a viewer without it draws the job's own copy and can't arrange)
+  if (!window.SHOP_COVER) { SHOPCOV = null; SHOPCOV_OK = false; try { renderProps(); } catch (e) {} return; }
+  for (let k = 0; k < 4 && !SHOPCOV_OK; k++) {
+    try { SHOPCOV = cleanCover(await window.SHOP_COVER.get()); SHOPCOV_OK = true; }
+    catch (e) { await new Promise(r => setTimeout(r, 1000 * (k + 1))); }
+  }
+  try { renderProps(); } catch (e) {}
+  coverMemo = null; if (DOC && DOC.pages[PI] && isCover(DOC.pages[PI])) { try { renderLines(); renderItems(); } catch (e) {} }
+}
+function saveShopCover() {
+  if (!SHOPCOV_OK || !window.SHOP_COVER) return;
+  const snap = SHOPCOV ? JSON.parse(JSON.stringify(SHOPCOV)) : null;
+  // (the job keeps a copy, so the crew / other viewers draw this cover too)
+  SET.coverarr = snap; try { saveSettings(); } catch (e) {}
+  // (one after another - an older save never lands last; review 11)
+  SHOPCOV_Q = SHOPCOV_Q.then(async () => {
+    try { await window.SHOP_COVER.set(snap); } catch (e) { toast("The shop's cover couldn't be saved: " + (e.message || e)); }
+  });
+}
+// (the signature block, moved and sized as a whole)
+function signXf(it, sg) {
+  const S = sg[2], P = (x, y) => [sg[0] + (x - SIGN_O[0]) * S, sg[1] + (y - SIGN_O[1]) * S];
+  const o = Object.assign({}, it);
+  if (it.box) { const [x, y] = P(it.box[0], it.box[1]); o.box = [x, y, it.box[2] * S, it.box[3] * S]; }
+  if (it.a) o.a = P(it.a[0], it.a[1]);
+  if (it.b) o.b = P(it.b[0], it.b[1]);
+  if (it.pts) o.pts = it.pts.map(q => P(q[0], q[1]));
+  if (it.size) o.size = it.size * S;
+  if (it.w) o.w = it.w * S;
+  return o;
+}
+const isSignItem = (it) => { const b = it.box || it.a || (it.pts && it.pts[0]); return !!b && b[0] < 3.85 && b[1] >= 5.5 && b[1] < 8.25; };
+function drawCoverExtras(R) {
+  for (const x of shopCov().extras) {
+    if (x.t === 'text') R.text(x.text, x.box[0], x.box[1], x.size, 'tl', 0, { color: INK, bold: x.bold, serif: true });
+    else if (x.t === 'image' && R.image) {
+      const k = Math.min(x.box[2] / x.img.w, x.box[3] / x.img.h), w = x.img.w * k, h = x.img.h * k;
+      R.image(x.img, 'cx:' + x.img.jpg.length + ':' + x.img.jpg.slice(-24), [w, 0, 0, h, x.box[0], x.box[1]], null);
+    }
+  }
+}
+function textBox(t, size, bold) { const ls = String(t).split('\n'); return [Math.max(0.3, ...ls.map(l => tw(l, size, bold, true))) + 0.04, ls.length * size / 72 * 1.2 + 0.04]; }
+function coverAddText() {
+  const t = prompt('Text for the cover (kept for every job):'); if (!t || !t.trim()) return;
+  const c = SHOPCOV = cleanCover(shopCov()) || COVER_DEF(); const [w, h] = textBox(t.trim(), 14, true);
+  c.extras.push({ t: 'text', box: [4.2, 2.6, w, h], text: t.trim(), size: 14, bold: true });
+  ARR_SEL = 'x' + (c.extras.length - 1); saveShopCover(); renderItems();
+}
+function coverAddPicture(f) {
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth || 1200, img.naturalHeight || 1200));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round((img.naturalWidth || 1200) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 1200) * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    const im = { jpg: c.toDataURL('image/jpeg', 0.85).split(',')[1], w: c.width, h: c.height };
+    const cv = SHOPCOV = cleanCover(shopCov()) || COVER_DEF(), bw = 2.5, bh = 2.5 * c.height / c.width;
+    cv.extras.push({ t: 'image', box: [4.0, 2.0, bw, bh], img: im });
+    ARR_SEL = 'x' + (cv.extras.length - 1); URL.revokeObjectURL(url); saveShopCover(); renderItems();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('That picture could not be read'); };
+  img.src = url;
+}
+// the blocks you can move / size on the shop's cover: [key, box]
+function coverBlocks() {
+  const c = shopCov(), out = [['pic', c.pic.slice()], ['info', c.info.slice()], ['sign', [c.sign[0], c.sign[1], SIGN_WH[0] * c.sign[2], SIGN_WH[1] * c.sign[2]]]];
+  c.extras.forEach((x, i) => out.push(['x' + i, x.box.slice()]));
+  return out;
+}
+function setBlock(key, b, mode, was) {
+  const c = SHOPCOV = cleanCover(shopCov()) || COVER_DEF();
+  if (key === 'pic') c.pic = b; else if (key === 'info') c.info = b;
+  else if (key === 'sign') c.sign = [b[0], b[1], Math.max(0.3, b[2] / SIGN_WH[0])];
+  else { const x = c.extras[+key.slice(1)]; if (!x) return;
+    if (x.t === 'text' && mode === 'size') { const k = b[2] / Math.max(0.05, was[2]); x.size = Math.min(72, Math.max(4, x.size * k)); const [w, h] = textBox(x.text, x.size, x.bold); x.box = [b[0], b[1], w, h]; }
+    else x.box = b; }
+  coverMemo = null;
+}
+function renderArrange() {
+  let g = document.getElementById('arrange'); if (g) g.remove();
+  const pg = DOC && DOC.pages[PI]; if (!ARRANGE || !pg || !coverCustom(pg)) return;
+  g = document.createElementNS(NS, 'g'); g.id = 'arrange'; world.appendChild(g);
+  const hs = 10 / view.s;
+  for (const [key, b] of coverBlocks()) {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', b[0]); r.setAttribute('y', b[1]); r.setAttribute('width', b[2]); r.setAttribute('height', b[3]);
+    r.setAttribute('fill', 'rgba(37,99,201,.04)'); r.setAttribute('stroke', ARR_SEL === key ? '#d97706' : '#2563c9'); r.setAttribute('stroke-width', 1.5 / view.s);
+    r.setAttribute('stroke-dasharray', `${6 / view.s} ${4 / view.s}`); r.dataset.blk = key; r.dataset.mode = 'move'; r.style.cursor = 'move';
+    const h = document.createElementNS(NS, 'rect');
+    h.setAttribute('x', b[0] + b[2] - hs / 2); h.setAttribute('y', b[1] + b[3] - hs / 2); h.setAttribute('width', hs); h.setAttribute('height', hs);
+    h.setAttribute('fill', '#fff'); h.setAttribute('stroke', '#2563c9'); h.setAttribute('stroke-width', 1.5 / view.s); h.dataset.blk = key; h.dataset.mode = 'size'; h.style.cursor = 'nwse-resize';
+    g.append(r, h);
+  }
+  g.addEventListener('pointerdown', ev => {
+    const t = ev.target; if (!t.dataset || !t.dataset.blk) return;
+    ev.stopPropagation(); ev.preventDefault();
+    const key = t.dataset.blk, mode = t.dataset.mode, b0 = coverBlocks().find(([k]) => k === key)[1], p0 = toPaper(ev);
+    ARR_SEL = key; sel = null; let moved = false;
+    const W = DOC.width || 11, H = DOC.height || 8.5;
+    const mv = e => {
+      const p = toPaper(e), dx = p[0] - p0[0], dy = p[1] - p0[1]; moved = true;
+      let b = b0.slice();
+      if (mode === 'move') { b[0] = Math.min(W - 0.3, Math.max(0.3 - b[2], b[0] + dx)); b[1] = Math.min(H - 0.2, Math.max(0.2 - b[3], b[1] + dy)); }
+      else { let w = Math.max(0.3, b0[2] + dx), h = Math.max(0.2, b0[3] + dy);
+        if (key !== 'pic' && key !== 'info') { const k = Math.max(w / b0[2], h / b0[3]); w = b0[2] * k; h = b0[3] * k; }
+        b[2] = w; b[3] = h; }
+      setBlock(key, b, mode, b0); if (key === 'pic') renderLines(); renderItems();
+    };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (moved) saveShopCover(); renderItems(); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  });
+}
+document.addEventListener('keydown', e => {
+  if (!ARRANGE || !DOC || !coverCustom(DOC.pages[PI])) return;
+  if (document.activeElement && /input|textarea|select/i.test(document.activeElement.tagName)) return;   // (typing - review 12)
+  if (e.key === 'Escape') { ARRANGE = false; ARR_SEL = null; renderItems(); try { renderProps(); } catch (x) {} return; }
+  if (!ARR_SEL || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+  if (!/^x\d+$/.test(ARR_SEL)) { e.preventDefault(); e.stopPropagation(); return; }    // (a block, never a markup - review 11)
+  if (document.activeElement && /input|textarea|select/i.test(document.activeElement.tagName)) return;
+  const c = SHOPCOV = cleanCover(shopCov()) || COVER_DEF(); c.extras.splice(+ARR_SEL.slice(1), 1); ARR_SEL = null;
+  e.preventDefault(); e.stopPropagation(); saveShopCover(); renderItems();
+}, true);
 function pageViews(pg) {
-  if (!SET.cover || !isCover(pg)) return pg.views || [];
-  const src = coverChoices().find(p => noRev(p.name) === noRev(SET.cover));
-  const v = src && src.views.find(x => (x.lines || []).length && Array.isArray(x.box));
+  if (!isCover(pg) || !(SET.cover || coverBig(pg))) return pg.views || [];
+  const src = SET.cover ? coverChoices().find(p => noRev(p.name) === noRev(SET.cover)) : null;
+  const v = (src && src.views.find(x => (x.lines || []).length && Array.isArray(x.box))) || (coverBig(pg) && (pg.views || []).find(x => (x.lines || []).length && Array.isArray(x.box)));
   if (!v) return pg.views || [];
-  if (coverMemo && coverMemo.v === v && coverMemo.pg === pg) return coverMemo.out;
-  const T = (pg.views && pg.views[0] && pg.views[0].box) || COVER_BOX;
+  const T = coverCustom(pg) ? shopCov().pic.slice() : coverBig(pg) ? COVER_BIG : (pg.views && pg.views[0] && pg.views[0].box) || COVER_BOX;
+  if (coverMemo && coverMemo.v === v && coverMemo.pg === pg && coverMemo.T === T.join(',')) return coverMemo.out;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const [, f] of v.lines) for (let k = 0; k + 1 < f.length; k += 2) {
     if (!isFinite(f[k]) || !isFinite(f[k + 1])) continue;
@@ -1565,7 +1900,7 @@ function pageViews(pg) {
   const lines = v.lines.map(([c, f]) => [c, f.map((n, k) => r4(n * sc + (k % 2 ? oy : ox)))]);
   const out = [{ box: T.slice(), scale: (v.scale || 0) * sc, scene: v.scene, p3d: true, lines,
     paint: v.paint, pbox: [v.box[0] * sc + ox, v.box[1] * sc + oy, v.box[2] * sc, v.box[3] * sc] }];
-  coverMemo = { v, pg, out };
+  coverMemo = { v, pg, out, T: T.join(',') };
   return out;
 }
 function renderLines() {
@@ -1603,6 +1938,7 @@ function renderLines() {
 }
 const BB = {};
 function renderItems() {
+  try { renderArrange(); } catch (e) { console.error(e); }
   const g = $('items'); g.textContent = '';
   const pg = DOC.pages[PI];
   // sheet border and sheet name
@@ -1728,12 +2064,15 @@ function drawSigns(pg, R) {
   if (!/^cover/i.test(pg.name)) return;
   for (const k of ['1', '2']) {
     const sg = SIGN[k]; if (!sg) continue;
-    const y = SIGN_LINES[k] / 72, x0 = 22 / 72, x1 = 236 / 72, top = y - 26 / 72;
+    // (the shop's own cover: the signature block moved / sized as a whole)
+    const cs = coverCustom(pg) ? shopCov().sign : null, S = cs ? cs[2] : 1;
+    const P = (px, py) => cs ? [cs[0] + (px - SIGN_O[0]) * S, cs[1] + (py - SIGN_O[1]) * S] : [px, py];
+    const [x0, y] = P(22 / 72, SIGN_LINES[k] / 72), x1 = P(236 / 72, 0)[0], top = y - 26 / 72 * S;
     if (sg.sig && R.image) {
-      const bw = x1 - x0, bh = y - 1.5 / 72 - top, kk = Math.min(bw / sg.sig.w, bh / sg.sig.h);
-      R.image(sg.sig, 'sign' + k, [sg.sig.w * kk, 0, 0, sg.sig.h * kk, x0, y - 1.5 / 72 - sg.sig.h * kk], null);
+      const bw = x1 - x0, bh = y - 1.5 / 72 * S - top, kk = Math.min(bw / sg.sig.w, bh / sg.sig.h);
+      R.image(sg.sig, 'sign' + k, [sg.sig.w * kk, 0, 0, sg.sig.h * kk, x0, y - 1.5 / 72 * S - sg.sig.h * kk], null);
     }
-    R.text(sg.date || '', 268 / 72, y - 2 / 72, 8, 'br', 0, { color: INK, serif: true });
+    R.text(sg.date || '', P(268 / 72, 0)[0], y - 2 / 72 * S, 8 * S, 'br', 0, { color: INK, serif: true });
   }
 }
 function signField(fld) {
@@ -1806,20 +2145,67 @@ function renderPage() {
 }
 
 // ---------- snapping to the drawing ----------
-let SNAP = new Map(); const CELL = 0.1;
+// (Timberline list, Dec 10 + plan views: hard snapping to corners, intersections and midpoints; loose snapping onto any
+//  line between them. A snapped point carries its kind: 'end' (a corner), 'cross', 'mid' or 'line'. Only a corner counts
+//  as snapped for the hand-dimension check after a re-run - the rest were never on a corner)
+let SNAP = new Map(), SNAPX = new Map(), SEGG = new Map(), SEGS = []; const CELL = 0.1, SCELL = 0.25;
 function buildSnaps() {
-  SNAP = new Map();
-  const add = (x, y) => { const k = Math.floor(x / CELL) + ',' + Math.floor(y / CELL); (SNAP.get(k) || SNAP.set(k, []).get(k)).push([x, y]); };
-  for (const v of DOC.pages[PI].views) for (const [, f] of v.lines) for (let k = 0; k < f.length; k += 2) add(f[k], f[k + 1]);
+  SNAP = new Map(); SNAPX = new Map(); SEGG = new Map(); SEGS = [];
+  const add = (g, x, y, k) => { const c = Math.floor(x / CELL) + ',' + Math.floor(y / CELL); (g.get(c) || g.set(c, []).get(c)).push(k ? [x, y, k] : [x, y]); };
+  const t0 = performance.now();
+  for (const v of DOC.pages[PI].views) for (const [, f] of v.lines) {
+    for (let k = 0; k + 1 < f.length; k += 2) add(SNAP, f[k], f[k + 1]);
+    for (let k = 0; k + 3 < f.length; k += 2) {
+      const s = [f[k], f[k + 1], f[k + 2], f[k + 3]], L = Math.hypot(s[2] - s[0], s[3] - s[1]);
+      if (L < 1e-4) continue;
+      const i = SEGS.push(s) - 1;
+      if (L > 0.06) add(SNAPX, (s[0] + s[2]) / 2, (s[1] + s[3]) / 2, 'mid');
+      const x0 = Math.floor(Math.min(s[0], s[2]) / SCELL), x1 = Math.floor(Math.max(s[0], s[2]) / SCELL), y0 = Math.floor(Math.min(s[1], s[3]) / SCELL), y1 = Math.floor(Math.max(s[1], s[3]) / SCELL);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) continue;
+      for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) { const c = cx + ',' + cy; (SEGG.get(c) || SEGG.set(c, []).get(c)).push(i); }
+    }
+  }
+  // (where two lines cross - not at a corner they share; at most 80 lines a cell and a quarter second for the page)
+  const seen = new Set();
+  for (const [c, ids] of SEGG) {
+    if (performance.now() - t0 > 250) break;
+    const [cx, cy] = c.split(',').map(Number), n = Math.min(ids.length, 80);
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      const p = SEGS[ids[a]], q = SEGS[ids[b]], d1x = p[2] - p[0], d1y = p[3] - p[1], d2x = q[2] - q[0], d2y = q[3] - q[1], den = d1x * d2y - d1y * d2x;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((q[0] - p[0]) * d2y - (q[1] - p[1]) * d2x) / den, u = ((q[0] - p[0]) * d1y - (q[1] - p[1]) * d1x) / den;
+      if (t < 1e-3 || t > 1 - 1e-3 || u < 1e-3 || u > 1 - 1e-3) continue;
+      const x = p[0] + d1x * t, y = p[1] + d1y * t;
+      if (Math.floor(x / SCELL) !== cx || Math.floor(y / SCELL) !== cy) continue;
+      const kk = Math.round(x * 1000) + ',' + Math.round(y * 1000); if (seen.has(kk)) continue; seen.add(kk);
+      add(SNAPX, x, y, 'cross');
+    }
+  }
 }
 function snap(p) {
   const tol = 9 / view.s; let best = null, bd = tol;
   const cx = Math.floor(p[0] / CELL), cy = Math.floor(p[1] / CELL), rr = Math.ceil(tol / CELL);
+  // corners first, then crossings and midpoints (a little closer needed), then onto a line
   for (let i = -rr; i <= rr; i++) for (let j = -rr; j <= rr; j++) {
     for (const q of SNAP.get((cx + i) + ',' + (cy + j)) || []) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = q; } }
   }
+  if (best) { const r = [best[0], best[1]]; r.k = 'end'; return r; }
+  bd = 7 / view.s;
+  for (let i = -rr; i <= rr; i++) for (let j = -rr; j <= rr; j++) {
+    for (const q of SNAPX.get((cx + i) + ',' + (cy + j)) || []) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) * (q[2] === 'cross' ? 0.9 : 1) + (q[2] === 'mid' ? 1e-6 : 0); if (d < bd) { bd = d; best = q; } }
+  }
+  if (best) { const r = [best[0], best[1]]; r.k = best[2]; return r; }
+  bd = 6 / view.s;
+  const sx = Math.floor(p[0] / SCELL), sy = Math.floor(p[1] / SCELL);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const id of SEGG.get((sx + i) + ',' + (sy + j)) || []) {
+    const s = SEGS[id], vx = s[2] - s[0], vy = s[3] - s[1], l2 = vx * vx + vy * vy;
+    const t = Math.max(0, Math.min(1, ((p[0] - s[0]) * vx + (p[1] - s[1]) * vy) / l2)), x = s[0] + vx * t, y = s[1] + vy * t, d = Math.hypot(x - p[0], y - p[1]);
+    if (d < bd) { bd = d; best = [x, y]; }
+  }
+  if (best) best.k = 'line';
   return best;
 }
+const isCorner = S => !!S && S.k === 'end';
 // ---------- your dimensions after a re-run (same rules as desdim/hand_check.py) ----------
 // a hand dimension whose points no longer sit on a corner of the drawing is out of date; where the corner just moved
 // along the dimension (a drawer front made taller), that corner is offered as the fix - never applied without a click
@@ -2016,6 +2402,12 @@ function doUndo(stackA, stackB) {
 let nid = Date.now() % 100000;
 const newId = () => 'm' + (nid++).toString(36);
 function addItem(it) { it.id = newId(); it.color = color; change(o => o.added.push(it)); sel = 'my:' + it.id; renderSel(); renderProps(); }
+// your markup to the front (+1) or back (-1) of your markups - their order is the order they're drawn in
+function orderSel(dir) {
+  if (!sel || !sel.startsWith('my:')) return; const id = sel.slice(3);
+  change(o => { const k = o.added.findIndex(x => x.id === id); if (k < 0) return; const [x] = o.added.splice(k, 1); if (dir > 0) o.added.push(x); else o.added.unshift(x); });
+  renderSel(); renderProps();
+}
 function deleteSel() {
   if (!sel) return; const [src, id] = sel.split(':');
   if (src === 'ad' && DOC.pages[PI].fixed) { toast(/^Revision Notes/.test(DOC.pages[PI].name) ? 'The Revision Notes page is made fresh each time the sheets are made - its lines can\'t be deleted here.' : 'Lines on the Job Check page can\'t be deleted here - mark them "OK - meant" in INTC Job Check (or just ignore them).'); return; }
@@ -2054,15 +2446,35 @@ ed.addEventListener('blur', () => setTimeout(() => { if (edCtx && Date.now() - e
 let drag = null, spaceDown = false;
 let lastPick = null, stepped = null;      // (where the last select click was, on screen - for stepping through stacked items)
 function marker(p, kind) {
-  const g = $('preview'); const old = g.querySelector('.snapmark'); if (old) old.remove();
+  const g = $('preview'); g.querySelectorAll('.snapmark').forEach(e => e.remove());
+  const st = $('stage'); if (st) st.classList.toggle('snapping', !!p);
   if (!p) return;
-  const r = document.createElementNS(NS, 'rect'), s = 7 / view.s;
-  r.setAttribute('class', 'snapmark'); r.setAttribute('x', p[0] - s / 2); r.setAttribute('y', p[1] - s / 2); r.setAttribute('width', s); r.setAttribute('height', s);
-  r.setAttribute('fill', 'none'); r.setAttribute('stroke', kind ? '#16a34a' : '#2563c9'); r.setAttribute('stroke-width', 1.4 / view.s); g.appendChild(r);
+  // (its shape says what it snapped to: a square a corner, an X a crossing, a triangle a midpoint, a circle a line)
+  // (Dec 11, user: the snap was hard to see under the crosshair - twice the size, a white halo so it shows on the
+  //  lines, a light fill, a small word beside it, and the crosshair hidden while it's snapped: the mark is the cursor)
+  const s = 14 / view.s, k = p.k || 'end', col = kind ? '#16a34a' : '#2563c9';
+  const shape = () => { let r;
+    if (k === 'end') { r = document.createElementNS(NS, 'rect'); r.setAttribute('x', p[0] - s / 2); r.setAttribute('y', p[1] - s / 2); r.setAttribute('width', s); r.setAttribute('height', s); }
+    else if (k === 'line') { r = document.createElementNS(NS, 'circle'); r.setAttribute('cx', p[0]); r.setAttribute('cy', p[1]); r.setAttribute('r', s / 2.4); }
+    else { r = document.createElementNS(NS, 'path'); const h = s / 2;
+      r.setAttribute('d', k === 'cross' ? `M${p[0] - h} ${p[1] - h}L${p[0] + h} ${p[1] + h}M${p[0] + h} ${p[1] - h}L${p[0] - h} ${p[1] + h}` : `M${p[0]} ${p[1] - h}L${p[0] + h} ${p[1] + h * 0.8}L${p[0] - h} ${p[1] + h * 0.8}Z`); }
+    r.setAttribute('class', 'snapmark'); r.dataset.k = k; return r; };
+  const halo = shape(); halo.setAttribute('fill', 'none'); halo.setAttribute('stroke', '#fff'); halo.setAttribute('stroke-width', 4.5 / view.s); halo.setAttribute('stroke-linejoin', 'round'); halo.dataset.halo = '1';
+  const r = shape(); r.setAttribute('fill', k === 'cross' ? 'none' : col); r.setAttribute('fill-opacity', '.18'); r.setAttribute('stroke', col); r.setAttribute('stroke-width', 2 / view.s); r.setAttribute('stroke-linejoin', 'round');
+  // (the exact point: a dot in the middle)
+  const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('cx', p[0]); dot.setAttribute('cy', p[1]); dot.setAttribute('r', 1.6 / view.s); dot.setAttribute('fill', col); dot.setAttribute('class', 'snapmark'); dot.dataset.dot = '1';
+  // (what it snapped to, in a word)
+  const word = { end: 'corner', cross: 'crossing', mid: 'middle', line: 'on line' }[k] || '';
+  const fs = 10.5 / view.s, tx = p[0] + s * 0.75, ty = p[1] + s * 1.25;
+  const lb = document.createElementNS(NS, 'text'); lb.textContent = word; lb.setAttribute('x', tx); lb.setAttribute('y', ty);
+  lb.setAttribute('font-size', fs); lb.setAttribute('font-family', 'Inter, system-ui, sans-serif'); lb.setAttribute('font-weight', '600');
+  lb.setAttribute('fill', col); lb.setAttribute('stroke', '#fff'); lb.setAttribute('stroke-width', 3 / view.s); lb.setAttribute('paint-order', 'stroke');
+  lb.setAttribute('class', 'snapmark'); lb.dataset.word = '1';
+  for (const e of [halo, r, dot, lb]) { e.setAttribute('pointer-events', 'none'); g.appendChild(e); }
 }
 function previewItem(it) {
-  const g = $('preview'); const keep = g.querySelector('.snapmark'); g.textContent = ''; if (!it) { if (keep) g.appendChild(keep); return; }
-  const pg = document.createElementNS(NS, 'g'); pg.setAttribute('opacity', '.85'); g.appendChild(pg); drawItem({ ...it, color: '#2563c9' }, svgBackend(pg)); if (keep) g.appendChild(keep);
+  const g = $('preview'); const keep = [...g.querySelectorAll('.snapmark')]; g.textContent = ''; if (!it) { keep.forEach(e => g.appendChild(e)); return; }
+  const pg = document.createElementNS(NS, 'g'); pg.setAttribute('opacity', '.85'); g.appendChild(pg); drawItem({ ...it, color: '#2563c9' }, svgBackend(pg)); keep.forEach(e => g.appendChild(e));
 }
 function dimFrom(a, b, c) {
   // horizontal when the cursor is above/below the two points, vertical when it is beside them
@@ -2137,8 +2549,8 @@ svg.addEventListener('pointerdown', ev => {
     previewItem({ t: 'label', target: tg, box: [P[0], P[1], 0.4, 0.12], text: '', size: 8 }); return;
   }
   if (tool === 'dim') {
-    if (!draft) draft = { a: S, sa: !!S0 };
-    else if (!draft.b) { if (Math.hypot(S[0] - draft.a[0], S[1] - draft.a[1]) > 1e-4) { draft.b = S; draft.sb = !!S0; } }
+    if (!draft) draft = { a: S, sa: isCorner(S0) };
+    else if (!draft.b) { if (Math.hypot(S[0] - draft.a[0], S[1] - draft.a[1]) > 1e-4) { draft.b = S; draft.sb = isCorner(S0); } }
     else {
       // (which ends landed on a corner of the drawing: only those are checked after a re-run)
       const d = dimFrom(draft.a, draft.b, P); d.sa = draft.sa; d.sb = draft.sb; draft = null; previewItem(null); addItem(d);
@@ -2276,6 +2688,9 @@ svg.addEventListener('dblclick', ev => {
   if (stepped && Date.now() - stepped.t < 700) { sel = stepped.from; stepped = null; renderSel(); renderProps(); }
   const nk = dimNumAt(ev, toPaper(ev));
   if (nk) { editText(nk); return; }
+  // (a finish schedule cell: type over it - whatever layer is locked; back to Mozaik's text when it's typed back)
+  const tc = tableCellAt(toPaper(ev));
+  if (tc) { openEditor(tc.p, tc.text, tc.pt || 7, v => change(o => { const m = (o.cells ||= {}); if (v === tc.orig) delete m[tc.key]; else m[tc.key] = v; })); return; }
   const g = ev.target.closest && ev.target.closest('#items g[data-key]'); if (!g) return;
   editText(g.dataset.key);
 });
@@ -2310,6 +2725,7 @@ document.addEventListener('keydown', e => {
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); doUndo(redo, undo); return; }
   if (mod) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); return; }
+  if ((e.key === ']' || e.key === '[') && sel && sel.startsWith('my:')) { e.preventDefault(); orderSel(e.key === ']' ? 1 : -1); return; }
   if (e.key === 'Escape') { draft = null; previewItem(null); sel = null; renderSel(); renderProps(); setTool('select'); return; }
   if (e.key === 'Enter' && sel) { editText(sel); e.preventDefault(); return; }
   if (e.key === 'PageDown') { goPage(PI + 1); return; } if (e.key === 'PageUp') { goPage(PI - 1); return; }
@@ -2372,7 +2788,7 @@ function renderPages() {
     if (sc) { const a = curB.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) curB.scrollIntoView({ block: 'nearest' }); }
   }
 }
-function goPage(i) { if (i < 0 || i >= DOC.pages.length || i === PI) return; closeEditor(true); PI = i; sel = null; draft = null; renderPage(); }
+function goPage(i) { if (i < 0 || i >= DOC.pages.length || i === PI) return; closeEditor(true); PI = i; sel = null; draft = null; ARRANGE = false; ARR_SEL = null; renderPage(); }
 $('pageSelect').onchange = e => goPage(+e.target.value);
 const KIND = { dim: 'Dimension', label: 'Label', text: 'Note', path: 'Line', line: 'Line', rect: 'Box', ellipse: 'Circle', cloud: 'Revision cloud', table: 'Table' };
 function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const k in attrs) k === 'class' ? e.className = attrs[k] : k.startsWith('on') ? e[k] = attrs[k] : e.setAttribute(k, attrs[k]); e.append(...kids); return e; }
@@ -2428,6 +2844,12 @@ function renderProps() {
       row.append(el('button', { class: 'btn', onclick: () => change(oo => { delete oo.nums[nb.tag]; }) }, 'Put back as SheetSmith drew it'));
     else if (src === 'ad' && (o.moved[id] || o.text[id] !== undefined))
       row.append(el('button', { class: 'btn', onclick: () => change(oo => { for (const r of riders('ad:' + id)) delete oo.moved[r.id]; delete oo.moved[id]; delete oo.text[id]; }) }, 'Put back as SheetSmith drew it'));
+    // (Joseph, Dec 9: your markups can go in front of or behind one another)
+    if (src === 'my') {
+      const k = o.added.findIndex(x => x.id === id), n = o.added.length;
+      row.append(el('button', Object.assign({ class: 'btn', id: 'toFront', title: 'In front of your other markups (])', onclick: () => orderSel(1) }, k === n - 1 ? { disabled: '' } : {}), 'Bring to front'),
+                 el('button', Object.assign({ class: 'btn', id: 'toBack', title: 'Behind your other markups ([)', onclick: () => orderSel(-1) }, k === 0 ? { disabled: '' } : {}), 'Send to back'));
+    }
     row.append(el('button', { class: 'btn danger', onclick: deleteSel }, 'Delete'));
     P.append(row);
     if (it.t === 'dim') P.append(el('p', { class: 'note' }, it.tc ? 'Drag the line to slide it in or out (its witness points stay on the drawing). Drag the number to put it anywhere - hold Shift to keep it level or plumb.'
@@ -2466,6 +2888,26 @@ function renderProps() {
       s2.onchange = () => { const m = $('coverSel'); fillCoverSel(); m.value = s2.value; m.dispatchEvent(new Event('change')); };
       P.append(s2, el('p', { class: 'note' }, 'Pick any 3D view of this job. It fills the cover and is kept when the sheets are made again.'));
     }
+    P.append(el('div', { class: 'eyebrow', style: 'margin-top:14px' }, 'Cover layout'));
+    const s3 = el('select', { id: 'coverLaySel2', 'aria-label': 'Cover layout' });
+    s3.append(new Option('Standard', 'standard'), new Option('Big picture + job info', 'big'), new Option('Arranged by the shop', 'custom'));
+    s3.value = SET.coverlay;
+    s3.onchange = () => { const m = $('coverLaySel'); m.value = s3.value; m.dispatchEvent(new Event('change')); };
+    P.append(s3);
+    if (SET.coverlay === 'custom') {
+      const row = el('div', { class: 'btnrow', style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px' });
+      const b1 = el('button', { class: 'btn', id: 'arrBtn', type: 'button' }, ARRANGE ? 'Done arranging' : SHOPCOV_OK ? 'Arrange the cover' : window.SHOP_COVER ? 'Reading the shop\'s cover...' : 'Arrange it in the SheetSmith app');
+      if (!SHOPCOV_OK) b1.disabled = true;
+      b1.onclick = () => { if (!SHOPCOV_OK) return; ARRANGE = !ARRANGE; ARR_SEL = null; sel = null; renderItems(); renderProps(); };
+      row.append(b1);
+      if (ARRANGE) {
+        const b2 = el('button', { class: 'btn', id: 'arrText', type: 'button' }, 'Add text'); b2.onclick = coverAddText;
+        const b3 = el('button', { class: 'btn', id: 'arrPic', type: 'button' }, 'Add picture'); b3.onclick = () => $('arrPicIn').click();
+        const b4 = el('button', { class: 'btn', id: 'arrReset', type: 'button' }, 'Start over'); b4.onclick = () => { if (!confirm("Put the shop's cover back to the default? Your added text and pictures come off every job's cover.")) return; SHOPCOV = null; ARR_SEL = null; coverMemo = null; saveShopCover(); renderLines(); renderItems(); };
+        row.append(b2, b3, b4);
+      }
+      P.append(row, el('p', { class: 'note' }, ARRANGE ? 'Drag a block to move it, its corner to size it. Click an added text or picture and press Delete to take it off. Kept for every job of the shop.' : "This shop's own cover - the same on every job."));
+    }
   }
   const movedHere = hcMoved(pg).filter(d => !hcPage(pg)[d.id]);
   if (movedHere.length) {
@@ -2496,6 +2938,15 @@ function renderProps() {
   }
   sheetQuestions(P, pg);
   if (/^cover/i.test(pg.name)) signProps(P);
+  // (Joseph, Dec 9: pick an item from a list - handy where things sit on top of each other)
+  { const mine = (o.added || []).slice().reverse();
+    if (mine.length) {
+      const nm = it => it.t === 'dim' ? 'Dimension ' + (it.text || '') : it.t === 'text' ? 'Text "' + String(it.text || '').slice(0, 28) + '"' : it.t === 'label' ? 'Label "' + String(it.text || '').slice(0, 28) + '"' : it.t === 'cloud' ? 'Cloud' : it.t === 'rect' ? 'Box' : it.t === 'line' || it.t === 'path' ? 'Line' : it.t === 'pin' ? 'Question' : 'Markup';
+      const dl = el('details', { class: 'keysbox', id: 'itemList' }, el('summary', {}, `Your markups on this sheet (${mine.length})`));
+      for (const it of mine) dl.append(el('button', { class: 'btn', style: 'display:block;width:100%;text-align:left;margin-top:4px', 'data-id': it.id, onclick: () => { sel = 'my:' + it.id; renderSel(); renderProps(); } }, nm(it)));
+      dl.append(el('p', { class: 'note' }, 'Top of the list = in front. Pick one to select it; Bring to front / Send to back (or ] and [) change the order.'));
+      P.append(dl);
+    } }
   P.append(el('div', { class: 'eyebrow', style: 'margin-top:14px' }, 'Show on this sheet'));
   const lt = el('div', { class: 'layers', role: 'list' });
   for (const [l, name] of LAYERS) {
@@ -2627,6 +3078,10 @@ function applySettings(v) {
   if (typeof v.color === 'boolean' && v.color !== SET.color) { SET.color = v.color; redraw = true; }
   if (typeof v.matplan === 'boolean' && v.matplan !== SET.matplan) { SET.matplan = v.matplan; redraw = true; }
   if (typeof v.caps === 'boolean' && v.caps !== SET.caps) { SET.caps = v.caps; redraw = true; }
+  if (typeof v.numsz === 'string' && NUMSZ[v.numsz] && v.numsz !== SET.numsz) { SET.numsz = v.numsz; redraw = true; }
+  if ((v.numstyle === 'tag' || v.numstyle === 'plain') && v.numstyle !== SET.numstyle) { SET.numstyle = v.numstyle; redraw = true; }
+  if (typeof v.coverlay === 'string' && COVER_LAYOUTS.includes(v.coverlay) && v.coverlay !== SET.coverlay) { SET.coverlay = v.coverlay; coverMemo = null; redraw = true; }
+  if ('coverarr' in v && JSON.stringify(v.coverarr) !== JSON.stringify(SET.coverarr)) { SET.coverarr = v.coverarr && typeof v.coverarr === 'object' ? v.coverarr : null; coverMemo = null; redraw = true; }
   if (typeof v.cover === 'string' && v.cover.slice(0, 200) !== SET.cover) { SET.cover = v.cover.slice(0, 200); redraw = true; }
   if ('addr' in v && typeof v.addr === 'string' && v.addr !== SET.addr) { SET.addr = v.addr.slice(0, 400); redraw = true; }
   if ('fv' in v) { const f2 = fvClean(v.fv); if (JSON.stringify(f2) !== JSON.stringify(SET.fv)) { SET.fv = f2; redraw = true; } fvFill(); }
@@ -2641,7 +3096,7 @@ function applySettings(v) {
       b64(v.logo.png) ? { png: v.logo.png } : {}, b64(v.logo.mask) && +v.logo.mw > 0 && +v.logo.mh > 0 ? { mask: v.logo.mask, mw: +v.logo.mw, mh: +v.logo.mh } : {}) : null;
     if ((L && L.jpg) !== (SET.logo && SET.logo.jpg)) { SET.logo = L; redraw = true; }
   }
-  $('vdimSel').value = SET.vdim; $('numsChk').checked = SET.nums; $('numsNChk').checked = numsNOn(); $('colorChk').checked = SET.color; $('matPlanChk').checked = SET.matplan; $('capsChk').checked = SET.caps; colorAvail(); fillCoverSel();
+  $('vdimSel').value = SET.vdim; $('numsChk').checked = SET.nums; $('numsNChk').checked = numsNOn(); $('colorChk').checked = SET.color; $('matPlanChk').checked = SET.matplan; $('capsChk').checked = SET.caps; $('numSzSel').value = SET.numsz; $('numStySel').value = SET.numstyle; $('coverLaySel').value = SET.coverlay; colorAvail(); fillCoverSel();
   if (document.activeElement !== $('addrIn')) $('addrIn').value = SET.addr;
   $('logoDel').hidden = !SET.logo;
   if (redraw && DOC) { renderItems(); try { renderLines(); } catch (e) {} }
@@ -2704,7 +3159,7 @@ let settingsChain = Promise.resolve(), settingsRetry = null, settingsLoadedOk = 
 const settingsLoaded = new Promise(r => { settingsLoadedOk = r; });   // (no save before the shop's settings are in)
 const sj = (x) => JSON.stringify(x === undefined || x === '' ? null : x);
 const sk = (k, x) => k === 'logo' ? sj(x && x.jpg) : sj(x);          // (a logo is its picture)
-const settingKeys = (id) => id === 'logo' ? ['logo'] : ['vdim', 'nums', 'numsN', 'color', 'matplan', 'caps', 'cover', 'addr', 'fv', ...FIELDS.map(f => 'fields.' + f)];
+const settingKeys = (id) => id === 'logo' ? ['logo'] : ['vdim', 'nums', 'numsN', 'color', 'matplan', 'caps', 'cover', 'addr', 'fv', 'numsz', 'numstyle', 'coverlay', 'coverarr', ...FIELDS.map(f => 'fields.' + f)];
 const settingGet = (o, k) => k.startsWith('fields.') ? (o.fields || {})[k.slice(7)] : o[k];
 const settingSet = (o, k, v) => { if (k.startsWith('fields.')) { o.fields = Object.assign({}, o.fields || {}); if (v == null || v === '') delete o.fields[k.slice(7)]; else o.fields[k.slice(7)] = v; } else o[k] = v; };
 // (settings changed here but not yet in the store are remembered in this browser with the stored value they were
@@ -2719,8 +3174,9 @@ function settingsMarkBase() {
 const settingsChanged = (id) => settingKeys(id).filter(k => settingsBase[k] !== undefined && sk(k, settingGet(SET, k)) !== settingsBase[k]);
 let settingsTries = 0;
 function saveSettings() {
-  try { localStorage.setItem('adsheet:' + DOC.job + ':settings', JSON.stringify(SET)); } catch (e) {}
-  { const un = unsavedGet(); for (const id of ['sheet', 'logo']) for (const k of settingsChanged(id)) if (!(k in un)) un[k] = settingsBase[k]; unsavedPut(un); }
+  // (the cover's pictures stay out of this browser's copies - they'd fill its storage; review 12)
+  try { localStorage.setItem('adsheet:' + DOC.job + ':settings', JSON.stringify(Object.assign({}, SET, { coverarr: undefined }))); } catch (e) {}
+  { const un = unsavedGet(); for (const id of ['sheet', 'logo']) for (const k of settingsChanged(id)) if (!(k in un) && k !== 'coverarr') un[k] = settingsBase[k]; unsavedPut(un); }
   if (!db) return settingsChain;
   settingsChain = settingsChain.then(async () => {
     await settingsLoaded;
@@ -3147,6 +3603,9 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   $('coverSel').addEventListener('change', e => { SET.cover = e.target.value; coverMemo = null; sel = null; renderItems(); try { renderLines(); } catch (x) {} try { renderProps(); } catch (x) {} saveSettings(); toast(SET.cover ? 'Cover picture: ' + SET.cover : 'Cover picture as made'); });
   $('matPlanChk').addEventListener('change', e => { SET.matplan = e.target.checked; sel = null; renderItems(); saveSettings(); toast(SET.matplan ? 'Materials box shown on the plans' : 'Materials box hidden on the plans'); });
   $('capsChk').addEventListener('change', e => { SET.caps = e.target.checked; renderItems(); saveSettings(); toast(SET.caps ? 'Notes and materials in capitals' : 'Notes and materials as typed in Mozaik'); });
+  $('numSzSel').addEventListener('change', e => { SET.numsz = NUMSZ[e.target.value] ? e.target.value : 'normal'; renderItems(); saveSettings(); });
+  $('numStySel').addEventListener('change', e => { SET.numstyle = e.target.value === 'plain' ? 'plain' : 'tag'; sel = null; renderItems(); saveSettings(); });
+  $('coverLaySel').addEventListener('change', e => { SET.coverlay = COVER_LAYOUTS.includes(e.target.value) ? e.target.value : 'standard'; coverMemo = null; ARRANGE = false; ARR_SEL = null; renderItems(); try { renderLines(); } catch (x) {} try { renderProps(); } catch (x) {} saveSettings(); });
   $('numsChk').addEventListener('change', e => {
     // (the N switch keeps what it showed: a job that never set it followed the C switch until now)
     if (SET.numsN === null || SET.numsN === undefined) SET.numsN = SET.nums;
@@ -3183,6 +3642,8 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
     img.onerror = () => { URL.revokeObjectURL(url); toast('That picture could not be read'); };
     img.src = url; e.target.value = '';
   });
+  $('arrPicIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) coverAddPicture(f); e.target.value = ''; });
+  setTimeout(loadShopCover, 0);
   $('logoDel').addEventListener('click', () => { SET.logo = null; $('logoDel').hidden = true; renderItems(); saveSettings(); toast('Logo removed'); });
   let fieldT = null;
   const setField = (k, v) => { if (v) SET.fields[k] = v.slice(0, 60); else delete SET.fields[k]; };
@@ -3406,7 +3867,8 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   const hdr = document.querySelector('header');
   const bar = document.createElement('div'); bar.className = 'crewbar';
   bar.innerHTML = `
-    <a id="crewJobs" target="_top" href="${esc(window.CREW_JOBS_URL || '#')}">&larr; Jobs</a>
+    <a id="crewJobs" target="_top" href="${esc(window.CREW_JOBS_URL || '#')}" aria-label="All jobs">&larr; Jobs</a>
+    <nav class="crewtabs" aria-label="This job"><a class="on" aria-current="page">Sheets</a>${window.CREW_CUTS_URL ? `<a id="crewCutsTab" href="${esc(window.CREW_CUTS_URL)}">Cut lists <span class="count" id="crewCutCount"></span></a>` : ''}<button id="crewListBtn">Punch list <span class="count" id="crewCount"></span></button></nav>
     <span class="dock"><span class="seg mode" role="group" aria-label="What a tap does">
       <button id="mView" aria-pressed="true">View</button><button id="mPunch" aria-pressed="false">Punch</button><button id="mDraw" aria-pressed="false">Draw</button>
     </span><button id="crewNums" aria-pressed="true"><span class="full">Cabinet numbers</span><span class="short">Numbers</span></button></span>
@@ -3415,7 +3877,6 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
       <span id="crewCol"></span>
       <span class="seg" role="group" aria-label="Line size">${[0, 1, 2].map(i => `<button data-size="${i}" aria-label="${['Fine', 'Medium', 'Bold'][i]}" aria-pressed="${i === 1}"><b class="dot" style="width:${4 + i * 4}px;height:${4 + i * 4}px"></b></button>`).join('')}</span>
       <button id="crewUndo" aria-label="Undo">↶</button><button id="crewRedo" aria-label="Redo">↷</button></span>
-    <button id="crewListBtn">Punch list <span class="count" id="crewCount"></span></button>
     <button id="crewNew">New drawings are out - tap to load</button>
     <span id="crewInfo"></span><span id="crewSave"></span>`;
   hdr.appendChild(bar);
@@ -4179,6 +4640,73 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   }
   setInterval(check, 120000); document.addEventListener('visibilitychange', check);
   setMode('view'); inkBar();
+
+  // ---------- (Dec 11, user) from a cut list: the elevation a part belongs to. ?find=R4C2 (the cut list's label: room
+  // 4, cabinet C2 - Mozaik's own numbers, the same as the sheets' number tags) opens the sheet that cabinet is on - an
+  // elevation first - and rings its number; ?room=4 alone opens that room's first elevation. ?back= is the cut list to go
+  // back to; ?embed=1 is the sheet beside the cut list (side by side): only the sheet and its page / zoom controls, and
+  // the cut list tells it the next part with a message ----------
+  const QP = new URLSearchParams(location.search);
+  const EMBED = QP.get('embed') === '1';
+  let FIND = { code: QP.get('find') || '', room: QP.get('room') || '', done: false }, RING = null;
+  const parseCode = c => { const m = /^R?(\d+)\s*([CN])\s*(\d+)$/i.exec(String(c || '').trim()); return m ? { room: m[1], tag: m[2].toUpperCase() + m[3] } : null; };
+  function findTarget(code, room) {
+    if (!DOC) return null;
+    const pc = parseCode(code), rm = String((pc && pc.room) || room || '');
+    const pages = DOC.pages.map((p, i) => ({ p, i, m: /^(\d+) - .*? - ([A-Z]+)(\d+)/.exec(p.name) })).filter(x => x.m && (!rm || x.m[1] === rm));
+    const rank = x => (x.m[2] === 'E' ? 0 : x.m[2] === 'P' ? 2 : 1) * 1000 + Number(x.m[3]);
+    pages.sort((a, b) => rank(a) - rank(b));
+    if (pc) for (const x of pages) {
+      for (const [, it] of pageItems(x.p)) if (it && it.grp === 'nums' && it.t === 'rect' && it.tag === pc.tag && it.box)
+        return { i: x.i, at: [it.box[0] + it.box[2] / 2, it.box[1] + it.box[3] / 2], tag: pc.tag };
+    }
+    const e = pages.find(x => x.m[2] === 'E') || pages[0];
+    return e ? { i: e.i, at: null, tag: pc ? pc.tag : '', missing: !!pc } : null;
+  }
+  // (review H3: the message shows on the sheet itself - beside the cut list the save line is hidden, on a phone too)
+  function findMsg(text) {
+    let n = document.getElementById('crewFindNote');
+    if (!text) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement('div'); n.id = 'crewFindNote'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+    n.textContent = text; clearTimeout(findMsg.t); findMsg.t = setTimeout(() => n.remove(), 6000);
+    if (!EMBED) saveState(text);
+  }
+  function crewFind(code, room) {
+    // (the drawings not loaded yet: kept, and found once they are - review H3)
+    if (!DOC) { FIND = { code: code || '', room: room || '', done: false }; return false; }
+    const t = findTarget(code, room); FIND.done = true;
+    if (!t) { findMsg(room || code ? 'That room isn\'t on these drawings' : ''); return false; }
+    findMsg('');
+    RING = t.at ? { i: t.i, at: t.at, t0: Date.now() } : null;
+    if (t.i !== PI) goPage(t.i); else { fit(); draw(); }
+    if (t.at) {
+      // (zoomed in a little around the cabinet, so its number is easy to find)
+      const r = stage.getBoundingClientRect(), s = Math.min(fitS() * 1.8, Math.max(fitS(), 60));
+      view.s = s; view.x = r.width / 2 - t.at[0] * s; view.y = r.height / 2 - t.at[1] * s; clampView(); applyView(); draw();
+    }
+    if (t.missing) findMsg(t.tag + ' isn\'t numbered on these sheets - its room\'s first elevation');
+    return true;
+  }
+  window.crewFind = crewFind;
+  const _draw0 = draw; draw = function () { _draw0.apply(this, arguments);
+    if (!RING || RING.i !== PI || Date.now() - RING.t0 > 12000) return;
+    const k = 1 / view.s, g = document.createElementNS(NS, 'g'); g.setAttribute('transform', `translate(${RING.at[0]} ${RING.at[1]}) scale(${k})`);
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 30); c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#f59e0b'); c.setAttribute('stroke-width', 5);
+    c.setAttribute('class', 'crewRing'); g.appendChild(c); layer.appendChild(g); };
+  let PUNCH_OPEN = QP.get('punch') === '1';
+  const _rp1 = renderPage; renderPage = function () { _rp1.apply(this, arguments); if (!FIND.done && (FIND.code || FIND.room) && DOC) setTimeout(() => crewFind(FIND.code, FIND.room), 50);
+    // (the job card's Punch list tile: the sheets with the punch list open)
+    if (PUNCH_OPEN && DOC) { PUNCH_OPEN = false; setTimeout(() => { if ($c('crewList').hidden) $c('crewListBtn').click(); }, 300); } };
+  if (DOC && (FIND.code || FIND.room)) setTimeout(() => crewFind(FIND.code, FIND.room), 50);
+  // (the cut list beside it sends the next part; only from this app's own pages)
+  addEventListener('message', ev => { if (ev.origin !== location.origin || !ev.data || ev.data.crewFind !== 1) return; crewFind(ev.data.code || '', ev.data.room || ''); });
+  // (beside the cut list: tell it the drawings are ready for parts)
+  if (EMBED && parent !== window) { const ready = () => { try { parent.postMessage({ crewSheetReady: 1 }, location.origin); } catch (e) {} }; if (DOC) ready(); else { const _rp2 = renderPage; renderPage = function () { _rp2.apply(this, arguments); if (DOC && !ready.sent) { ready.sent = true; ready(); } }; } }
+  if (EMBED) document.documentElement.classList.add('crew-embed');
+  // (back to the cut list it came from - a page of this app only)
+  { const b = QP.get('back');
+    if (b && !EMBED) { try { const u = new URL(b, location.href); if (u.origin === location.origin && /\/cuts\.html$/.test(u.pathname)) {
+      const a = document.createElement('a'); a.id = 'crewBack'; a.href = u.pathname + u.search; a.textContent = '← Back to the cut list'; bar.insertBefore(a, bar.firstChild); } } catch (e) {} } }
 })();
 </script>
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>

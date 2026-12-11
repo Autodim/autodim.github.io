@@ -30,6 +30,23 @@ header a.back { font-size: 28px; line-height: 1; color: var(--accent); text-deco
 header .t { flex: 1; min-width: 0; } header .t b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header .t small { color: var(--mute); font-size: 12.5px; }
 main { padding: 10px 16px calc(40px + env(safe-area-inset-bottom)); max-width: 1100px; margin: 0 auto; }
+/* (Dec 11, user: the redesign - and as much room as possible for checking a cut list) the job's tabs in the header; an
+   open cut list uses the whole width: where it stands is a row of buttons above the pages, the pages side by side */
+.jtabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--ss-soft); flex: none; }
+.jtabs a { min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 9px; color: var(--fg); text-decoration: none; font-weight: 600; font-size: 15px; }
+.jtabs a.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+@media (max-width: 640px) { .jtabs a { padding: 0 9px; font-size: 13.5px; } header .t small { display: none; } }
+main.wide { max-width: none; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+main.wide #view { flex-direction: column; align-items: stretch; gap: 8px; } main.wide #side { order: -1; }
+main.wide #side { width: auto; position: sticky; top: 70px; z-index: 4; background: var(--bg); padding: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+main.wide #side .box { margin: 0; padding: 6px 10px; flex: 1 1 260px; } main.wide #side .box h3 { display: none; } main.wide #side .box p { margin: 0; }
+main.wide #side .act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } main.wide #side .act .sth { display: none; }
+main.wide #side .act > p { flex-basis: 100%; margin: 0; font-size: 12.5px; } main.wide #side .act > p:last-child:not([style]) { display: none; }
+main.wide #side .act button { width: auto; margin: 0; padding: 0 14px; min-height: 44px; font-size: 14px; }
+main.wide #side .act .seenb { order: 1; } main.wide #side .act .okb { order: 2; } main.wide #side .act .printb { order: 3; } main.wide #side .act .shopb { order: 4; } main.wide #side .act .need { order: 5; }
+main.wide #side .act .askp { order: 6; display: flex; gap: 6px; align-items: center; margin: 0; }
+main.wide #pgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 14px; }
+main.wide #pgs .pg { margin: 0; }
 .msg { color: var(--mute); padding: 30px 4px; line-height: 1.5; }
 .room { margin: 16px 0 6px; font-weight: 700; color: var(--mute); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
 a.cl { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; margin-bottom: 8px; color: inherit; text-decoration: none; }
@@ -37,6 +54,13 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .pill { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: var(--ss-soft); color: var(--ss-tag-grey); }
 .pill.new { background: var(--ss-blue-bg); color: var(--accent); } .pill.again { background: var(--ss-orange-bg); color: var(--ss-orange); } .pill.changes { background: var(--ss-orange-bg); color: var(--ss-orange); }
 .pill.ok { background: var(--ss-green-bg); color: var(--ok); } .pill.shop { background: var(--ok); color: #fff; }
+.pill.printed { background: #1f2933; color: #fff; } .cl .pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.act .printb { background: var(--card); color: var(--fg); border: 1px solid var(--fg); }
+.act .askp { margin-top: 10px; padding: 10px; border-radius: 11px; background: var(--ss-blue-bg); } .act .askp b { display: block; font-size: 15px; }
+/* (Dec 11) Print: only the cut list's pages, one per sheet of paper */
+#printArea { display: none; }
+@media print { @page { margin: 0.25in; } body > *:not(#printArea) { display: none !important; } #printArea { display: block !important; }
+  #printArea img { display: block; width: 100%; height: auto; max-height: 100vh; object-fit: contain; page-break-after: always; break-after: page; } #printArea img:last-child { page-break-after: auto; break-after: auto; } }
 /* the cut list itself */
 #view { display: flex; gap: 14px; align-items: flex-start; }
 #pages { flex: 1; min-width: 0; }
@@ -60,8 +84,16 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .pg svg { pointer-events: none; }
 /* one page full screen (like the sheets) */
 #fs { position: fixed; inset: 0; z-index: 50; background: #3a4048; display: flex; flex-direction: column; }
+#fs .fsbody { flex: 1; min-height: 0; display: flex; }
+#fs .fsbody > .fsstage { flex: 1; min-width: 0; }
+#fs.split .fsbody > * { flex: 1 1 50%; min-width: 0; min-height: 0; }
+#fsSheet { border: 0; border-left: 3px solid #1b2a3a; background: #fff; }
+@media (orientation: portrait) { #fs.split .fsbody { flex-direction: column; } #fsSheet { border-left: 0; border-top: 3px solid #1b2a3a; } }
+#fsFind { position: fixed; z-index: 60; width: 290px; background: var(--card); color: var(--fg); border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.35); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+#fsFind .fft { font-size: 14px; } #fsFind button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+#fsFind button[data-a="fgo"] { background: var(--accent); color: #fff; border: 0; } #fsFind .ffx { font-weight: 500; color: var(--mute); }
 .fsbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: #1b2a3a; color: #fff; }
-.fsbar button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; min-width: 44px; padding: 0 13px; border-radius: 11px; border: 0; background: #2c3e52; color: #fff; }
+.fsbar button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; min-width: 44px; padding: 0 11px; border-radius: 11px; border: 0; background: #2c3e52; color: #fff; }
 .fsbar button.on { background: #fff; color: #1b2a3a; }
 .fsclose { font-weight: 700; }
 .fspg { display: flex; align-items: center; gap: 6px; } .fspg b { font-size: 14px; min-width: 92px; text-align: center; }
@@ -86,10 +118,11 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .act button:disabled { background: #d6dadf; color: #8a96a3; }
 .legend { font-size: 12px; color: var(--mute); margin: -4px 0 10px; } .legend i { display: inline-block; width: 12px; height: 12px; background: rgba(22,163,74,.28); vertical-align: -2px; margin-right: 4px; }
 @media (max-width: 760px) { #view { flex-direction: column-reverse; } #side { width: 100%; position: static; } }
-@media (prefers-color-scheme: dark) { :root { --bg: #0f141a; --card: #1a2129; --fg: #e6eaee; --mute: #a3adb8; --line: #2f3944; --accent: #7aa2f7; color-scheme: dark; } }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f141a; --card: #1a2129; --fg: #e6eaee; --mute: #a3adb8; --line: #2f3944; --accent: #7aa2f7; color-scheme: dark; } .jtabs { background: #0b1016; } .jtabs a.on { background: #2a3440; } }
 </style></head>
 <body>
-<header><a class="back" id="back" href="./" aria-label="Back">&lsaquo;</a><div class="t"><b id="title">Cut lists</b><small id="sub"></small></div></header>
+<header><a class="back" id="back" href="./" aria-label="Back">&lsaquo;</a><div class="t"><b id="title">Cut lists</b><small id="sub"></small></div>
+<nav class="jtabs" aria-label="This job"><a id="tabSheets">Sheets</a><a class="on" id="tabCuts" aria-current="page">Cut lists</a><a id="tabPunch">Punch list</a></nav></header>
 <main id="main"><div class="msg">Loading cut lists…</div></main>
 <script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -252,6 +285,8 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const Q = new URLSearchParams(location.search), KEY = Q.get('job') || '';
+// (the job's tabs)
+$('tabSheets').href = `job.html?job=${encodeURIComponent(KEY)}`; $('tabPunch').href = `job.html?job=${encodeURIComponent(KEY)}&punch=1`;
 if (!/^[A-Za-z0-9_-]{6,60}$/.test(KEY)) location.replace('./');
 const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const auth = firebase.auth(), db = firebase.firestore(), TS = () => firebase.firestore.FieldValue.serverTimestamp();
@@ -288,7 +323,7 @@ function renderList() {
     const r = LISTS[cid], st = status(cid);
     if (r.room !== room) { h += `<div class="room">${esc(r.room || 'Room not set')}</div>`; room = r.room; }
     const n = shownN(cid);
-    h += `<a class="cl" href="?job=${encodeURIComponent(KEY)}&cid=${cid}"><div class="nm"><b>${esc(r.name)}</b><small>Version ${n}${r.sentAt ? ' · sent by office ' + esc(when(r.sentAt)) : ''}</small></div><span class="pill ${st.cls}">${esc(st.text)}</span></a>`;
+    h += `<a class="cl" href="?job=${encodeURIComponent(KEY)}&cid=${cid}"><div class="nm"><b>${esc(r.name)}</b><small>Version ${n}${r.sentAt ? ' · sent by office ' + esc(when(r.sentAt)) : ''}</small></div><span class="pills">${foreman() && printedNow(cid) ? '<span class="pill printed">Printed</span>' : ''}<span class="pill ${st.cls}">${esc(st.text)}</span></span></a>`;
   }
   $('main').innerHTML = h;
 }
@@ -338,11 +373,11 @@ const ERASE_PX = [12, 22, 40];        // (the eraser's circle, in dots on the sc
 async function openList(cid) {
   CID = cid; const r = LISTS[cid]; if (!r) { $('main').innerHTML = '<div class="msg">That cut list isn\'t here any more.</div>'; return; }
   if (!visible(cid)) { $('main').innerHTML = '<div class="msg">This cut list isn\'t in the shop yet.</div>'; return; }
-  $('back').href = `cuts.html?job=${encodeURIComponent(KEY)}`;
+  $('back').href = `cuts.html?job=${encodeURIComponent(KEY)}`; $('main').classList.add('wide');
   SHOW = SHOW || shownN(cid); DRAWN_N = r.n;
   // (opened by the foreman: the office sees he has it)
   const s = STATE[cid] || {};
-  if (foreman() && (!s.state || (s.n || 0) < r.n)) queue('cutstate', cid, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s.shopN ? { shopN: s.shopN } : {}));
+  if (foreman() && (!s.state || (s.n || 0) < r.n)) queue('cutstate', cid, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s.shopN ? { shopN: s.shopN } : {}, keepPrinted(s)));
   $('main').innerHTML = `<div id="view"><div id="pages"><div class="vers" id="vers"></div><div class="legend" id="legend" hidden></div><div id="pgs"><div class="msg">Opening the cut list…</div></div></div><div id="side"></div></div>`;
   await drawPages();
 }
@@ -369,7 +404,7 @@ async function drawPages() {
   if (my !== DRAW) return;
   $('legend').hidden = !CMP; if (CMP) $('legend').innerHTML = CMP.any ? `<i></i>Green = changed since version ${pv}` + (CMP.gone.length ? ` · no longer on it: ${esc(CMP.gone.slice(0, 8).join(', '))}${CMP.gone.length > 8 ? '…' : ''}` : '') : `Nothing found changed since version ${pv}`;
   const box = $('pgs'); box.innerHTML = ''; PAGES = []; const pages = [];
-  const W = Math.min(box.clientWidth || 800, 1400), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.min(box.clientWidth || 800, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 }), sc = W / vp1.width, vp = page.getViewport({ scale: sc * dpr });
     const d = document.createElement('div'); d.className = 'pg'; d.dataset.p = i;
@@ -455,7 +490,7 @@ async function openPage(i) {
       <span class="fspg"><button data-a="prev" aria-label="Previous page">‹</button><b id="fsNo"></b><button data-a="next" aria-label="Next page">›</button></span>
       <span class="fstools" id="fsTools"></span>
     </div>
-    <div class="fsstage" id="fsStage"><div class="fspage" id="fsPage"></div></div>
+    <div class="fsbody"><div class="fsstage" id="fsStage"><div class="fspage" id="fsPage"></div></div></div>
     <div class="fsnote" id="fsNote" hidden><textarea id="fsText" rows="3" placeholder="Type a note - or tap Say it and talk"></textarea>
       <div class="fshint" id="fsHint" hidden>Tap the 🎤 on the keyboard and talk - it types what you say.</div><div class="fsnb"><button data-a="mic" id="fsMic">🎤 Say it</button><span class="sp"></span><button data-a="ncancel">Cancel</button><button data-a="nsave" class="on">Put it on the page</button></div></div>`;
   document.body.append(ov); document.body.style.overflow = 'hidden';
@@ -464,7 +499,7 @@ async function openPage(i) {
   await fsShow(i);
 }
 function freeCanvas(F) { try { if (F.task) F.task.cancel(); } catch (e) {} if (F.cv && !F.cvCached) { F.cv.width = 0; F.cv.height = 0; } F.task = null; F.cv = null; F.cvCached = false; }
-function closePage() { if (!FS) return; window.CUT_WIPE = null; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+function closePage() { if (!FS) return; if (ED.tool === 'find') ED.tool = ED.beforeFind || 'pen'; window.CUT_WIPE = null; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
 // (user, Dec 10: turning pages was choppy - each page was drawn big while it slid in. Now every page is first drawn at
 //  screen size and kept (this page and the ones either side, drawn ahead), so a page slides in already drawn; the
 //  sharp copy for zooming in is drawn once it has stopped)
@@ -518,11 +553,60 @@ async function fsShow(i) {
   };
   F.sharpT = setTimeout(sharpen, 450);
 }
+// ---------- (Dec 11, user) a part's elevation: its label on the cut list (Mozaik's R<room><C|N><number>, e.g. R1C2 or
+// R4N1 - room 1, cabinet C2) is the same number the sheets tag the cabinet with. Tap it with 'Find on drawings', then
+// 'Go to its elevation' (the drawings, with a way back) or 'Side by side' (the drawings beside the cut list). A list
+// whose labels carry no cabinet number opens its room - from the list's room number or its name ('R4 ...') ----------
+const LABEL = /\bR(\d{1,3})\s?([CN])(\d{1,4})\b/i;
+let LAST_FIND = null; const WORDS = new Map();
+function listRoom() { const r = LISTS[CID] || {}; if (r.roomNum) return String(r.roomNum); const m = /^\s*R(\d+)\b/i.exec(r.name || ''); return m ? m[1] : ''; }
+async function findAt(F, q, ev) {
+  let words = WORDS.get(F.i + '|' + SHOW);
+  if (!words) { try { words = await pageWords(await DOC.getPage(F.i)); WORDS.set(F.i + '|' + SHOW, words); } catch (e) { words = []; } }
+  // (the nearest label within about half an inch of the tap)
+  let best = null, bd = 40;
+  for (const w of words) { const m = LABEL.exec(w.s); if (!m) continue;
+    const dx = Math.max(w.x - q[0], 0, q[0] - (w.x + w.w)), dy = Math.max(w.y - q[1], 0, q[1] - (w.y + w.h)), d = Math.hypot(dx, dy);
+    if (d < bd) { bd = d; best = { code: 'R' + m[1] + m[2].toUpperCase() + m[3], room: m[1], label: m[0] }; } }
+  LAST_FIND = best || { code: '', room: listRoom(), label: '' };
+  findPop(LAST_FIND, ev);
+}
+function findPop(f, ev) {
+  let p = document.getElementById('fsFind'); if (p) p.remove(); if (!f || !FS) return;
+  p = document.createElement('div'); p.id = 'fsFind';
+  const what = f.code ? `<b>${esc(f.code.replace(/^R\d+/, ''))}</b> in room ${esc(f.room)}` : (f.room ? `No cabinet number on this part - room ${esc(f.room)}'s drawings` : 'No cabinet number on this part');
+  p.innerHTML = `<div class="fft">${what}</div>` + (f.code || f.room ? `<button data-a="fgo">Go to its elevation</button><button data-a="fside">Side by side</button>` : '') + `<button data-a="fclose" class="ffx">Close</button>`;
+  FS.ov.append(p);
+  if (ev) { const W = innerWidth, H = innerHeight; p.style.left = Math.max(8, Math.min(W - 300, ev.clientX - 140)) + 'px'; p.style.top = Math.max(60, Math.min(H - 200, ev.clientY + 16)) + 'px'; }
+}
+addEventListener('message', ev => { if (ev.origin !== location.origin || !ev.data || ev.data.crewSheetReady !== 1) return;
+  const fr = document.getElementById('fsSheet'); if (!fr || ev.source !== fr.contentWindow) return; fr.dataset.ready = '1'; });
+const drawingsUrl = (f, extra) => `job.html?job=${encodeURIComponent(KEY)}` + (f && f.code ? `&find=${encodeURIComponent(f.code)}` : '') + `&room=${encodeURIComponent((f && f.room) || listRoom())}` + (extra || '');
+function goDrawings(f) {
+  const back = `cuts.html?job=${encodeURIComponent(KEY)}&cid=${encodeURIComponent(CID)}`;
+  location.href = drawingsUrl(f, '&back=' + encodeURIComponent(back));
+}
+// (side by side: the cut list and the drawings each get half the screen - left / right on a wide screen, top / bottom
+//  on a tall one; the next part tapped moves the drawings to it without reloading them)
+function setSplit(on, f) {
+  if (!FS) return;
+  let fr = document.getElementById('fsSheet');
+  if (!on) { FS.split = false; FS.ov.classList.remove('split'); if (fr) fr.remove(); fsTools(); fsShow(FS.i); return; }
+  // (the drawings not ready yet: the newest part waits and is sent when they are - review H3)
+  if (fr && FS.split) { const msg = { crewFind: 1, code: (f && f.code) || '', room: (f && f.room) || listRoom() };
+    if (!fr.dataset.ready) { fr.pending = msg; fr.src = drawingsUrl(f, '&embed=1'); return; }
+    try { fr.contentWindow.postMessage(msg, location.origin); } catch (e) {} return; }
+  FS.split = true; FS.ov.classList.add('split');
+  fr = document.createElement('iframe'); fr.id = 'fsSheet'; fr.title = 'Drawings'; fr.src = drawingsUrl(f, '&embed=1');
+  FS.ov.querySelector('.fsbody').append(fr);
+  fsTools(); fsShow(FS.i);
+}
 function fsShowFit() { const F = FS, st = $('fsStage'); if (!F || !st) return; F.z = 1; F.tx = ((st.clientWidth || 1000) - F.w * F.fit) / 2; F.ty = ((st.clientHeight || 700) - F.h * F.fit) / 2; fsMove(); }
 function fsMove() { const F = FS; if (F && $('fsPage')) $('fsPage').style.transform = `translate(${F.tx}px, ${F.ty}px) scale(${F.z})`; }
 function fsTools() {
   const t = $('fsTools'); if (!t || !FS) return;
-  if (!canMark() || FS.n !== SHOW) { t.innerHTML = '<span class="fsro">View only</span><button data-a="fit">Fit</button>'; return; }
+  const dw = `<span class="fssep"></span><button data-a="tool" data-t="find" class="${ED.tool === 'find' ? 'on' : ''}" aria-pressed="${ED.tool === 'find'}" title="Tap a part's label to find its cabinet on the drawings">Find part</button><button data-a="split" class="${FS.split ? 'on' : ''}" title="The drawings beside the cut list">Side by side</button>`;
+  if (!canMark() || FS.n !== SHOW) { t.innerHTML = '<span class="fsro">View only</span><button data-a="fit">Fit</button>' + dw; return; }
   const cols = ED.tool === 'hi' ? HCOL : MCOL, cur = ED.tool === 'hi' ? ED.hcolor : ED.color;
   t.innerHTML = [['pen', 'Pen'], ['hi', 'Highlighter'], ['text', 'Text'], ['erase', 'Eraser']].map(([k, n]) => `<button data-a="tool" data-t="${k}" class="${ED.tool === k ? 'on' : ''}">${n}</button>`).join('')
     // (user, Dec 10: the bar keeps its size whatever the tool - the colours keep their room (hidden for the eraser,
@@ -532,14 +616,22 @@ function fsTools() {
     + '<span class="fssep"></span><span class="fsslot" style="visibility:' + (ED.tool === 'text' ? 'hidden' : 'visible') + '">'
     + (ED.tool === 'erase' ? [0, 1, 2].map(k => `<button data-a="esize" data-s="${k}" class="sz${ED.esize === k ? ' on' : ''}" title="${['Small', 'Medium', 'Large'][k]} eraser" aria-label="${['Small', 'Medium', 'Large'][k]} eraser"><i style="width:${6 + k * 6}px;height:${6 + k * 6}px;background:none;border:2px solid currentColor"></i></button>`).join('')
       : [0, 1, 2].map(k => `<button data-a="size" data-s="${k}" class="sz${ED.size === k ? ' on' : ''}" title="${['Fine', 'Medium', 'Thick'][k]}" aria-label="${['Fine', 'Medium', 'Thick'][k]}"${ED.tool === 'text' ? ' tabindex="-1"' : ''}><i style="width:${4 + k * 4}px;height:${4 + k * 4}px"></i></button>`).join('')) + '</span>'
-    + `<span class="fssep"></span><button data-a="undo" aria-label="Undo" title="Undo (or tap twice with two fingers)">↶</button><button data-a="redo" aria-label="Redo" title="Redo">↷</button><button data-a="fit" title="Whole page">Fit</button><button data-a="finger" class="${ED.finger ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button>`;
+    + `<span class="fssep"></span><button data-a="undo" aria-label="Undo" title="Undo (or tap twice with two fingers)">↶</button><button data-a="redo" aria-label="Redo" title="Redo">↷</button><button data-a="fit" title="Whole page">Fit</button><button data-a="finger" class="${ED.finger ? 'on' : ''}" title="Draw with your finger (no Apple Pencil)">Finger</button>` + dw;
 }
 function fsAction(a, b) {
   if (!FS) return;
   if (a === 'close') return closePage();
   if (a === 'prev' && FS.i > 1) return FS.flip ? FS.flip(-1, 'y') : fsShow(FS.i - 1);
   if (a === 'next' && FS.i < DOC.numPages) return FS.flip ? FS.flip(1, 'y') : fsShow(FS.i + 1);
-  if (a === 'tool') { ED.tool = b.dataset.t; fsTools(); return; }
+  if (a === 'tool') {
+    // (Find part is a switch: tapped again it goes back to the tool before it - a view-only list has no Pen to go to)
+    if (b.dataset.t === 'find') ED.tool = ED.tool === 'find' ? (ED.beforeFind || 'pen') : (ED.beforeFind = ED.tool, 'find');
+    else ED.tool = b.dataset.t;
+    fsTools(); findPop(null); return; }
+  if (a === 'split') { setSplit(!FS.split, LAST_FIND); return; }
+  if (a === 'fgo') { const f = LAST_FIND; findPop(null); goDrawings(f); return; }
+  if (a === 'fside') { const f = LAST_FIND; findPop(null); setSplit(true, f); return; }
+  if (a === 'fclose') { findPop(null); return; }
   if (a === 'color') { if (ED.tool === 'hi') ED.hcolor = b.dataset.c; else ED.color = b.dataset.c; fsTools(); return; }
   if (a === 'size') { ED.size = +b.dataset.s; fsTools(); return; }
   if (a === 'esize') { ED.esize = +b.dataset.s; fsTools(); return; }
@@ -645,6 +737,12 @@ function fsInput(F) {
     if (FS !== F || F.flipping) return;
     if (e.pointerType === 'pen') penAt = Date.now();
     if (palm(e)) return;
+    // (Find on drawings: a tap on a part's label finds its cabinet - any finger or the Pencil, even on a list in the shop)
+    // (only a short tap with one finger / the Pencil: a pinch, a drag or a swipe still moves the page - review H1)
+    if (ED.tool === 'find') {
+      F.findTap = (!touches.size && !live && !pinch) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), q: toPage(e) } : null;
+      if (e.pointerType === 'pen') return;
+    }
     // (Text: a finger tap places the note too - the Pencil isn't needed to type)
     if (ED.tool === 'text' && canMark() && F.n === SHOW && e.pointerType === 'touch' && !touches.size && !live) {
       e.preventDefault(); F.noteAt = toPage(e); $('fsText').value = ''; $('fsHint').hidden = true; $('fsNote').hidden = false; $('fsText').focus(); return; }
@@ -653,7 +751,7 @@ function fsInput(F) {
       if (live.el) live.el.remove(); const f0 = live.first; live = null; pid = null; clearTimeout(holdT);
       touches.set(f0.id, [f0.x, f0.y]); touches.set(e.pointerId, [e.clientX, e.clientY]);
       const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; swipe = null; return; }
-    if (drawer(e) && !live && !pinch) {
+    if (ED.tool !== 'find' && drawer(e) && !live && !pinch) {
       e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (x) {}
       const q = toPage(e);
       if (ED.tool === 'erase') { live = window.CUT_WIPE = { erase: true, last: q }; pid = e.pointerId; showRing(e); eraseAt(q); return; }
@@ -666,7 +764,7 @@ function fsInput(F) {
     }
     if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
       touches.set(e.pointerId, [e.clientX, e.clientY]);
-      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; pan = null; swipe = null; }
+      if (touches.size === 2) { F.findTap = null; const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; pan = null; swipe = null; }
       else if (touches.size === 1) { pan = { x: e.clientX, y: e.clientY }; swipe = atFit() ? { x: e.clientX, y: e.clientY, tx: F.tx, ty: F.ty, t: Date.now() } : null; }
     }
   });
@@ -735,7 +833,13 @@ function fsInput(F) {
     const parts = []; for (let k = 0; k < pts.length - 1 || k === 0; k += 1899) { parts.push(pts.slice(k, k + 1900)); if (pts.length <= 1900) break; }
     addMarks(F.i, parts.filter(p => p.length >= 2).map(part => ({ tool: L.tool, pts: fl(part), ptw: 3, x: Math.round(part[0][0] * 10) / 10, y: Math.round(part[0][1] * 10) / 10, color: L.color, w: L.w })));
   };
-  st.addEventListener('pointerup', e => up(e, true)); st.addEventListener('pointercancel', e => up(e, false));
+  st.addEventListener('pointerup', e => {
+    const ft = F.findTap; F.findTap = null;
+    if (ft && ED.tool === 'find' && e.pointerId === ft.id && touches.size <= 1 && !pinch && Date.now() - ft.t < 500 && Math.hypot(e.clientX - ft.x, e.clientY - ft.y) < 12) {
+      up(e, true); findAt(F, ft.q, e); return; }
+    up(e, true);
+  });
+  st.addEventListener('pointercancel', e => { F.findTap = null; up(e, false); });
   // (the eraser takes whole marks it touches - made on any iPad, by anyone who checks cut lists (user Dec 10); one Undo brings back all a single wipe took)
   const eraseAt = q => {
     // (the circle's size on the page: what's under the circle on screen goes)
@@ -878,13 +982,58 @@ function fsRedo() {
     FS.hist.push(x); return true; }
   return false;
 }
+// (Dec 11, user: Print + a Printed tag) the printed version rides along on every state write (each write is the whole record)
+const keepPrinted = s => (s && s.printedN ? { printedN: s.printedN, printedAt: s.printedAt || '' } : {});
+const printedNow = cid => { const r = LISTS[cid] || {}, s = STATE[cid] || {}; return !!r.n && s.printedN === r.n; };
 function setState(state, keepShop) {
   // (only about the version on screen, with its pages drawn - a newer one that just came is checked first; review H3)
   const r = LISTS[CID]; if (!r || SHOW !== r.n || PAGES_N !== SHOW) { renderSide(); return; }
-  const o = { state, n: r.n, by: ME, at: new Date().toISOString() };
+  const o = Object.assign({ state, n: r.n, by: ME, at: new Date().toISOString() }, keepPrinted(STATE[CID]));
   if (state === 'shop') o.shopN = r.n;
   else if (keepShop !== false && (STATE[CID] || {}).shopN && STATE[CID].shopN !== r.n) o.shopN = STATE[CID].shopN;
   queue('cutstate', CID, o); renderSide();
+}
+// (the cut list as the office sent it - no marks, no green - one page per sheet. No browser says whether it really
+//  printed (an iPad's print sheet doesn't even wait), so afterwards he's asked "Did it print?" and only a yes tags it)
+let PRINTING = false, ASK_PRINTED = null;
+async function printList() {
+  const r = LISTS[CID]; if (PRINTING || !r || !DOC || PAGES_N !== SHOW || SHOW !== r.n) return;
+  const doc = DOC, n = r.n, cid = CID;          // (the version on screen now - a newer one coming in meanwhile stops it)
+  PRINTING = true; renderSide();
+  let area = document.getElementById('printArea');
+  if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.append(area); }
+  for (const im of area.querySelectorAll('img')) URL.revokeObjectURL(im.src);
+  area.innerHTML = '';
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 });
+      // (150 dots an inch, the page turned to stand upright if it's wider than tall - paper is portrait)
+      const vp = page.getViewport({ scale: 150 / 72, rotation: ((page.rotate || 0) + (vp1.width > vp1.height ? 90 : 0)) % 360 });
+      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
+      cv.width = cv.height = 0; page.cleanup();       // (an iPad has little room for pictures - each freed at once)
+      if (!blob) throw new Error('page ' + i + ' could not be made');
+      const img = new Image(); img.alt = `${r.name} - page ${i}`; img.src = URL.createObjectURL(blob); area.append(img);
+      await new Promise(ok => { if (img.complete) ok(); else { img.onload = ok; img.onerror = ok; } });
+      if (CID !== cid || DOC !== doc) throw new Error('a newer version came in - print that one');
+    }
+  } catch (e) { PRINTING = false; alert('The cut list could not be printed (' + (e.message || e) + ')'); renderSide(); return; }
+  PRINTING = false;
+  window.print();
+  ASK_PRINTED = { cid, n }; renderSide();
+}
+function printedAnswer(yes) {
+  const q = ASK_PRINTED; ASK_PRINTED = null;
+  const area = document.getElementById('printArea');
+  if (area) { for (const im of area.querySelectorAll('img')) URL.revokeObjectURL(im.src); area.innerHTML = ''; }
+  const r = LISTS[q && q.cid];
+  if (yes && q && r && r.n === q.n) {
+    const s = STATE[q.cid] || {};
+    queue('cutstate', q.cid, Object.assign({ state: s.state || 'seen', n: s.n || r.n, by: ME, at: s.at || new Date().toISOString() },
+      s.shopN ? { shopN: s.shopN } : {}, { printedN: q.n, printedAt: new Date().toISOString() }));
+  }
+  renderSide();
 }
 function renderSide() {
   const side = $('side'); if (!side || !CID) return;
@@ -905,6 +1054,8 @@ function renderSide() {
       + opt('changes', 'need', sentN && after ? `Needs changes - send the ${after} new mark${after === 1 ? '' : 's'} to the office` : `Needs changes - send to office${pagesMarked.length ? ` (${pagesMarked.length} page${pagesMarked.length > 1 ? 's' : ''} marked)` : ''}`)
       + opt('ok', 'okb', 'Checked - OK')
       + opt('shop', 'shopb', 'In the shop');
+    if (ASK_PRINTED && ASK_PRINTED.cid === CID) h += `<div class="askp"><b>Did it print?</b><button class="okb" data-a="printed-yes">Yes - tag it Printed</button><button class="seenb" data-a="printed-no">No</button></div>`;
+    else h += `<button class="printb" data-a="print"${PRINTING ? ' disabled' : ''}>${PRINTING ? 'Getting it ready…' : printedNow(CID) ? '✓ Printed ' + esc(when(s.printedAt)) + ' - print again' : 'Print'}</button>`;
     if (inShop) h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`;
     else if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. They re-print it as a new version when it's fixed.</p>`;
     else h += `<p>The crew only ever see cut lists you put in the shop.</p>`;
@@ -913,10 +1064,12 @@ function renderSide() {
   const wq = qGet().length;
   if (QMEM) h += `<p style="color:#b42318;font-size:12.5px;font-weight:600">This iPad's storage is full - keep the app open until these are sent.</p>`;
   if (wq) h += `<p style="color:var(--warm);font-size:12.5px">${wq} change${wq === 1 ? '' : 's'} not sent yet - kept on this iPad, ${navigator.onLine === false ? 'they go when there\'s signal' : 'sending…'}</p>`;
-  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb|outb|seenb)/g, '<button disabled class="$1');
+  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb|outb|seenb|printb)/g, '<button disabled class="$1');
   side.innerHTML = h;
   side.querySelectorAll('.act button[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a, inShop = s.state === 'shop' && s.shopN === r.n;
+    if (a === 'print') { printList(); return; }
+    if (a === 'printed-yes' || a === 'printed-no') { printedAnswer(a === 'printed-yes'); return; }
     if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false); return; }
     // (the one it's at: nothing to do - but 'Needs changes' again sends the marks made since)
     if (b.classList.contains('cur') && !(a === 'changes' && s.state === 'changes' && here.some(m => String(m.at) > String(s.at)))) return;
@@ -955,7 +1108,7 @@ auth.onAuthStateChanged(async u => {
     const r = LISTS[CID];
     // (the office sent a newer version while it was open: shown at once)
     if (r && foreman() && r.n !== DRAWN_N) { SHOW = r.n; DRAWN_N = r.n;
-      const s0 = STATE[CID] || {}; if (!s0.state || (s0.n || 0) < r.n) queue('cutstate', CID, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s0.shopN ? { shopN: s0.shopN } : {}));
+      const s0 = STATE[CID] || {}; if (!s0.state || (s0.n || 0) < r.n) queue('cutstate', CID, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s0.shopN ? { shopN: s0.shopN } : {}, keepPrinted(s0)));
       drawPages(); return; }
     paintMarks(); renderSide();
   };
