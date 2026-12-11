@@ -421,6 +421,8 @@ async function drawPages() {
     d.onclick = () => openPage(i);
   }
   PAGES_N = SHOW; paintMarks(); renderSide();
+  // (the print pages drawn now, while he looks - Print then opens straight from his tap)
+  if (foreman()) setTimeout(() => { if (PAGES_N === SHOW && my === DRAW) prepPrint(); }, 300);
 }
 // (what changed between two printings: words on the new one not on the old - by the whole cut list, since a re-print
 //  can lay parts out differently; with no words at all (a scanned page), the pictures compared)
@@ -994,39 +996,62 @@ function setState(state, keepShop) {
   queue('cutstate', CID, o); renderSide();
 }
 // (the cut list as the office sent it - no marks, no green - one page per sheet. No browser says whether it really
-//  printed (an iPad's print sheet doesn't even wait), so afterwards he's asked "Did it print?" and only a yes tags it)
-let PRINTING = false, ASK_PRINTED = null;
-async function printList() {
-  const r = LISTS[CID]; if (PRINTING || !r || !DOC || PAGES_N !== SHOW || SHOW !== r.n) return;
-  const doc = DOC, n = r.n, cid = CID;          // (the version on screen now - a newer one coming in meanwhile stops it)
-  PRINTING = true; renderSide();
+//  printed (an iPad's print sheet doesn't even wait), so afterwards he's asked "Did it print?" and only a yes tags it.
+//  User Dec 11: Print often did nothing or "printing isn't allowed" - an iPad prints only straight from a tap, and the
+//  pages were drawn after the tap. Now they're drawn as soon as the cut list opens, so Print opens the print window
+//  in the tap itself; tapped before they're ready, it says so and offers "Print now" - a fresh tap - once they are)
+let PRINTING = false, ASK_PRINTED = null, PREP = null, PRINT_SOON = false;
+function prepKey() { const r = LISTS[CID]; return r && DOC && PAGES_N === SHOW && SHOW === r.n ? CID + '|' + r.n : null; }
+function prepPrint() {
+  const key = prepKey(); if (!key) return null;
+  if (PREP && PREP.key === key && PREP.doc === DOC) return PREP;
+  const r = LISTS[CID], doc = DOC, cid = CID;
   let area = document.getElementById('printArea');
   if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.append(area); }
   for (const im of area.querySelectorAll('img')) URL.revokeObjectURL(im.src);
   area.innerHTML = '';
-  try {
-    for (let i = 1; i <= doc.numPages; i++) {
-      const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 });
-      // (150 dots an inch, the page turned to stand upright if it's wider than tall - paper is portrait)
-      const vp = page.getViewport({ scale: 150 / 72, rotation: ((page.rotate || 0) + (vp1.width > vp1.height ? 90 : 0)) % 360 });
-      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
-      cv.width = cv.height = 0; page.cleanup();       // (an iPad has little room for pictures - each freed at once)
-      if (!blob) throw new Error('page ' + i + ' could not be made');
-      const img = new Image(); img.alt = `${r.name} - page ${i}`; img.src = URL.createObjectURL(blob); area.append(img);
-      await new Promise(ok => { if (img.complete) ok(); else { img.onload = ok; img.onerror = ok; } });
-      if (CID !== cid || DOC !== doc) throw new Error('a newer version came in - print that one');
-    }
-  } catch (e) { PRINTING = false; alert('The cut list could not be printed (' + (e.message || e) + ')'); renderSide(); return; }
-  PRINTING = false;
+  const P = { key, doc, ready: false, err: null };
+  const wasWaiting = PRINT_SOON || PRINTING;
+  PREP = P; PRINT_SOON = false; PRINTING = false;
+  if (wasWaiting) setTimeout(renderSide, 0);   // (a newer version came in while it waited: Print is free again - review M1)
+  P.done = (async () => {
+    try {
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (PREP !== P) return;
+        const page = await doc.getPage(i), vp1 = page.getViewport({ scale: 1 });
+        // (150 dots an inch, the page turned to stand upright if it's wider than tall - paper is portrait)
+        const vp = page.getViewport({ scale: 150 / 72, rotation: ((page.rotate || 0) + (vp1.width > vp1.height ? 90 : 0)) % 360 });
+        const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
+        cv.width = cv.height = 0; page.cleanup();       // (an iPad has little room for pictures - each freed at once)
+        if (!blob) throw new Error('page ' + i + ' could not be made');
+        if (PREP !== P) return;
+        const img = new Image(); img.alt = `${r.name} - page ${i}`; img.src = URL.createObjectURL(blob); area.append(img);
+        // (decoded before it counts as ready, so the print window has every picture in hand; one that won't load is an error)
+        await (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; })).catch(() => { throw new Error('page ' + i + ' could not be made'); });
+      }
+      if (PREP === P) P.ready = true;
+    } catch (e) { if (PREP === P) P.err = e.message || String(e); }
+    if (PREP === P && PRINT_SOON) {
+      PRINTING = false;
+      if (P.err) { PRINT_SOON = false; PREP = null; alert('The cut list could not be printed (' + P.err + ')'); }
+      renderSide(); }
+  })();
+  return P;
+}
+function printList() {
+  const P = prepPrint(); if (!P) return;
+  if (P.err) { const e = P.err; PREP = null; PRINT_SOON = false; PRINTING = false; alert('The cut list could not be printed (' + e + ')'); renderSide(); return; }
+  if (!P.ready) { PRINT_SOON = true; PRINTING = true; renderSide(); return; }
+  // (in the tap itself - nothing awaited before it)
+  PRINT_SOON = false; PRINTING = false;
+  const [cid, n] = P.key.split('|');
   window.print();
-  ASK_PRINTED = { cid, n }; renderSide();
+  ASK_PRINTED = { cid, n: +n }; renderSide();
 }
 function printedAnswer(yes) {
   const q = ASK_PRINTED; ASK_PRINTED = null;
-  const area = document.getElementById('printArea');
-  if (area) { for (const im of area.querySelectorAll('img')) URL.revokeObjectURL(im.src); area.innerHTML = ''; }
   const r = LISTS[q && q.cid];
   if (yes && q && r && r.n === q.n) {
     const s = STATE[q.cid] || {};
@@ -1055,6 +1080,7 @@ function renderSide() {
       + opt('ok', 'okb', 'Checked - OK')
       + opt('shop', 'shopb', 'In the shop');
     if (ASK_PRINTED && ASK_PRINTED.cid === CID) h += `<div class="askp"><b>Did it print?</b><button class="okb" data-a="printed-yes">Yes - tag it Printed</button><button class="seenb" data-a="printed-no">No</button></div>`;
+    else if (PRINT_SOON && PREP && PREP.ready && PREP.key === prepKey()) h += `<button class="printb now" data-a="print">Print now</button>`;
     else h += `<button class="printb" data-a="print"${PRINTING ? ' disabled' : ''}>${PRINTING ? 'Getting it ready…' : printedNow(CID) ? '✓ Printed ' + esc(when(s.printedAt)) + ' - print again' : 'Print'}</button>`;
     if (inShop) h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`;
     else if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. They re-print it as a new version when it's fixed.</p>`;
