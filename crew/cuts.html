@@ -113,6 +113,25 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .fsnb button { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .fsnb button.on { background: var(--fg); color: var(--bg); } .act .okb { background: var(--ok); color: #fff; } .act .shopb { background: var(--fg); color: var(--bg); }
 .act button:disabled { background: #d6dadf; color: #8a96a3; }
+/* (user, Dec 14) a re-printed cut list side by side with the one he marked up: old + his marks left, new + green right
+   (top / bottom on a tall screen); both scroll, turn pages and zoom together */
+#cmp { position: fixed; inset: 0; z-index: 55; background: #3a4048; display: flex; flex-direction: column; }
+#cmp .cmpbody { flex: 1; min-height: 0; display: flex; }
+#cmp .cmpside { flex: 1 1 50%; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#cmp .cmpside + .cmpside { border-left: 3px solid #1b2a3a; }
+@media (orientation: portrait) { #cmp .cmpbody { flex-direction: column; } #cmp .cmpside + .cmpside { border-left: 0; border-top: 3px solid #1b2a3a; } }
+#cmp .cmph { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; background: #26384b; color: #fff; font-size: 13.5px; min-height: 44px; }
+#cmp .cmph b { font-size: 14.5px; } #cmp .cmph .g { display: inline-block; width: 12px; height: 12px; background: rgba(22,163,74,.55); vertical-align: -2px; margin: 0 3px 0 6px; }
+#cmp .cmph button { font: inherit; font-size: 13.5px; font-weight: 600; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 0; background: #2c3e52; color: #fff; }
+#cmp .cmph button.on { background: #fff; color: #1b2a3a; }
+#cmp .cmpsc { position: relative; flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 10px; }
+#cmp .cmppgs { margin: 0 auto; }
+#cmp .cpg { position: relative; width: 100%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); margin-bottom: 12px; }
+#cmp .cpg canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#cmp .cpg.cbad::before { content: 'This page could not be drawn - zoom out or close other apps'; position: absolute; left: 12px; top: 12px; font-size: 12px; color: #b42318; } #cmp .cpg svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#cmp .cpg .pno { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #8a96a3; }
+#cmp .cmpmsg { color: #dfe5ea; padding: 30px 10px; }
+.vers button.cmpb { background: var(--ss-blue-bg); color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .legend { font-size: 12px; color: var(--mute); margin: -4px 0 10px; } .legend i { display: inline-block; width: 12px; height: 12px; background: rgba(22,163,74,.28); vertical-align: -2px; margin-right: 4px; }
 @media (max-width: 760px) { #view { flex-direction: column-reverse; } #side { width: 100%; position: static; } }
 @media (prefers-color-scheme: dark) { :root { --bg: #0f141a; --card: #1a2129; --fg: #e6eaee; --mute: #a3adb8; --line: #2f3944; --accent: #7aa2f7; color-scheme: dark; } .jtabs { background: #0b1016; } .jtabs a.on { background: #2a3440; } }
@@ -400,7 +419,10 @@ async function drawPages() {
   $('title').textContent = r.name; $('sub').textContent = `${r.room || 'Room not set'} · version ${SHOW}${SHOW === r.n && r.sentAt ? ' · sent by office ' + when(r.sentAt) : ''}`;
   const vs = foreman() ? Object.keys(r.vers || {}).map(Number).filter(n => n <= r.n).sort((a, b) => a - b) : [cur];
   $('vers').innerHTML = vs.length > 1 ? vs.map(n => `<button data-n="${n}" class="${n === SHOW ? 'on' : ''}">${n === r.n ? `Version ${n} · new` : `Version ${n}` + (marksOf(CID, n).length ? ' (your marks)' : '')}</button>`).join('') : '';
-  $('vers').querySelectorAll('button').forEach(b => b.onclick = () => { SHOW = +b.dataset.n; drawPages(); });
+  if (canCompare(CID)) $('vers').insertAdjacentHTML('beforeend', `<button class="cmpb" data-cmp="1" title="The version you marked beside the new one">Side by side: version ${cmpOld(CID)} and ${r.n}</button>`);
+  $('vers').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.cmp) { openCompare(); return; } SHOW = +b.dataset.n; drawPages(); });
+  // (a newer version came while the two were side by side: they're opened again on the new one)
+  if (CV && CV.cid === CID && CV.newN !== r.n) openCompare(CV.oldN);
   let bytes;
   try { bytes = await pdfBytes(CID, SHOW); } catch (e) { if (my === DRAW) { $('pgs').innerHTML = `<div class="msg">${esc(e.message || e)}</div>`; renderSide(); } return; }
   if (my !== DRAW) return;
@@ -431,6 +453,7 @@ async function drawPages() {
     d.onclick = () => openPage(i);
   }
   PAGES_N = SHOW; paintMarks(); renderSide();
+  if (CV) freeMainPages();
   // (the print pages drawn now, while he looks - Print then opens straight from his tap)
   if (foreman()) setTimeout(() => { if (PAGES_N === SHOW && my === DRAW) prepPrint(); }, 300);
 }
@@ -438,6 +461,9 @@ async function drawPages() {
 //  can lay parts out differently; with no words at all (a scanned page), the pictures compared)
 async function compare(oldBytes, nd) {
   const od = await pdfjsLib.getDocument({ data: oldBytes.slice() }).promise;
+  try { return await compareDocs(od, nd); } finally { try { od.destroy(); } catch (e) {} }
+}
+async function compareDocs(od, nd) {
   const words = async d => { const o = []; for (let i = 1; i <= d.numPages; i++) o.push(await pageWords(await d.getPage(i))); return o; };
   const ow = await words(od), nw = await words(nd);
   const skip = s => /^Page \d+ of \d+$/.test(s) || /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s) || /Yield=|Kerf=/.test(s);
@@ -487,7 +513,7 @@ function drawMarksInto(svg, pageNo) {
   const ms = marksOf(CID, SHOW).filter(m => m.page === pageNo).sort((a, b) => (a.tool === 'hi' ? 0 : 1) - (b.tool === 'hi' ? 0 : 1));
   for (const m of ms) svg.append(markNode(m));
 }
-function paintMarks() { for (const P of PAGES) drawMarksInto(P.svg, P.i); if (FS && FS.svg) drawMarksInto(FS.svg, FS.i); if (PREP) prepSoon(); }
+function paintMarks() { for (const P of PAGES) drawMarksInto(P.svg, P.i); if (FS && FS.svg) drawMarksInto(FS.svg, FS.i); if (CV) cmpPaint(); if (PREP) prepSoon(); }
 function canMarkHere() { const r = LISTS[CID]; return !!r && foreman() && SHOW === r.n && !((STATE[CID] || {}).state === 'shop' && STATE[CID].shopN === r.n); }
 function canMark() { return canMarkHere() && PAGES_N === SHOW; }
 
@@ -613,11 +639,192 @@ function setSplit(on, f) {
   FS.ov.querySelector('.fsbody').append(fr);
   fsTools(); fsShow(FS.i);
 }
+// ---------- (user, Dec 14) side by side: when the office re-prints a cut list, the version he marked up (with his marks)
+// beside the new one (what changed in green) - same page, scrolled, turned and zoomed together, so he can check each
+// mark against the new print without flipping back and forth. Left / right on a wide screen, top / bottom on a tall one.
+// (review 1) Only the pages in view are drawn (a page's picture is let go once it is well out of view - an iPad has
+// little room for pictures); the side his finger / mouse is on leads and the other follows (no echo loop); each side
+// loads by itself and a version still on its way is tried again; a turn of the iPad re-fits both sides.
+let CV = null;
+const oldVers = cid => { const r = LISTS[cid] || {}; return Object.keys(r.vers || {}).map(Number).filter(v => v < (r.n || 0)).sort((a, b) => a - b); };
+// (the version to set beside the new one: the newest older one he marked, else the one sent before it)
+function cmpOld(cid) { const vs = oldVers(cid).reverse(); return vs.find(v => marksOf(cid, v).length) || prevOf(cid, (LISTS[cid] || {}).n || 0) || vs[0] || 0; }
+const canCompare = cid => foreman() && oldVers(cid).length > 0;
+const CMP_GAP = 12;
+function cmpFree(P) { P.tok = (P.tok || 0) + 1; if (P.cv) { P.cv.width = 0; P.cv.height = 0; P.cv.remove(); } P.cv = null; P.rz = 0; }
+function closeCompare() { const C = CV; if (!C) return; CV = null; clearTimeout(C.fillT); clearTimeout(C.L.retryT); clearTimeout(C.R.retryT); removeEventListener('resize', C.onResize);
+  for (const S of [C.L, C.R]) { for (const P of S.pages) cmpFree(P); try { if (S.doc) S.doc.destroy(); } catch (e) {} }
+  C.ov.remove(); document.body.style.overflow = '';
+  if (C.cid === CID && LISTS[CID]) drawPages(); }
+// (review 2: an iPad has little room for pictures - the cut list's own pages, hidden under the two, are let go)
+function freeMainPages() { for (const cv of document.querySelectorAll('#pgs .pg canvas')) { cv.width = 0; cv.height = 0; } }
+async function openCompare(oldN) {
+  const r = LISTS[CID]; if (!r || !canCompare(CID)) return;
+  if (FS) closePage(); closeCompare();
+  const newN = r.n; if (!(oldN > 0 && oldN < newN && (r.vers || {})[String(oldN)])) oldN = cmpOld(CID);
+  const ov = document.createElement('div'); ov.id = 'cmp';
+  ov.innerHTML = `<div class="fsbar"><button data-a="close" class="fsclose">‹ Done</button>
+      <span class="fspg"><button data-a="prev" aria-label="Previous page">‹</button><b id="cmpNo"></b><button data-a="next" aria-label="Next page">›</button></span>
+      <span class="fstools"><button data-a="zout" aria-label="Smaller" title="Smaller">−</button><button data-a="fit" title="Whole width">Fit</button><button data-a="zin" aria-label="Bigger" title="Bigger">+</button></span></div>
+    <div class="cmpbody"><section class="cmpside" id="cmpL"><div class="cmph" id="cmpLh"></div><div class="cmpsc"><div class="cmppgs"><div class="cmpmsg">Opening version ${oldN}…</div></div></div></section>
+      <section class="cmpside" id="cmpR"><div class="cmph" id="cmpRh"></div><div class="cmpsc"><div class="cmppgs"><div class="cmpmsg">Opening version ${newN}…</div></div></div></section></div>`;
+  document.body.append(ov); document.body.style.overflow = 'hidden';
+  const side = (id, n) => { const el = $(id); return { el, n, sc: el.querySelector('.cmpsc'), box: el.querySelector('.cmppgs'), pages: [] }; };
+  const C = CV = { ov, cid: CID, oldN, newN, z: 1, L: side('cmpL', oldN), R: side('cmpR', newN), cmp: null, page: 1, driver: null };
+  C.bw = cmpWidth(C);
+  ov.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) cmpAction(b.dataset.a, b); });
+  for (const S of [C.L, C.R]) cmpListen(C, S);
+  freeMainPages();
+  C.onResize = () => { clearTimeout(C.resizeT); C.resizeT = setTimeout(() => cmpRefit(C), 150); }; addEventListener('resize', C.onResize);
+  cmpHeads(); cmpNo();
+  await Promise.all([cmpLoad(C, C.L), cmpLoad(C, C.R)]);
+}
+// (both sides the same width, so the same spot on a page sits at the same height on both)
+const cmpWidth = C => Math.max(200, Math.min(C.L.sc.clientWidth || 500, C.R.sc.clientWidth || 500) - 20);
+// (one side: its PDF, then a box per page the size of the page - pictures drawn only for the pages in view)
+async function cmpLoad(C, S, tries) {
+  let bytes, doc;
+  try { bytes = await pdfBytes(C.cid, S.n); if (CV !== C) return; doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise; }
+  catch (e) { if (CV !== C) return; const msg = String((e && e.message) || e);
+    // (still being sent up by the office, or no signal: said on that side alone, tried again by itself)
+    S.box.innerHTML = `<div class="cmpmsg">Version ${S.n}: ${esc(msg)} - trying again…</div>`;
+    clearTimeout(S.retryT); S.retryT = setTimeout(() => { if (CV === C) cmpLoad(C, S, (tries || 0) + 1); }, (tries || 0) < 40 ? 5000 : 20000);
+    return; }
+  if (CV !== C) { try { doc.destroy(); } catch (e) {} return; }
+  S.doc = doc; S.bytes = bytes; S.box.innerHTML = ''; S.pages = []; S.box.style.width = C.bw * C.z + 'px';
+  for (let i = 1; i <= doc.numPages; i++) {
+    let page; try { page = await doc.getPage(i); } catch (e) { break; } if (CV !== C) return;
+    const v1 = page.getViewport({ scale: 1 });
+    const d = document.createElement('div'); d.className = 'cpg'; d.dataset.p = i; d.style.aspectRatio = `${v1.width} / ${v1.height}`;
+    const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', `0 0 ${v1.width} ${v1.height}`);
+    const no = document.createElement('div'); no.className = 'pno'; no.textContent = `Page ${i} of ${doc.numPages}`;
+    d.append(sv, no); S.box.append(d);
+    S.pages.push({ i, page, d, svg: sv, w: v1.width, h: v1.height, cv: null, rz: 0 });
+  }
+  // (the other side already there: this one opens at the same spot)
+  const O = S === C.L ? C.R : C.L; if (O.pages.length) cmpGo(S, cmpWhere(O));
+  cmpPaint(); cmpNo(); cmpFillSoon(C, 0);
+  if (C.L.bytes && C.R.doc && !C.cmp && !C.cmping) { C.cmping = true;
+    try { const cmp = await compare(C.L.bytes, C.R.doc); if (CV === C) C.cmp = cmp; } catch (e) { if (CV === C) C.cmp = { boxes: {}, gone: [], any: false, failed: true }; }
+    if (CV === C) cmpPaint(); }
+}
+function cmpHeads() {
+  const C = CV; if (!C) return; const olds = oldVers(C.cid), k = marksOf(C.cid, C.oldN).length;
+  $('cmpLh').innerHTML = (olds.length > 1 ? olds.map(v => `<button data-a="old" data-n="${v}" class="${v === C.oldN ? 'on' : ''}">Version ${v}</button>`).join('') : `<b>Version ${C.oldN}</b>`)
+    + `<span>${k ? `· your marks (${k})` : '· no marks on it'}</span>`;
+  $('cmpRh').innerHTML = `<b>Version ${C.newN} · new</b><span>` + (!C.cmp ? (C.R.doc && C.L.doc ? ' · looking for changes…' : '') : C.cmp.failed ? ' · couldn\'t compare the two - check by eye' : C.cmp.any ? `<i class="g"></i>changed since version ${C.oldN}` : `· nothing found changed since version ${C.oldN}`) + '</span>';
+}
+function cmpPaint() {
+  const C = CV; if (!C) return;
+  for (const P of C.L.pages) { P.svg.innerHTML = '';
+    const ms = marksOf(C.cid, C.oldN).filter(m => m.page === P.i).sort((a, b) => (a.tool === 'hi' ? 0 : 1) - (b.tool === 'hi' ? 0 : 1));
+    for (const m of ms) P.svg.append(markNode(m)); }
+  for (const P of C.R.pages) { P.svg.innerHTML = '';
+    for (const b of ((C.cmp && C.cmp.boxes[P.i]) || [])) { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', b.x - 1.5); r.setAttribute('y', b.y - 1.5); r.setAttribute('width', b.w + 3); r.setAttribute('height', b.h + 3); r.setAttribute('fill', 'rgba(22,163,74,.28)'); r.setAttribute('rx', 2); P.svg.append(r); } }
+  cmpHeads();
+}
+// (where a side is looking: the page at the top of its view, how far down that page, and how far across)
+function cmpWhere(S) {
+  // (measured from the first page's top, so 'at the very top' is the same on both sides)
+  const top = S.sc.scrollTop, y0 = S.pages.length ? S.pages[0].d.offsetTop : 0; let at = { i: 1, f: 0 };
+  for (const P of S.pages) { const y = P.d.offsetTop - y0, h = P.d.offsetHeight + CMP_GAP; if (top >= y - 1) at = { i: P.i, f: Math.max(0, Math.min(1, (top - y) / h)) }; }
+  const mx = S.sc.scrollWidth - S.sc.clientWidth; at.x = mx > 0 ? S.sc.scrollLeft / mx : 0; return at;
+}
+function cmpGo(S, at) {
+  const P = S.pages[Math.min(at.i, S.pages.length) - 1]; if (!P) return;
+  const y = P.d.offsetTop - S.pages[0].d.offsetTop + (at.i > S.pages.length ? P.d.offsetHeight : at.f * (P.d.offsetHeight + CMP_GAP));
+  const mx = S.sc.scrollWidth - S.sc.clientWidth, x = Math.round((at.x || 0) * Math.max(0, mx));
+  if (Math.abs(S.sc.scrollTop - y) >= 1) S.sc.scrollTop = y; if (Math.abs(S.sc.scrollLeft - x) >= 1) S.sc.scrollLeft = x;
+  S.exp = { top: S.sc.scrollTop, left: S.sc.scrollLeft };
+}
+// (the side his finger, Pencil or mouse is on leads; the other side only follows - its own scroll events are the
+//  echo of being moved and are never sent back)
+function cmpListen(C, S) {
+  const lead = () => { C.driver = S; };
+  for (const ev of ['touchstart', 'pointerdown', 'wheel']) S.sc.addEventListener(ev, lead, { passive: true });
+  S.sc.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') lead(); });
+  S.sc.addEventListener('scroll', () => cmpScrolled(C, S), { passive: true });
+  // (two fingers pinch both sides together; one finger scrolls as usual)
+  let p0 = null; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  S.sc.addEventListener('touchstart', e => { if (e.touches.length === 2) p0 = { d: dist(e.touches) || 1, z: C.z }; }, { passive: true });
+  S.sc.addEventListener('touchmove', e => { if (!p0 || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault();
+    cmpZoomOn(S, p0.z * dist(e.touches) / p0.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2); }, { passive: false });
+  // (fingers off: the other side put exactly where this one ended up, whatever the browser did meanwhile)
+  const end = e => { if (e.touches.length < 2 && p0) { p0 = null; const O = S === C.L ? C.R : C.L; cmpGo(O, cmpWhere(S)); cmpFillSoon(C); } };
+  S.sc.addEventListener('touchend', end, { passive: true }); S.sc.addEventListener('touchcancel', end, { passive: true });
+  S.sc.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); cmpZoomOn(S, C.z * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); }, { passive: false });
+}
+function cmpScrolled(C, S) {
+  if (CV !== C) return;
+  cmpFillSoon(C);
+  // (review 2: a side that moved by itself - still gliding after a flick, a thumb on it, a keyboard - leads from here;
+  //  one only put where the other side is stays following)
+  if (C.driver !== S) {
+    const e = S.exp; if (e && Math.abs(S.sc.scrollTop - e.top) < 2 && Math.abs(S.sc.scrollLeft - e.left) < 2) return;
+    C.driver = S;
+  }
+  const O = S === C.L ? C.R : C.L, at = cmpWhere(S); cmpGo(O, at);
+  C.page = Math.min(S.pages.length || 1, at.i + (at.f > .5 ? 1 : 0)); cmpNo();
+}
+function cmpNo() { const C = CV; if (!C || !$('cmpNo')) return; $('cmpNo').textContent = `Page ${C.page} of ${Math.max(C.L.pages.length, C.R.pages.length) || '…'}`; }
+// (zoomed about a spot on one side - the middle of the new side for the buttons; the other side follows)
+function cmpZoomOn(S, z, cx, cy) {
+  const C = CV; if (!C) return; z = Math.max(1, Math.min(4, z)); if (Math.abs(z - C.z) < .001) return;
+  const r = S.sc.getBoundingClientRect(), px = cx == null ? S.sc.clientWidth / 2 : cx - r.left, py = cy == null ? S.sc.clientHeight / 2 : cy - r.top;
+  const k = z / C.z, nx = (S.sc.scrollLeft + px) * k - px, ny = (S.sc.scrollTop + py) * k - py;
+  C.z = z; for (const T of [C.L, C.R]) T.box.style.width = C.bw * z + 'px';
+  S.sc.scrollLeft = Math.max(0, nx); S.sc.scrollTop = Math.max(0, ny);
+  cmpGo(S === C.L ? C.R : C.L, cmpWhere(S)); cmpFillSoon(C);
+}
+// (the iPad turned / the window resized: both sides fitted to their new width, kept on the same spot)
+function cmpRefit(C) {
+  if (CV !== C) return; const S = C.driver || C.R, at = cmpWhere(S); C.bw = cmpWidth(C);
+  for (const T of [C.L, C.R]) { T.box.style.width = C.bw * C.z + 'px'; for (const P of T.pages) P.rz = P.cv ? -1 : 0; }
+  cmpGo(C.L, at); cmpGo(C.R, at); cmpFillSoon(C, 0);
+}
+// (pictures: the pages in view drawn sharp for the zoom, one screen either side drawn plain, the rest let go -
+//  one drawing run at a time; a page asked again while drawing keeps only the newest)
+function cmpFillSoon(C, ms) { clearTimeout(C.fillT); C.fillT = setTimeout(() => cmpFill(C), ms == null ? 120 : ms); }
+async function cmpFill(C) {
+  if (CV !== C) return; if (C.filling) { C.fillAgain = true; return; } C.filling = true;
+  try {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const S of [C.L, C.R]) {
+      const t = S.sc.scrollTop, H = S.sc.clientHeight || 600, b = t + H;
+      for (const P of S.pages) {
+        if (CV !== C) return;
+        const y = P.d.offsetTop, h = P.d.offsetHeight;
+        if (y + h < t - 3 * H || y > b + 3 * H) { if (P.cv) cmpFree(P); continue; }
+        if (y + h < t - H || y > b + H) continue;
+        const inView = y < b && y + h > t, zz = inView ? C.z : 1;
+        const want = Math.min(C.bw * zz * dpr / P.w, 3600 / Math.max(P.w, P.h), Math.sqrt(14e6 / (P.w * P.h)));
+        if (P.cv && P.rz > 0 && Math.abs(P.rz - want) / want < .1) continue;
+        const tok = P.tok = (P.tok || 0) + 1, vp = P.page.getViewport({ scale: want }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+        try { const cx = cv.getContext('2d'); if (!cx) throw new Error('no room for the picture'); await P.page.render({ canvasContext: cx, viewport: vp }).promise; }
+        catch (e) { cv.width = 0; cv.height = 0; if (P.tok === tok) P.d.classList.add('cbad'); continue; }
+        if (CV !== C || P.tok !== tok) { cv.width = 0; cv.height = 0; continue; }
+        P.d.classList.remove('cbad');
+        if (P.cv) { P.cv.width = 0; P.cv.height = 0; P.cv.replaceWith(cv); } else P.d.prepend(cv);
+        P.cv = cv; P.rz = want;
+      }
+    }
+  } finally { C.filling = false; if (C.fillAgain && CV === C) { C.fillAgain = false; cmpFillSoon(C, 0); } }
+}
+function cmpAction(a, b) {
+  const C = CV; if (!C) return;
+  if (a === 'close') return closeCompare();
+  if (a === 'old') { const n = +b.dataset.n; if (n !== C.oldN) openCompare(n); return; }
+  if (a === 'zin') return cmpZoomOn(C.R, C.z * 1.4); if (a === 'zout') return cmpZoomOn(C.R, C.z / 1.4); if (a === 'fit') return cmpZoomOn(C.R, 1);
+  if (a === 'prev' || a === 'next') {
+    const n = Math.max(1, Math.min(Math.max(C.L.pages.length, C.R.pages.length) || 1, C.page + (a === 'next' ? 1 : -1)));
+    const x = cmpWhere(C.R).x; C.page = n; for (const S of [C.L, C.R]) cmpGo(S, { i: n, f: 0, x }); cmpNo(); cmpFillSoon(C);
+  }
+}
 function fsShowFit() { const F = FS, st = $('fsStage'); if (!F || !st) return; F.z = 1; F.tx = ((st.clientWidth || 1000) - F.w * F.fit) / 2; F.ty = ((st.clientHeight || 700) - F.h * F.fit) / 2; fsMove(); }
 function fsMove() { const F = FS; if (F && $('fsPage')) $('fsPage').style.transform = `translate(${F.tx}px, ${F.ty}px) scale(${F.z})`; }
 function fsTools() {
   const t = $('fsTools'); if (!t || !FS) return;
-  const dw = `<span class="fssep"></span><button data-a="tool" data-t="find" class="${ED.tool === 'find' ? 'on' : ''}" aria-pressed="${ED.tool === 'find'}" title="Tap a part's label to find its cabinet on the drawings">Find part</button><button data-a="split" class="${FS.split ? 'on' : ''}" title="The drawings beside the cut list">Side by side</button>`;
+  const dw = (canCompare(CID) ? `<span class="fssep"></span><button data-a="cmp" title="The version you marked beside the new one">Versions side by side</button>` : '') + `<span class="fssep"></span><button data-a="tool" data-t="find" class="${ED.tool === 'find' ? 'on' : ''}" aria-pressed="${ED.tool === 'find'}" title="Tap a part's label to find its cabinet on the drawings">Find part</button><button data-a="split" class="${FS.split ? 'on' : ''}" title="The drawings beside the cut list">Side by side</button>`;
   if (!canMark() || FS.n !== SHOW) { t.innerHTML = '<span class="fsro">View only</span><button data-a="fit">Fit</button>' + dw; return; }
   const cols = ED.tool === 'hi' ? HCOL : MCOL, cur = ED.tool === 'hi' ? ED.hcolor : ED.color;
   t.innerHTML = [['pen', 'Pen'], ['hi', 'Highlighter'], ['text', 'Text'], ['erase', 'Eraser']].map(([k, n]) => `<button data-a="tool" data-t="${k}" class="${ED.tool === k ? 'on' : ''}">${n}</button>`).join('')
@@ -641,6 +848,7 @@ function fsAction(a, b) {
     else ED.tool = b.dataset.t;
     fsTools(); findPop(null); return; }
   if (a === 'split') { setSplit(!FS.split, LAST_FIND); return; }
+  if (a === 'cmp') { openCompare(); return; }
   if (a === 'fgo') { const f = LAST_FIND; findPop(null); goDrawings(f); return; }
   if (a === 'fside') { const f = LAST_FIND; findPop(null); setSplit(true, f); return; }
   if (a === 'fclose') { findPop(null); return; }
