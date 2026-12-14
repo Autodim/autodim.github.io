@@ -677,7 +677,15 @@ header { padding-top: max(8px, env(safe-area-inset-top)) !important; padding-lef
       } else if (kind === 'unmark') w = job.collection('marks').doc(obj.id).update({ deleted: true, deletedBy: me(), updatedAt: TS() });
       else return Promise.reject(new Error('REFUSED: not a change the app knows'));
       pending(w);
-      return w.then(() => null, e => { throw new Error(e && e.code === 'permission-denied' ? 'REFUSED: not allowed for your account' : ((e && e.message) || String(e))); });
+      // (code review Dec 14 H3: only 'no signal' is tried again - a change the database can never take is set aside so
+      //  the ones after it still go; rubbing out a line that's already gone is done)
+      const never = { 'permission-denied': 'not allowed for your account', 'invalid-argument': 'not a change the database takes',
+                      'failed-precondition': 'not a change the database takes', 'out-of-range': 'too big to save', 'not-found': 'it is no longer there', 'already-exists': 'it is already there' };
+      return w.then(() => null, e => {
+        const c = e && e.code;
+        if (kind === 'unmark' && c === 'not-found') return null;
+        throw new Error(never[c] ? 'REFUSED: ' + never[c] : ((e && e.message) || String(e)));
+      });
     },
     // (a photo is kept on this iPad first - through a reload or the app closed with no signal - and goes up when it
     //  can; Dec 8)
@@ -861,8 +869,8 @@ const baseName = n => { const m = /^(\d+) - .+? - ((?:E|P|3D)\d+S?)(?: - Rev \d+
 const revOf = n => +((/ - Rev (\d+)$/.exec(String(n)) || [])[1] || 0);
 const lastSameSheet = (name, keys) => keys.filter(k => k !== name && baseName(k) === baseName(name)).sort((a, b) => revOf(b) - revOf(a))[0];
 // (cabinet numbers you deleted / moved are kept by the number itself - C4 - so they're safe to carry to a Rev sheet)
-const carried = o => ({ added: clone((o && o.added) || []), removed: [], moved: {}, text: {}, nums: clone((o && o.nums) || {}) });
-const ovEmpty = o => !o || (!o.added.length && !o.removed.length && !Object.keys(o.moved).length && !Object.keys(o.text).length && !Object.keys(o.nums || {}).length && !(o.lost || []).length);
+const carried = o => ({ added: clone((o && o.added) || []), removed: [], moved: {}, text: {}, nums: clone((o && o.nums) || {}), ...(o && o.cells ? { cells: clone(o.cells) } : {}) });
+const ovEmpty = o => !o || (!o.added.length && !o.removed.length && !Object.keys(o.moved).length && !Object.keys(o.text).length && !Object.keys(o.nums || {}).length && !(o.lost || []).length && !Object.keys(o.cells || {}).length);
 const numOf = (o, it) => it && it.grp === 'nums' && it.tag ? ((o.nums ||= {})[it.tag] ||= {}) : null;
 // (Timberline, Dec 9: C and N numbers on / off separately - C the cabinets, N the pieces Mozaik numbers apart: fillers,
 //  panels... A job that never set N follows its C switch, as the one switch did before)
@@ -4359,7 +4367,10 @@ function renderProps() {
     P.append(el('div', { class: 'eyebrow' }, kind + (src === 'ad' ? ' · from SheetSmith' : ' · your markup')));
     if (it.text !== undefined) {
       const ta = el('textarea', { id: 'propText', rows: Math.min(6, String(it.text).split('\n').length + 1) }); ta.value = it.text;
-      ta.onchange = () => setText(sel, ta.value);
+      // (review Dec 14 C1: the text belongs to the item the panel was opened for - the box only saves when it loses focus,
+      //  by then another item may be selected)
+      const key = sel;
+      ta.onchange = () => { if (itemByKey(key)) setText(key, ta.value); };
       P.append(el('div', { class: 'field' }, el('label', { for: 'propText' }, it.t === 'dim' ? 'Dimension text' : 'Text'), ta));
       if (it.t === 'dim' && src === 'ad' && o.text[id] !== undefined)
         P.append(el('p', { class: 'note' }, 'You changed this number. SheetSmith measured ', el('b', {}, pg.items[+id].text), '.'));
@@ -4567,7 +4578,7 @@ async function flush() {
   for (const [name, ver] of [...pending.entries()]) {
     const data = { page: name, markups: clone(ov(name)), updated: new Date().toISOString() };
     try {
-      if (db) await withTimeout(db.doc('markups/' + slug(name)).set(data), 20000);
+      if (db) { SENT[name] = mj(data.markups); await withTimeout(db.doc('markups/' + slug(name)).set(data), 20000); BASE[name] = clone(data.markups); }
       else try { localStorage.setItem('adsheet:' + DOC.job + ':' + name, JSON.stringify(data.markups)); } catch (e) {}
       if (pending.get(name) === ver) pending.delete(name);         // (changed again meanwhile: stays to be saved)
     } catch (e) { failed = e; }
@@ -4585,6 +4596,10 @@ async function flush() {
 }
 // (the app's PDF save waits for this: every touch-up and setting on screen is in the store first, so the PDF it
 //  hands over is known to match the store - Send to crew app then knows the PDF is current. true = all saved)
+// (review H3: closing / leaving with edits still on their way to the job asks first)
+window.addEventListener('beforeunload', e => {
+  if (pending.size || saving || ['sheet', 'logo'].some(id => settingsChanged(id).length)) { if (pending.size && !saving) try { flush(); } catch (x) {} e.preventDefault(); e.returnValue = ''; return ''; }
+});
 window.adSaveSettled = async (ms = 15000) => {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -4596,16 +4611,49 @@ window.adSaveSettled = async (ms = 15000) => {
   }
   return false;
 };
-// (edits made before the store answered are laid over what it holds for that sheet - never instead of it)
-function mergeMk(st, me) {
-  if (!st) return me; if (!me) return st;
-  const ids = new Set((me.added || []).map(x => x.id));
-  const lost = [...(st.lost || [])]; for (const l of me.lost || []) if (!lost.some(x => JSON.stringify(x) === JSON.stringify(l))) lost.push(l);
-  return { added: [...(st.added || []).filter(x => !ids.has(x.id)), ...(me.added || [])],
-           removed: [...new Set([...(st.removed || []), ...(me.removed || [])])],
-           moved: { ...(st.moved || {}), ...(me.moved || {}) }, text: { ...(st.text || {}), ...(me.text || {}) },
-           fp: { ...(st.fp || {}), ...(me.fp || {}) }, nums: { ...(st.nums || {}), ...(me.nums || {}) }, lost };
+// (review Dec 14 H2 + H4: three-way, field by field - this window's own changes since BASE are laid over the stored copy,
+//  everyone else's stay. Lists of items by id, the removed list by entry, every keyed field (moved, text, fp, nums,
+//  cells, and any added later) key by key. Never a whole-sheet copy over another person's work)
+const BASE = {};          // the stored copy each sheet's edits in this window start from
+const SENT = {};          // what this window last wrote for each sheet
+const EMPTY_MK = () => ({ added: [], removed: [], moved: {}, text: {} });
+const mj = v => JSON.stringify(v === undefined ? null : v);
+function merge3(base, mine, latest) {
+  base = base || EMPTY_MK(); latest = latest || EMPTY_MK();
+  if (!mine) return clone(latest);
+  const out = clone(latest);
+  for (const f of new Set([...Object.keys(base), ...Object.keys(mine), ...Object.keys(latest)])) {
+    const b = base[f], m = mine[f], l = latest[f];
+    if (mj(b) === mj(m)) continue;                       // (not changed here: theirs stands)
+    if (f === 'added' || f === 'lost') {
+      const key = x => f === 'added' && x && x.id ? 'id:' + x.id : mj(x);
+      const bm = new Map((b || []).map(x => [key(x), x])), mm = new Map((m || []).map(x => [key(x), x]));
+      let res = [...(l || [])];
+      for (const [k, x] of mm) {
+        const at = res.findIndex(y => key(y) === k);
+        if (!bm.has(k) || mj(bm.get(k)) !== mj(x)) { if (at >= 0) res[at] = clone(x); else res.push(clone(x)); }
+      }
+      for (const k of bm.keys()) if (!mm.has(k)) res = res.filter(y => key(y) !== k);
+      out[f] = res;
+    } else if (f === 'removed') {
+      const bs = new Set((b || []).map(sj)), ms = new Set((m || []).map(sj));
+      const res = (l || []).filter(x => !(bs.has(mj(x)) && !ms.has(mj(x))));
+      for (const x of m || []) if (!bs.has(mj(x)) && !res.some(y => mj(y) === mj(x))) res.push(clone(x));
+      out[f] = res;
+    } else if (m && typeof m === 'object' && !Array.isArray(m) && (b === undefined || (b && typeof b === 'object' && !Array.isArray(b)))) {
+      const res = clone(l && typeof l === 'object' && !Array.isArray(l) ? l : {});
+      for (const k of new Set([...Object.keys(b || {}), ...Object.keys(m)])) {
+        if (mj((b || {})[k]) === mj(m[k])) continue;
+        if (m[k] === undefined) delete res[k]; else res[k] = clone(m[k]);
+      }
+      out[f] = res;
+    } else if (m === undefined) delete out[f];
+    else out[f] = clone(m);
+  }
+  return out;
 }
+// (kept for the first answer: what this window did before it, over what the store holds)
+const mergeMk = (st, me) => merge3(EMPTY_MK(), me, st);
 function loadLocal() {
   let keys = [];
   try { const pre = 'adsheet:' + DOC.job + ':'; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(pre)) keys.push(k.slice(pre.length)); } } catch (e) {}
@@ -4882,15 +4930,35 @@ async function connect() {
       snap.docs.forEach(s => {
         const v = s.data(); if (v && v.page) STORED.add(v.page);
         if (!v || !v.page) return;
+        // (our own save coming back is not someone else's change)
+        if (SENT[v.page] !== undefined && SENT[v.page] === mj(v.markups)) BASE[v.page] = clone(v.markups);
+        const theirs = mj(BASE[v.page]) !== mj(v.markups);
         // (merged even mid-drag - the drop would otherwise save the sheet without its stored work: B3; the undo
         //  steps from before the merge would put the unmerged copy back, so they go: B4)
-        if (first && (EARLY.has(v.page) || (drag && (drag.move || drag.slide || drag.tail) && DOC.pages[PI] && DOC.pages[PI].name === v.page && OV[v.page]))) { OV[v.page] = mergeMk(v.markups, OV[v.page]); dragMerge(v.page, v.markups); dropUndo(v.page); queueSave(v.page); touched = true; return; }
-        if (pending.has(v.page) || (drag && (drag.move || drag.slide || drag.tail))) return;
-        if (JSON.stringify(OV[v.page]) !== JSON.stringify(v.markups)) { OV[v.page] = v.markups; touched = true; }
+        if (first && (EARLY.has(v.page) || (drag && (drag.move || drag.slide || drag.tail) && DOC.pages[PI] && DOC.pages[PI].name === v.page && OV[v.page]))) { OV[v.page] = mergeMk(v.markups, OV[v.page]); dragMerge(v.page, v.markups); BASE[v.page] = clone(v.markups); dropUndo(v.page); queueSave(v.page); touched = true; return; }
+        // (review H4: a sheet changed here and not saved yet, or being dragged on - someone else's change is laid in
+        //  under this window's own, not ignored (it used to be overwritten by the next save); undo can't take it back)
+        if (pending.has(v.page) || (drag && (drag.move || drag.slide || drag.tail))) {
+          if (theirs) { OV[v.page] = merge3(BASE[v.page], OV[v.page], v.markups); dragMerge(v.page, v.markups); BASE[v.page] = clone(v.markups); dropUndo(v.page); pending.set(v.page, ++saveVer); touched = true; }
+          return;
+        }
+        if (theirs && BASE[v.page] !== undefined) dropUndo(v.page);
+        BASE[v.page] = clone(v.markups);
+        if (mj(OV[v.page]) !== mj(v.markups)) { OV[v.page] = v.markups; touched = true; }
       });
       // (an early edit on a sheet the store has nothing for yet - perhaps kept in this browser at the 10 s give-up -
       //  is saved to the store now too: H3)
-      if (first) { const have = new Set(snap.docs.map(x => (x.data() || {}).page)); for (const n of EARLY) if (!have.has(n)) queueSave(n); EARLY.clear(); }
+      if (first) {
+        const have = new Set(snap.docs.map(x => (x.data() || {}).page));
+        for (const n of EARLY) if (!have.has(n)) {
+          // (review H1: a Rev sheet drawn on before the store answered - what was added on its earlier name comes
+          //  along first, the early edit on top; it used to be saved alone and the carry never ran for it again)
+          const k = lastSameSheet(n, [...STORED]);
+          if (k && OV[k]) OV[n] = merge3(EMPTY_MK(), OV[n], carried(OV[k]));
+          queueSave(n);
+        }
+        EARLY.clear();
+      }
       mkReady = true;
       if (!(drag && (drag.move || drag.slide || drag.tail)) && recarry()) touched = true;
       if (touched) { renderItems(); renderPages(); renderProps(); }
@@ -5846,7 +5914,8 @@ async function rpLoad() {
     if (!r.ok) return; const J_ = await r.json(); const L = J_.rooms || {}; RPIC_LIST = L; if ('blender' in J_) RP_BLENDER = !!J_.blender;
     for (const k of Object.keys(RPIC)) if (!L[k]) delete RPIC[k];
     await Promise.all(Object.entries(L).map(async ([k, v]) => {
-      if (RPIC[k] && RPIC[k].made === v.made) { Object.assign(RPIC[k], v); return; }
+      // (code review Dec 14 H4: the picture's exact time, not its to-the-minute 'made' - two renders in one minute differ)
+      if (RPIC[k] && RPIC[k].made === v.made && (RPIC[k].stamp || '') === (v.stamp || '')) { Object.assign(RPIC[k], v); return; }
       const q = await fetch('/api/render/pic?job=' + encodeURIComponent(window.AD_JOB) + '&room=' + k, { headers: rpHdr });
       if (!q.ok) return;
       const b = new Uint8Array(await q.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
@@ -5960,7 +6029,7 @@ async function rpRender() {
   RP_POLL = setInterval(async () => {
     let st; try { st = await (await fetch('/api/render/blender?' + q, { headers: rpHdr })).json(); } catch (e) { return; }
     if (st.state === 'queued') { if (RP_ROOM === n) rpSay('Waiting for Blender to finish another room…'); return; }
-    if (st.state === 'working') { if (RP_ROOM === n) rpSay('Blender, Room ' + n + ': ' + (st.note || 'starting') + '… ' + (st.pct || 0) + '%' + (st.device === 'CPU' ? ' (no graphics card found - slower)' : '')); return; }
+    if (st.state === 'working') { if (RP_ROOM === n) rpSay('Blender, Room ' + n + ': ' + (st.note || 'starting') + '… ' + (st.pct || 0) + '%' + (st.device === 'CPU' ? ' (no graphics card found - this takes several minutes)' : '')); return; }
     clearInterval(RP_POLL); idle();
     if (st.state === 'failed') { rpSay(st.error === 'stopped' ? 'Stopped' : 'Blender could not finish: ' + (st.error || '')); return; }
     await rpLoad(); rpSide();
@@ -6711,7 +6780,17 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   // (kept in this iPad under the job's own key from the office - a job folder made again gets a new id, and a
   //  later job may reuse a name; the queue still goes with its job - reviews 3, 4)
   let QKEY = null; const queue = []; let busy = false, fails = 0, wake = null, stopped = false;
-  const keep = () => { if (QKEY) lsSet(QKEY, queue.length ? queue : null); };
+  // (code review Dec 14 H6: the iPad's store full - the cut lists' kept copies are cleared to make room, and if it still
+  //  won't keep, it says so: changes waiting would go if the app were closed)
+  let storeFull = false;
+  const keep = () => {
+    if (!QKEY) return;
+    const put = () => { if (queue.length) localStorage.setItem(QKEY, JSON.stringify(queue)); else localStorage.removeItem(QKEY); };
+    try { put(); storeFull = false; return; } catch (e) {}
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('crew-cuts:')) localStorage.removeItem(k); } put(); storeFull = false; return; } catch (e) {}
+    storeFull = true;
+    try { const el = $c('crewSave'); if (el) { el.textContent = 'This iPad\'s storage is full - keep the app open until your changes are saved.'; el.classList.add('warn'); } } catch (e) {}
+  };
   function queueFor(key, name) {
     QKEY = 'crew-queue:' + key;
     queue.push(...lsGet(QKEY, []));
@@ -6750,6 +6829,7 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
   function saveState(t, warn) {
     const r = refused().length, s = $c('crewSave');
     if (!warn && r) { t += ` · ${r} change${r > 1 ? 's' : ''} not saved - see Punch list`; warn = true; }
+    if (storeFull && queue.length) { t = 'This iPad\'s storage is full - keep the app open until your changes are saved. ' + t; warn = true; }
     s.textContent = t; s.classList.toggle('warn', !!warn);
   }
   async function pump() {
@@ -7145,8 +7225,12 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
         if (!m.snapped && m.raw && m.pts.length > 1) { const l = m.pts[m.pts.length - 1]; if (Math.hypot(m.raw[0] - l[0], m.raw[1] - l[1]) > 1e-3) { const pt = [Math.round(m.raw[0] * 1000) / 1000, Math.round(m.raw[1] * 1000) / 1000]; if (m.tool !== 'hi') pt.push(Math.round((m.raw[2] || l[2] || 0.5) * 100) / 100); m.pts.push(pt); } }
         // (fewer points where it runs straight - within a tenth of the line's width - smaller to save and to draw)
         const pts2 = m.snapped ? m.pts : simplify(m.pts, m.w * (m.tool === 'hi' ? 0.05 : 0.1));
-        const id = nid('k'), mk = { id, tool: m.tool, sheet: m.sheet, page: m.page, pts: pts2, color: m.color, w: m.w, by: S.me, at: today() };
-        applyOne('mark', mk); persist('mark', mk); undo.push(step({ add: [mk] }, m.sheet)); redo.length = 0; inkBar();
+        // (code review Dec 14 H3: a very long line goes as pieces of 1900 points - the database takes 6000 numbers a
+        //  record; one refused piece used to sit in front of every later change)
+        const mks = [];
+        for (let i = 0; i === 0 || i < pts2.length - 1; i += 1899) mks.push({ id: nid('k'), tool: m.tool, sheet: m.sheet, page: m.page, pts: pts2.slice(i, i + 1900), color: m.color, w: m.w, by: S.me, at: today() });
+        for (const mk of mks) { applyOne('mark', mk); persist('mark', mk); }
+        undo.push(step({ add: mks }, m.sheet)); redo.length = 0; inkBar();
       }
       draw(); tapStart = null; return;
     }

@@ -246,9 +246,16 @@ $('out').onclick = async () => {
   try { const c = await caches.open('crew-drawings');
     for (const r of await c.keys()) { const pth = new URL(r.url).pathname; if (!/\/crew-keep\/[^/]+\/(photos-out|pdfs)$/.test(pth)) continue;
       const v = await (await c.match(r)).json(); if (Array.isArray(v) && v.some(x => typeof x === 'string' || (x && x.sent === false))) up = false; } } catch (e) {}
-  if (!up && !confirm('Some punch items or mark-ups made on this device haven\'t gone up yet (no signal?). Signing out now would lose them.\n\nSign out anyway?')) return;
+  // (code review Dec 14 H4: the changes waiting on a job's page - punch items, mark-ups, cut list ticks - are counted
+  //  too; they were never looked at here and were then deleted without a word)
+  let waiting = 0;
+  try { for (const k of Object.keys(localStorage)) if (/^crew-(queue|cutq):/.test(k) && !/:refused$/.test(k)) { const v = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(v)) waiting += v.length; } } catch (e) {}
+  if (waiting) up = false;
+  if (!up && !confirm((waiting ? `${waiting} change${waiting > 1 ? 's' : ''} made on this device ${waiting > 1 ? 'haven\'t' : 'hasn\'t'} gone up yet` : 'Some punch items or mark-ups made on this device haven\'t gone up yet') +
+      ' (no signal?). Open those jobs with signal first so they go up.\n\nSign out anyway? They stay kept on this iPad and go up next time you sign in.')) return;
   await auth.signOut();
-  try { for (const k of Object.keys(localStorage)) if (/^crew-(queue|last|jobs|shop):/.test(k)) localStorage.removeItem(k); } catch (e) {}
+  // (the waiting changes are kept - only the copies of jobs and the sign-in's own notes go)
+  try { for (const k of Object.keys(localStorage)) if (/^crew-(last|jobs|shop|cuts):/.test(k)) localStorage.removeItem(k); } catch (e) {}
   try { if (window.caches) await caches.delete('crew-drawings'); } catch (e) {}
   try { await db.terminate(); await db.clearPersistence(); } catch (e) {}
   location.replace('./');
@@ -278,7 +285,8 @@ auth.onAuthStateChanged(async u => {
   if (root && JOBS.length) render();
   if (!root) { $('list').innerHTML = `<div class="msg">Your Google account <b>${esc(u.email)}</b> isn't on a crew list yet. Ask the office to add it, then open the app again.</div>`; return; }
   // (review: told when the connection comes and goes too - green only while the list is the office's, not this iPad's copy)
-  unsub = root.collection('jobs').orderBy('updated', 'desc').onSnapshot({ includeMetadataChanges: true }, s => {
+  // (code review Dec 14 H2: the newest 80 jobs - the list never shrank, and each return to it read every job again)
+  unsub = root.collection('jobs').orderBy('updated', 'desc').limit(80).onSnapshot({ includeMetadataChanges: true }, s => {
       const fc = !!(s.metadata && s.metadata.fromCache);
       if (LIVE !== !fc) { LIVE = !fc; if (fc && JOBS.length) render(); }
       if (fc && JOBS.length) return;   // (no signal: the kept list stays)

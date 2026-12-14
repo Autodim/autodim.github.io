@@ -1206,9 +1206,14 @@ auth.onAuthStateChanged(async u => {
   // (the last lists, states and marks kept on this iPad: with no signal it opens from them - review M6)
   const CK = 'crew-cuts:' + KEY;
   let kept = null; try { kept = JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) {}
-  const keep = () => { try { localStorage.setItem(CK, JSON.stringify({ LISTS, STATE, MARKS: Object.fromEntries(Object.entries(MARKS).filter(([, m]) => !m.waiting)) })); } catch (e) { try { localStorage.removeItem(CK); } catch (x) {} } };
+  // (review Dec 14b M3: with one list open only its marks came down - the other lists' kept marks stay as they were)
+  const keep = () => { try {
+    const own = Q.get('cid'), mine = Object.fromEntries(Object.entries(MARKS).filter(([, m]) => !m.waiting));
+    const rest = own && kept && kept.MARKS ? Object.fromEntries(Object.entries(kept.MARKS).filter(([, m]) => m && m.cid !== own)) : {};
+    const all = Object.assign(rest, mine); kept = { LISTS, STATE, MARKS: all };
+    localStorage.setItem(CK, JSON.stringify(kept)); } catch (e) { try { localStorage.removeItem(CK); } catch (x) {} } };
   const tick = (k, live) => { seen.add(k); if (live && seen.size >= 3) keep(); redraw(); };
-  const fromKept = k => { if (!kept) return false; if (k === 'l') LISTS = kept.LISTS || {}; if (k === 's') STATE = kept.STATE || {}; if (k === 'm') { MARKS = kept.MARKS || {}; } applyQ(); tick(k); return true; };
+  const fromKept = k => { if (!kept) return false; if (k === 'l') LISTS = kept.LISTS || {}; if (k === 's') STATE = kept.STATE || {}; if (k === 'm') { const own = Q.get('cid'); MARKS = Object.fromEntries(Object.entries(kept.MARKS || {}).filter(([, m]) => !own || (m && m.cid === own))); } applyQ(); tick(k); return true; };
   const failed = e => { if (e && e.code !== 'permission-denied' && fromKept('l')) return;
     $('main').innerHTML = `<div class="msg">${e && e.code === 'permission-denied' ? 'You can\'t see this job\'s cut lists.' : 'The cut lists could not be loaded - check you have signal.'}</div>`; };
   const cached = s => s.metadata && s.metadata.fromCache && !s.size && kept;
@@ -1216,7 +1221,10 @@ auth.onAuthStateChanged(async u => {
   JOB.collection('cutlists').onSnapshot(s => { if (cached(s)) return fromKept('l'); LISTS = {}; s.docs.forEach(d => { LISTS[d.id] = d.data(); }); GOT.l = true; FRESH.l = !(s.metadata && s.metadata.fromCache); tick('l', true); keepCounts(); }, failed);
   JOB.collection('cutstate').onSnapshot(s => { if (cached(s)) return fromKept('s'); STATE = {}; s.docs.forEach(d => { STATE[d.id] = d.data(); }); applyQ(); GOT.s = true; FRESH.s = !(s.metadata && s.metadata.fromCache); tick('s', true); keepCounts(); }, () => fromKept('s') || tick('s'));
   // (marks not sent yet - kept on this iPad - stay on screen over what the database has)
-  JOB.collection('cutmarks').onSnapshot(s => { if (cached(s)) return fromKept('m'); MARKS = {}; s.docs.forEach(d => { MARKS[d.id] = Object.assign({ id: d.id }, d.data()); }); applyQ(); tick('m', true); }, () => fromKept('m') || tick('m'));
+  // (code review Dec 14 H2: a cut list open reads only its own marks - every list's marks, all versions, came down on
+  //  each tap before)
+  const MQ = Q.get('cid') ? JOB.collection('cutmarks').where('cid', '==', Q.get('cid')) : JOB.collection('cutmarks');
+  MQ.onSnapshot(s => { if (cached(s)) return fromKept('m'); MARKS = {}; s.docs.forEach(d => { MARKS[d.id] = Object.assign({ id: d.id }, d.data()); }); applyQ(); tick('m', true); }, () => fromKept('m') || tick('m'));
 });
 </script>
 </body></html>
