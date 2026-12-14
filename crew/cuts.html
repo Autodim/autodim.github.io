@@ -291,6 +291,18 @@ const auth = firebase.auth(), db = firebase.firestore(), TS = () => firebase.fir
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 let ME = '', ROLE = 'crew', JOB = null, JREC = {}, LISTS = {}, STATE = {}, MARKS = {};
 const foreman = () => ROLE === 'foreman' || ROLE === 'office';
+// (Dec 11: the job list's cut list box counted from what this page already has live - the job list then needn't read
+//  every cut list again; same counts as index.html's cutCounts)
+let GOT = { l: false, s: false };
+// (review 2 L3: only counts from the server are kept - a page opened offline doesn't stamp its cached lists as fresh)
+const FRESH = { l: false, s: false };
+function keepCounts() {
+  if (!KEY || JREC.cuts === undefined || !GOT.l || !GOT.s || !FRESH.l || !FRESH.s) return;
+  const fm = foreman(), lists = Object.entries(LISTS), S = STATE;
+  const todo = fm ? lists.filter(([id, l]) => { const s = S[id] || {}; return !s.state || s.state === 'seen' || (s.n || 0) < (l.n || 0); }).length : 0;
+  const k = KEY + '|' + JREC.cuts;
+  try { localStorage.setItem('crew-cutn:' + KEY, JSON.stringify({ k, fm, all: lists.length, todo, shop: fm ? null : lists.filter(([id]) => !!(S[id] || {}).shopN).length, at: Date.now() })); } catch (e) {}
+}
 
 // ---------- what the foreman sees on each cut list ----------
 function status(cid) {
@@ -1200,9 +1212,9 @@ auth.onAuthStateChanged(async u => {
   const failed = e => { if (e && e.code !== 'permission-denied' && fromKept('l')) return;
     $('main').innerHTML = `<div class="msg">${e && e.code === 'permission-denied' ? 'You can\'t see this job\'s cut lists.' : 'The cut lists could not be loaded - check you have signal.'}</div>`; };
   const cached = s => s.metadata && s.metadata.fromCache && !s.size && kept;
-  JOB.onSnapshot(d => { JREC = d.exists ? d.data() : {}; if (!Q.get('cid') && seen.size >= 3) renderList(); }, () => {});
-  JOB.collection('cutlists').onSnapshot(s => { if (cached(s)) return fromKept('l'); LISTS = {}; s.docs.forEach(d => { LISTS[d.id] = d.data(); }); tick('l', true); }, failed);
-  JOB.collection('cutstate').onSnapshot(s => { if (cached(s)) return fromKept('s'); STATE = {}; s.docs.forEach(d => { STATE[d.id] = d.data(); }); applyQ(); tick('s', true); }, () => fromKept('s') || tick('s'));
+  JOB.onSnapshot(d => { JREC = d.exists ? d.data() : {}; if (!Q.get('cid') && seen.size >= 3) renderList(); keepCounts(); }, () => {});
+  JOB.collection('cutlists').onSnapshot(s => { if (cached(s)) return fromKept('l'); LISTS = {}; s.docs.forEach(d => { LISTS[d.id] = d.data(); }); GOT.l = true; FRESH.l = !(s.metadata && s.metadata.fromCache); tick('l', true); keepCounts(); }, failed);
+  JOB.collection('cutstate').onSnapshot(s => { if (cached(s)) return fromKept('s'); STATE = {}; s.docs.forEach(d => { STATE[d.id] = d.data(); }); applyQ(); GOT.s = true; FRESH.s = !(s.metadata && s.metadata.fromCache); tick('s', true); keepCounts(); }, () => fromKept('s') || tick('s'));
   // (marks not sent yet - kept on this iPad - stay on screen over what the database has)
   JOB.collection('cutmarks').onSnapshot(s => { if (cached(s)) return fromKept('m'); MARKS = {}; s.docs.forEach(d => { MARKS[d.id] = Object.assign({ id: d.id }, d.data()); }); applyQ(); tick('m', true); }, () => fromKept('m') || tick('m'));
 });

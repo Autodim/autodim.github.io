@@ -143,7 +143,7 @@ async function fetchMissing(all) {
 const auth = firebase.auth(), db = firebase.firestore();
 // (design review, Dec 10: each job's cut list box says what is waiting - the foreman's "to check", the crew's "in the
 //  shop"; counted from the job's cut list records, looked up again when the office sends one)
-let ROOT = null, ROLE = null; const CUTN = {}, CUTGO = new Set();
+let ROOT = null, ROLE = null; const CUTN = {}, CUTGO = new Set(), CUTN_AGE = 15 * 60e3;
 function cutBox(j) {
   const c = CUTN[j.id + '|' + j.cuts], href = `cuts.html?job=${encodeURIComponent(j.id)}`, k = '<span class="k">Cut lists</span>';
   if (!j.cuts) return `<a class="cuts none" href="${href}">${k}<b>None yet</b></a>`;
@@ -197,7 +197,13 @@ async function cutCounts(js) {
   for (const j of js) {
     // (looked again when older than 20 s - the foreman's checks change the counts without the office sending anything;
     //  the last count stays on screen meanwhile - review 1)
-    const k = j.id + '|' + j.cuts, old = CUTN[k]; if (!j.cuts || CUTGO.has(k) || (old && Date.now() - old.at < 20000)) continue; CUTGO.add(k); if (!old) CUTN[k] = { wait: true };
+    // (Dec 11: '429 Quota exceeded' - every visit to this list re-read every job's cut lists. Now the counts are kept on
+    //  this iPad (the cut list page keeps them up to date as checks are made) and read again only when the office
+    //  sends one - the job's 'cuts' time changes - or after 15 minutes, for the other iPads' checks)
+    const k = j.id + '|' + j.cuts; if (!j.cuts || CUTGO.has(k)) continue;
+    // (review M4: a newer copy the cut list page saved beats the one in memory - a page restored by swiping back)
+    try { const v = JSON.parse(localStorage.getItem('crew-cutn:' + j.id) || 'null'); if (v && v.k === k && v.fm === (ROLE === 'foreman' || ROLE === 'office') && (!CUTN[k] || CUTN[k].wait || (v.at || 0) > (CUTN[k].at || 0))) CUTN[k] = v; } catch (e) {}
+    const old = CUTN[k]; if (old && !old.wait && Date.now() - old.at < CUTN_AGE) continue; CUTGO.add(k); if (!old) CUTN[k] = { wait: true };
     try {
       const [ls, st] = await Promise.all([ROOT.collection('jobs').doc(j.id).collection('cutlists').get(), ROOT.collection('jobs').doc(j.id).collection('cutstate').get()]);
       const S = {}; st.docs.forEach(d => { S[d.id] = d.data(); });
@@ -205,7 +211,8 @@ async function cutCounts(js) {
       const fm = ROLE === 'foreman' || ROLE === 'office';
       const todo = fm ? lists.filter(([id, l]) => { const s = S[id] || {}; return !s.state || s.state === 'seen' || (s.n || 0) < (l.n || 0); }).length : 0;
       // (the crew see every cut list with a version in the shop, an older one too while he checks a newer - as cuts.html)
-      CUTN[k] = { all: lists.length, todo, shop: fm ? null : lists.filter(([id]) => !!(S[id] || {}).shopN).length, at: Date.now() };
+      CUTN[k] = { k, fm, all: lists.length, todo, shop: fm ? null : lists.filter(([id]) => !!(S[id] || {}).shopN).length, at: Date.now() };
+      try { localStorage.setItem('crew-cutn:' + j.id, JSON.stringify(CUTN[k])); } catch (e) {}
     } catch (e) { CUTGO.delete(k); if (CUTN[k] && CUTN[k].wait) delete CUTN[k]; continue; }
     CUTGO.delete(k);
     const a = document.querySelector(`.jw[data-id="${CSS.escape(j.id)}"] a.cuts`); if (a) a.outerHTML = cutBox(j);
