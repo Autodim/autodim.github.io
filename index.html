@@ -34,6 +34,9 @@
   .lead{font-size:19px;color:var(--muted);margin:0 0 26px}
   .cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
   .note{font-size:14px;color:var(--muted);margin-top:14px}
+  .spots{display:none;margin-top:14px;font-size:15px;font-weight:600;color:var(--ink)}
+  .spots .bar{display:block;height:8px;max-width:320px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
+  .spots .bar i{display:block;height:100%;background:var(--accent)}
   .tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
   .card ul,.card ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:16px}
   .card li{margin:4px 0}
@@ -104,6 +107,7 @@
       <a class="btn js-form" href="#join">Join the free beta</a>
       <a class="btn ghost" href="#samples">See real sheets</a>
     </div>
+    <div class="spots js-spots"></div>
     <div class="note">Free until February 1, 2027. Founding shops keep $50/month for their first seat for as long as they stay subscribed.</div>
   </div>
   <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/kaHKh80pxKs?rel=0" title="SheetSmith: Mozaik to full shop drawings, no SketchUp needed" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
@@ -247,6 +251,7 @@
 <section id="join"><div class="wrap">
   <h2>Join the free beta</h2>
   <p class="sub">We're bringing on a small group of Mozaik shops to use SheetSmith on real jobs and tell us what to improve.</p>
+  <div class="spots js-spots" style="margin:-8px 0 22px"></div>
   <div class="two">
     <div class="card">
       <h3>The beta</h3>
@@ -322,6 +327,26 @@
     if (FORM_URL.indexOf('http') === 0) { a.href = FORM_URL; a.target = '_blank'; a.rel = 'noopener'; }
     else { a.href = '#join'; }
   });
+  // ====== Beta spots: live count from the sign-up form. Paste the sign-up script's web app link between the quotes ======
+  var SPOTS_URL = "";
+  if (SPOTS_URL.indexOf('http') === 0) {
+    fetch(SPOTS_URL).then(function (r) { return r.json(); }).then(function (d) {
+      var spots = +d.spots, taken = Math.min(+d.taken, spots);
+      if (!(spots > 0) || !(taken >= 0)) return;
+      var full = taken >= spots;
+      document.querySelectorAll('.js-spots').forEach(function (el) {
+        el.textContent = full ? 'The beta is full. Join the launch list and we\u2019ll email you on launch day.'
+                              : taken + ' of ' + spots + ' beta spots taken';
+        if (!full) { var b = document.createElement('span'); b.className = 'bar'; var i = document.createElement('i');
+          i.style.width = Math.round(100 * taken / spots) + '%'; b.appendChild(i); el.appendChild(b); }
+        el.style.display = 'block';
+      });
+      if (full) document.querySelectorAll('.js-form').forEach(function (a) {
+        a.textContent = 'Join the launch list';
+      });
+      if (full) { var h = document.querySelector('#join h2'); if (h) h.textContent = 'Join the launch list'; }
+    }).catch(function () {});
+  }
   document.getElementById('yr').textContent = new Date().getFullYear();
   var z = document.getElementById('zoom');
   document.querySelectorAll('.gallery img, .rev img').forEach(function (img) {
