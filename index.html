@@ -328,7 +328,7 @@
     else { a.href = '#join'; }
   });
   // ====== Beta spots: live count from the sign-up form. Paste the sign-up script's web app link between the quotes ======
-  var SPOTS_URL = "";
+  var SPOTS_URL = "https://script.google.com/macros/s/AKfycbznrgj9Ou-emS2YMSwYRu097biKzSoMqkU2qakoDirZ5Dw_RY3T8MYuDx2UqJZtbfcZEQ/exec";
   if (SPOTS_URL.indexOf('http') === 0) {
     fetch(SPOTS_URL).then(function (r) { return r.json(); }).then(function (d) {
       var spots = +d.spots, taken = Math.min(+d.taken, spots);
