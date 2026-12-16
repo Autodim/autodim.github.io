@@ -40,11 +40,9 @@ main.wide { max-width: none; padding-left: max(12px, env(safe-area-inset-left));
 main.wide #view { flex-direction: column; align-items: stretch; gap: 8px; } main.wide #side { order: -1; }
 main.wide #side { width: auto; position: sticky; top: 70px; z-index: 4; background: var(--bg); padding: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 main.wide #side .box { margin: 0; padding: 6px 10px; flex: 1 1 260px; } main.wide #side .box h3 { display: none; } main.wide #side .box p { margin: 0; }
-main.wide #side .act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } main.wide #side .act .sth { display: none; }
-main.wide #side .act > p { flex-basis: 100%; margin: 0; font-size: 12.5px; } main.wide #side .act > p:last-child:not([style]) { display: none; }
-main.wide #side .act button { width: auto; margin: 0; padding: 0 14px; min-height: 44px; font-size: 14px; }
-main.wide #side .act .seenb { order: 1; } main.wide #side .act .okb { order: 2; } main.wide #side .act .printb { order: 3; } main.wide #side .act .shopb { order: 4; } main.wide #side .act .need { order: 5; }
-main.wide #side .act .askp { order: 6; display: flex; gap: 6px; align-items: center; margin: 0; }
+main.wide #side .act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; flex: 1 1 100%; }
+main.wide #side.hasact .box { display: none; }
+main.wide #side .act .askp { display: flex; gap: 6px; align-items: center; margin: 0; }
 main.wide #pgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 14px; }
 main.wide #pgs .pg { margin: 0; }
 .msg { color: var(--mute); padding: 30px 4px; line-height: 1.5; }
@@ -52,7 +50,7 @@ main.wide #pgs .pg { margin: 0; }
 a.cl { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; margin-bottom: 8px; color: inherit; text-decoration: none; }
 a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm small { color: var(--mute); font-size: 12.5px; }
 .pill { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: var(--ss-soft); color: var(--ss-tag-grey); }
-.pill.new { background: var(--ss-blue-bg); color: var(--accent); } .pill.again { background: var(--ss-orange-bg); color: var(--ss-orange); } .pill.changes { background: var(--ss-orange-bg); color: var(--ss-orange); }
+.pill.new { background: var(--ss-blue-bg); color: var(--accent); } .pill.again { background: var(--ss-orange-bg); color: var(--ss-orange); } .pill.changes { background: var(--ss-orange-bg); color: var(--ss-orange); } .pill.super { background: #f1ebfd; color: #5b21b6; }
 .pill.ok { background: var(--ss-green-bg); color: var(--ok); } .pill.shop { background: var(--ok); color: #fff; }
 .pill.printed { background: #1f2933; color: #fff; } .cl .pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .act .printb { background: var(--card); color: var(--fg); border: 1px solid var(--fg); }
@@ -75,8 +73,26 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
 .box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 4px 0; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
 .act button { display: block; width: 100%; font: inherit; font-size: 15px; font-weight: 600; padding: 12px; border-radius: 11px; border: 0; margin-top: 8px; }
-.act .need { background: var(--warm); color: #fff; } .act .seenb { background: var(--card); color: var(--fg); border: 1px solid var(--line); }
-.act .sth { margin: 4px 0 2px; font-size: 13px; color: var(--muted, #7b8794); font-weight: 600; } .act button:not(.cur):not(.outb) { opacity: .78; } .act button.cur { opacity: 1; outline: 3px solid var(--fg); outline-offset: 2px; } .act .outb { background: var(--card); color: var(--fg); border: 1px solid var(--line); font-size: 14px; }
+/* (user, Dec 16) the status: one row of choices, like a segmented control - each with its colour dot, the one it's at filled */
+.act .stw { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.act .sth { margin: 0; font-size: 11px; color: var(--mute); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.act .seg { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.act .seg button { --c: #64748b; display: inline-flex; align-items: center; gap: 7px; width: auto; margin: 0; min-height: 42px; padding: 0 13px; font-size: 14px; font-weight: 600;
+  border-radius: 9px; border: 0; background: transparent; color: var(--fg); cursor: pointer; white-space: nowrap; }
+.act .seg button .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.act .seg button:not(.cur):hover { background: #f1f2ef; }
+.act .seg button.cur { background: var(--c); color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.act .seg button.cur .dot { background: #fff; }
+.act .seg .seenb { --c: #64748b; } .act .seg .need { --c: #c2410c; } .act .seg .partb { --c: #a16207; } .act .seg .supb { --c: #6d28d9; }
+.act .seg .okb { --c: #15803d; } .act .seg .shopb { --c: #1f2933; }
+.act .seg button:disabled { background: transparent; color: #a3acb6; } .act .seg button:disabled .dot { background: #c8cdd3; }
+.act .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+.act .acts button { width: auto; margin: 0; min-height: 44px; padding: 0 16px; font-size: 14px; }
+.act .sendb { background: var(--warm); color: #fff; }
+.act .stnote { flex: 1 1 100%; margin: 0; font-size: 13px; color: var(--mute); line-height: 1.45; }
+.act .stnote b { color: var(--fg); font-weight: 600; }
+@media (max-width: 1040px) { .act .stw { flex: 1 1 100%; } .act .seg { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .act .seg button { justify-content: center; } .act .acts { margin-left: 0; } }
 .pg { cursor: pointer; } .pgopen { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; color: var(--accent); background: rgba(255,255,255,.9); padding: 3px 8px; border-radius: 8px; }
 .pg svg { pointer-events: none; }
 /* one page full screen (like the sheets) */
@@ -111,8 +127,8 @@ a.cl .nm { flex: 1; } a.cl .nm b { display: block; font-size: 16px; } a.cl .nm s
 .fshint { margin-top: 6px; font-size: 13px; color: var(--accent); }
 .fsnb { display: flex; gap: 8px; margin-top: 8px; align-items: center; } .fsnb .sp { flex: 1; }
 .fsnb button { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
-.fsnb button.on { background: var(--fg); color: var(--bg); } .act .okb { background: var(--ok); color: #fff; } .act .shopb { background: var(--fg); color: var(--bg); }
-.act button:disabled { background: #d6dadf; color: #8a96a3; }
+.fsnb button.on { background: var(--fg); color: var(--bg); } .act .askp .okb { background: var(--ok); color: #fff; }
+.act .acts button:disabled { background: #d6dadf; color: #8a96a3; border-color: #d6dadf; }
 /* (user, Dec 14) a re-printed cut list side by side with the one he marked up: old + his marks left, new + green right
    (top / bottom on a tall screen); both scroll, turn pages and zoom together */
 #cmp { position: fixed; inset: 0; z-index: 55; background: #3a4048; display: flex; flex-direction: column; }
@@ -330,7 +346,10 @@ function status(cid) {
   if (!foreman()) return { cls: 'shop', text: 'In the shop' };
   if (!s.state) return { cls: 'new', text: 'New - check it' };
   if ((s.n || 0) < n) return { cls: 'again', text: 'Updated - check again' };
-  if (s.state === 'changes') { const k = new Set(marksOf(cid, n).map(m => m.page)).size; return { cls: 'changes', text: `Sent to office - ${k} page${k === 1 ? '' : 's'} marked` }; }
+  if (s.state === 'changes') { const k = new Set(marksOf(cid, n).map(m => m.page)).size, pk = `${k} page${k === 1 ? '' : 's'} marked`;
+    if (s.why === 'superseded') return { cls: 'super', text: 'Superseded - sent to office' };
+    if (s.why === 'partial') return { cls: 'changes', text: `Partial print - needs changes (${pk})` };
+    return { cls: 'changes', text: `Sent to office - ${pk}` }; }
   if (s.state === 'ok' || s.state === 'shop') return { cls: 'ok', text: 'Checked - OK' };
   return { cls: '', text: 'Not checked yet' };
 }
@@ -1205,10 +1224,15 @@ function fsRedo() {
 // (Dec 11, user: Print + a Printed tag) the printed version rides along on every state write (each write is the whole record)
 const keepPrinted = s => (s && s.printedN ? { printedN: s.printedN, printedAt: s.printedAt || '' } : {});
 const printedNow = cid => { const r = LISTS[cid] || {}, s = STATE[cid] || {}; return !!r.n && s.printedN === r.n; };
-function setState(state, keepShop) {
+// (user, Dec 16) two more 'needs changes' kinds: 'partial' (part of it printed, the rest needs changes) and 'superseded'
+//  (this print is replaced - the office uploads a corrected one). Both are state 'changes' + why, so the office still
+//  sees 'Needs changes' on an app that doesn't know them yet.
+const whyOf = s => (s && s.state === 'changes' && (s.why === 'partial' || s.why === 'superseded') ? { why: s.why } : {});
+function setState(state, keepShop, why) {
   // (only about the version on screen, with its pages drawn - a newer one that just came is checked first; review H3)
   const r = LISTS[CID]; if (!r || SHOW !== r.n || PAGES_N !== SHOW) { renderSide(); return; }
   const o = Object.assign({ state, n: r.n, by: ME, at: new Date().toISOString() }, keepPrinted(STATE[CID]));
+  if (state === 'changes' && (why === 'partial' || why === 'superseded')) o.why = why;
   if (state === 'shop') o.shopN = r.n;
   else if (keepShop !== false && (STATE[CID] || {}).shopN && STATE[CID].shopN !== r.n) o.shopN = STATE[CID].shopN;
   queue('cutstate', CID, o); renderSide();
@@ -1329,7 +1353,7 @@ function printedAnswer(yes) {
   if (yes && q && r && r.n === q.n) {
     const s = STATE[q.cid] || {};
     queue('cutstate', q.cid, Object.assign({ state: s.state || 'seen', n: s.n || r.n, by: ME, at: s.at || new Date().toISOString() },
-      s.shopN ? { shopN: s.shopN } : {}, { printedN: q.n, printedAt: new Date().toISOString() }));
+      s.shopN ? { shopN: s.shopN } : {}, whyOf(s), { printedN: q.n, printedAt: new Date().toISOString() }));
   }
   renderSide();
 }
@@ -1343,34 +1367,48 @@ function renderSide() {
   if (foreman() && SHOW === r.n) {
     const sentN = s.state === 'changes' && s.n === r.n, after = sentN ? here.filter(m => String(m.at) > String(s.at)).length : 0;
     h += '<div class="act">';
-    if (s.shopN && s.shopN !== r.n) h += `<button class="outb" data-a="out-old">Take version ${s.shopN} out of the shop</button><p>The crew still have version ${s.shopN} until you send this one to the shop.</p>`;
-    // (user Dec 10: the state can be changed at any time - all four always there, the one it's at marked)
-    const inShop = s.state === 'shop' && s.shopN === r.n, cur = inShop ? 'shop' : (s.n === r.n && ['seen', 'changes', 'ok'].includes(s.state) ? s.state : 'seen');
-    const opt = (k, cls, txt) => `<button class="${cls}${cur === k ? ' cur' : ''}" data-a="${k}" aria-pressed="${cur === k}">${cur === k ? '✓ ' : ''}${txt}</button>`;
-    h += `<h4 class="sth">Where it stands</h4>`
-      + opt('seen', 'seenb', 'Needs checking')
-      + opt('changes', 'need', sentN && after ? `Needs changes - send the ${after} new mark${after === 1 ? '' : 's'} to the office` : `Needs changes - send to office${pagesMarked.length ? ` (${pagesMarked.length} page${pagesMarked.length > 1 ? 's' : ''} marked)` : ''}`)
-      + opt('ok', 'okb', 'Checked - OK')
-      + opt('shop', 'shopb', 'In the shop');
+    // (user Dec 10: the state can be changed at any time - all always there, the one it's at marked)
+    const inShop = s.state === 'shop' && s.shopN === r.n;
+    const cur = inShop ? 'shop' : s.n !== r.n ? 'seen' : s.state === 'changes' ? (s.why === 'partial' || s.why === 'superseded' ? s.why : 'changes') : ['seen', 'ok'].includes(s.state) ? s.state : 'seen';
+    const dis = PAGES_N !== SHOW ? ' disabled' : '';
+    const opt = (k, cls, txt, tip) => `<button class="${cls}${cur === k ? ' cur' : ''}" data-a="${k}" role="radio" aria-checked="${cur === k}" title="${tip}"${dis}><i class="dot"></i>${txt}</button>`;
+    h += `<div class="stw"><h4 class="sth">Status</h4><div class="seg" role="radiogroup" aria-label="Status">`
+      + opt('seen', 'seenb', 'Needs checking', 'Not checked yet')
+      + opt('changes', 'need', 'Needs changes', 'Something is wrong - send it to the office')
+      + opt('partial', 'partb', 'Partial print', 'Part of it is printed, the rest needs changes - send it to the office')
+      + opt('superseded', 'supb', 'Superseded', 'This print is replaced - the office uploads a corrected one')
+      + opt('ok', 'okb', 'Checked - OK', 'Checked, nothing wrong')
+      + opt('shop', 'shopb', 'In the shop', 'The crew can see it') + `</div></div>`;
+    h += '<div class="acts">';
+    if (sentN && after) h += `<button class="sendb" data-a="resend"${dis}>Send ${after} new mark${after === 1 ? '' : 's'} to the office</button>`;
     if (ASK_PRINTED && ASK_PRINTED.cid === CID) h += `<div class="askp"><b>Did it print?</b><button class="okb" data-a="printed-yes">Yes - tag it Printed</button><button class="seenb" data-a="printed-no">No</button></div>`;
     else if (PRINT_SOON && PREP && PREP.ready && PREP.key === prepKey()) h += `<button class="printb now" data-a="print">Print now</button>`;
-    else h += `<button class="printb" data-a="print"${PRINTING ? ' disabled' : ''}>${PRINTING ? 'Getting it ready…' : printedNow(CID) ? '✓ Printed ' + esc(when(s.printedAt)) + ' - print again' : 'Print'}</button>`;
-    if (inShop) h += `<p style="color:var(--ok);font-weight:600">In the shop since ${esc(when(s.at))}. The crew can see it.</p>`;
-    else if (sentN) h += `<p>Sent to the office ${esc(when(s.at))}. They re-print it as a new version when it's fixed.</p>`;
-    else h += `<p>The crew only ever see cut lists you put in the shop.</p>`;
+    else h += `<button class="printb" data-a="print"${PRINTING ? ' disabled' : dis}>${PRINTING ? 'Getting it ready…' : printedNow(CID) ? '✓ Printed ' + esc(when(s.printedAt)) + ' - print again' : 'Print'}</button>`;
+    if (s.shopN && s.shopN !== r.n) h += `<button class="outb" data-a="out-old"${dis}>Take version ${s.shopN} out of the shop</button>`;
+    h += '</div>';
+    const pk = pagesMarked.length ? ` - page${pagesMarked.length > 1 ? 's' : ''} ${pagesMarked.join(', ')} marked` : '';
+    const note = {
+      seen: `<b>Not checked yet.</b> Tap a page to open it full screen and mark anything wrong with the Pencil or a note, then pick where it stands.`,
+      changes: `<b>Sent to the office ${esc(when(s.at))}${pk}.</b> They re-print it as a new version when it's fixed.`,
+      partial: `<b>Part of it printed, the rest needs changes</b> - sent to the office ${esc(when(s.at))}${pk}.`,
+      superseded: `<b>Superseded</b> - don't use this print. Sent to the office ${esc(when(s.at))}; they upload a corrected one${pk ? ' (' + pk.slice(3) + ')' : ''}.`,
+      ok: `<b>Checked - OK.</b> Put it in the shop when the crew can have it.`,
+      shop: `<b style="color:var(--ok)">In the shop since ${esc(when(s.at))}.</b> The crew can see it.`,
+    }[cur];
+    h += `<p class="stnote">${note}${s.shopN && s.shopN !== r.n ? ` The crew still have version ${s.shopN} until you put this one in the shop.` : cur === 'shop' ? '' : ' The crew only ever see cut lists you put in the shop.'}</p>`;
     h += '</div>';
   }
   const wq = qGet().length;
   if (QMEM) h += `<p style="color:#b42318;font-size:12.5px;font-weight:600">This iPad's storage is full - keep the app open until these are sent.</p>`;
   if (wq) h += `<p style="color:var(--warm);font-size:12.5px">${wq} change${wq === 1 ? '' : 's'} not sent yet - kept on this iPad, ${navigator.onLine === false ? 'they go when there\'s signal' : 'sending…'}</p>`;
-  if (foreman() && SHOW === r.n && PAGES_N !== SHOW) h = h.replace(/<button class="(need|okb|shopb|outb|seenb|printb)/g, '<button disabled class="$1');
-  side.innerHTML = h;
+  side.innerHTML = h; side.classList.toggle('hasact', h.includes('<div class="act">'));
   side.querySelectorAll('.act button[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a, inShop = s.state === 'shop' && s.shopN === r.n;
     if (a === 'print') { printList(); return; }
     if (a === 'printed-yes' || a === 'printed-no') { printedAnswer(a === 'printed-yes'); return; }
-    if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false); return; }
+    if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false, s.why); return; }
     // (the one it's at: nothing to do - but 'Needs changes' again sends the marks made since)
+    if (a === 'resend') { setState('changes', undefined, s.why); return; }
     if (b.classList.contains('cur') && !(a === 'changes' && s.state === 'changes' && here.some(m => String(m.at) > String(s.at)))) return;
     if (a === 'shop') {
       // (review 3 M4: from 'Needs changes' or never checked, it says so before the crew get it)
@@ -1380,7 +1418,8 @@ function renderSide() {
       if (!confirm(q)) return; setState('shop'); return; }
     if (inShop && !confirm('Take it out of the shop? The crew won\'t see it any more.')) return;
     if (a === 'ok' && here.length && !inShop && !confirm('Your marks stay on it. Say it\'s checked and OK?')) return;
-    if (a === 'changes' && !here.length && !confirm('Nothing is marked on it. Tell the office it needs changes anyway?')) return;
+    if ((a === 'changes' || a === 'partial') && !here.length && !confirm('Nothing is marked on it. Tell the office it needs changes anyway?')) return;
+    if (a === 'partial' || a === 'superseded') { setState('changes', inShop ? false : undefined, a); return; }
     setState(a, inShop ? false : undefined); });
   if (FS) fsTools();
 }
