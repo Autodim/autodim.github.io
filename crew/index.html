@@ -291,7 +291,7 @@ auth.onAuthStateChanged(async u => {
       if (LIVE !== !fc) { LIVE = !fc; if (fc && JOBS.length) render(); }
       if (fc && JOBS.length) return;   // (no signal: the kept list stays)
       JOBS = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
-      try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office, cuts: j.cuts })))); } catch (e) {}
+      try { localStorage.setItem('crew-jobs:' + (u.email || '').toLowerCase(), JSON.stringify(JOBS.map(j => ({ id: j.id, name: j.name, address: j.address, customer: j.customer, updated: j.updated, sheets: j.sheets, office: j.office, models: j.models, cuts: j.cuts })))); } catch (e) {}
       // (every job's drawings fetched in the background, so a job opens at once - and at a site with no signal)
       //  (each time the list changes - on the first look too, even when the list came from this device)
       fetchMissing(true); },

@@ -632,7 +632,7 @@ function findPop(f, ev) {
   let p = document.getElementById('fsFind'); if (p) p.remove(); if (!f || !FS) return;
   p = document.createElement('div'); p.id = 'fsFind';
   const what = f.code ? `<b>${esc(f.code.replace(/^R\d+/, ''))}</b> in room ${esc(f.room)}` : (f.room ? `No cabinet number on this part - room ${esc(f.room)}'s drawings` : 'No cabinet number on this part');
-  p.innerHTML = `<div class="fft">${what}</div>` + (f.code || f.room ? `<button data-a="fgo">Go to its elevation</button><button data-a="fside">Side by side</button>` : '') + `<button data-a="fclose" class="ffx">Close</button>`;
+  p.innerHTML = `<div class="fft">${what}</div>` + (f.code || f.room ? `<button data-a="fgo">Go to its elevation</button><button data-a="fside">Side by side</button>` + (f.code && window.CREW_CAB3D ? `<button data-a="f3d">See it in 3D</button>` : '') : '') + `<button data-a="fclose" class="ffx">Close</button>`;
   FS.ov.append(p);
   if (ev) { const W = innerWidth, H = innerHeight; p.style.left = Math.max(8, Math.min(W - 300, ev.clientX - 140)) + 'px'; p.style.top = Math.max(60, Math.min(H - 200, ev.clientY + 16)) + 'px'; }
 }
@@ -870,6 +870,13 @@ function fsAction(a, b) {
   if (a === 'cmp') { openCompare(); return; }
   if (a === 'fgo') { const f = LAST_FIND; findPop(null); goDrawings(f); return; }
   if (a === 'fside') { const f = LAST_FIND; findPop(null); setSplit(true, f); return; }
+  // (user, Dec 18) the part's cabinet in 3D - by its number on the label (R4C2: room 4, cabinet C2)
+  if (a === 'f3d') { const f = LAST_FIND; findPop(null); if (!f || !f.code) return;
+    // (no signal: the job's record isn't live here - the copy kept on this iPad, or the job list's entry; review M5)
+    (async () => { let rec = JREC;
+      if (!rec || !rec.models) { const k = await window.CREW_KEEP.get(KEY, 'job').catch(() => null); if (k && k.models) rec = k;
+        else try { const e = (JSON.parse(localStorage.getItem('crew-jobs:' + String(ME || '').toLowerCase()) || '[]') || []).find(x => x && x.id === KEY); if (e) rec = e; } catch (e) {} }
+      window.CREW_CAB3D.open(KEY, rec, f.room, f.code.replace(/^R\d+/, '')); })(); return; }
   if (a === 'fclose') { findPop(null); return; }
   if (a === 'color') { if (ED.tool === 'hi') ED.hcolor = b.dataset.c; else ED.color = b.dataset.c; fsTools(); return; }
   if (a === 'size') { ED.size = +b.dataset.s; fsTools(); return; }

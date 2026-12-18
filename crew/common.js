@@ -96,5 +96,81 @@
     // (does this device hold the job's current drawings - the sheets and the office's touch-ups the office last sent?)
     current: async j => (await has(j.id, 's', j.sheets)) && (await has(j.id, 'o', j.office)),
     // (the job list: each job's drawings fetched one after another in the background; done(job) after each one)
-    async prefetch(jobs, done) { for (const j of jobs) { let ok = true; try { await get(j.id, 's', j.sheets); await get(j.id, 'o', j.office); } catch (e) { ok = false; } if (done) try { done(j, ok); } catch (e) {} } } };
+    async prefetch(jobs, done) { for (const j of jobs) { let ok = true; try { await get(j.id, 's', j.sheets); await get(j.id, 'o', j.office); } catch (e) { ok = false; }
+      // (each room's cabinets in 3D too - small - so they open on a site with no signal; review Dec 18 M5)
+      if (done) try { done(j, ok); } catch (e) {}
+      for (const [r, mi] of Object.entries((j && j.models) || {})) { try { await get(j.id, 'm' + r, mi); } catch (e) {} } } } };
+})();
+
+// ---------- (user, Dec 18) one cabinet in 3D: tap its number on the drawings, or its part on an assembly sheet, and
+// turn it round with a finger; 'Pull apart' moves its parts away from its middle. The office sends each room's
+// cabinets beside the drawings (desdim/cab_models.py); a room's are fetched only when one of its cabinets is opened,
+// and kept on this device like the drawings. The 3D part of the app (cab3d.js) loads the first time it's needed. ----------
+(function () {
+  let lib = null, view = null, box = null, apartT = null;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function loadLib() {
+    if (window.SSCabView) return Promise.resolve();
+    if (lib) return lib;
+    lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cab3d.js'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('the 3D view could not be loaded - check the signal and try again')); }; document.head.appendChild(s); });
+    return lib;
+  }
+  function close() {
+    clearInterval(apartT); apartT = null;
+    if (view) { try { view.dispose(); } catch (e) {} view = null; }
+    if (box) { box.remove(); box = null; }
+    removeEventListener('keydown', onKey, true);
+  }
+  function onKey(e) { if (e.key === 'Escape' && box) { e.stopImmediatePropagation(); e.preventDefault(); close(); } }
+  function say(t) { const m = box && box.querySelector('.c3msg'); if (m) { m.textContent = t; m.hidden = !t; } }
+  // job: the job's key; rec: its record (models: {room: {ver, parts, enc}}); room: the Mozaik room number; tag: 'C12'
+  async function open(job, rec, room, tag) {
+    close();
+    room = /^\d+$/.test(String(room || '')) ? String(+room) : String(room || ''); tag = String(tag || '').toUpperCase();      // (R01C2 is room 1)
+    box = document.createElement('div'); box.id = 'cab3d'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', tag + ' in 3D');
+    box.innerHTML = `<div class="c3bar"><div class="c3t"><b>${esc(tag)}</b> <span class="c3n"></span><div class="c3s"></div></div>
+      <button type="button" data-a="apart" aria-pressed="false" disabled>Pull apart</button><button type="button" data-a="home" disabled>Front</button><button type="button" data-a="close" class="c3x">Close</button></div>
+      <div class="c3stage"></div><div class="c3msg" role="status">Loading ${esc(tag)}…</div>
+      <div class="c3hint">Drag to turn · pinch to zoom · two fingers to move</div>`;
+    document.body.appendChild(box); addEventListener('keydown', onKey, true);
+    const me = box;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'close') return close();
+      if (!view) return;
+      if (b.dataset.a === 'home') { view.home(); return; }
+      if (b.dataset.a === 'apart') {
+        const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Put together' : 'Pull apart';
+        clearInterval(apartT); const to = on ? 1 : 0;
+        apartT = setInterval(() => { if (!view) { clearInterval(apartT); return; } const t = view.apart + (to - view.apart) * 0.3; view.explode(Math.abs(to - t) < 0.01 ? to : t); if (view.apart === to) clearInterval(apartT); }, 30);
+      }
+    });
+    try {
+      const info = ((rec && rec.models) || {})[room];
+      if (!info) throw new Error(`No 3D for room ${room} yet - the office sends it with the drawings`);
+      const [text] = await Promise.all([window.CREW_DRAWINGS.get(job, 'm' + room, info).catch(() => {
+        throw new Error(navigator.onLine ? `Room ${room}'s 3D couldn't be fetched - try again in a moment` : `Room ${room}'s 3D isn't on this iPad yet - it needs signal the first time`); }), loadLib()]);
+      if (box !== me) return;
+      let m = null; try { m = JSON.parse(text); } catch (e) {}
+      const cab = m && m.cabs && m.cabs[tag];
+      if (!cab) throw new Error(`${tag} isn't in room ${room}'s 3D - the office may need to send the drawings again`);
+      box.querySelector('.c3n').textContent = cab.n || '';
+      const s = cab.s || [], I = window.SSInches;
+      box.querySelector('.c3s').textContent = s.length === 3 ? `${I(s[0])} W × ${I(s[1])} H × ${I(s[2])} D` : '';
+      view = new window.SSCabView(box.querySelector('.c3stage'), cab);
+      say(''); box.querySelectorAll('button[disabled]').forEach(b => { b.disabled = false; });
+    } catch (e) { if (box === me) say(String((e && e.message) || e).replace(/^Error: /, '')); }
+  }
+  window.CREW_CAB3D = { open, close, isOpen: () => !!box, view: () => view };
+  // (its look - the same on the drawings and the cut lists)
+  const st = document.createElement('style');
+  st.textContent = `#cab3d{position:fixed;inset:0;z-index:200;background:#eef0f2;display:flex;flex-direction:column;color:#111418;font:15px -apple-system,system-ui,sans-serif}
+#cab3d .c3bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#1b2a3a;color:#fff}
+#cab3d .c3t{flex:1;min-width:0;line-height:1.25}#cab3d .c3t b{font-size:18px}#cab3d .c3n{opacity:.85}#cab3d .c3s{font-size:14px;opacity:.9}
+#cab3d button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}
+#cab3d button[aria-pressed=true]{background:#fff;color:#1b2a3a}#cab3d button[disabled]{opacity:.45}#cab3d .c3x{background:#fff;color:#1b2a3a;border:0}
+#cab3d .c3stage{flex:1;min-height:0;position:relative;touch-action:none}
+#cab3d .c3msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:#fff;padding:14px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+#cab3d .c3msg[hidden]{display:none}#cab3d .c3hint{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#5b6470;font-size:13px;pointer-events:none}`;
+  document.head.appendChild(st);
 })();
