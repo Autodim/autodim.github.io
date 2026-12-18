@@ -556,7 +556,7 @@ async function openPage(i) {
   await fsShow(i);
 }
 function freeCanvas(F) { try { if (F.task) F.task.cancel(); } catch (e) {} if (F.cv && !F.cvCached) { F.cv.width = 0; F.cv.height = 0; } F.task = null; F.cv = null; F.cvCached = false; }
-function closePage() { if (!FS) return; if (ED.tool === 'find') ED.tool = ED.beforeFind || 'pen'; window.CUT_WIPE = null; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
+function closePage() { if (!FS) return; if (ED.tool === 'find') ED.tool = ED.beforeFind || 'pen'; FIND3D = false; window.CUT_WIPE = null; stopDictate(); clearTimeout(FS.sharpT); freeCanvas(FS); for (const c of PCACHE.values()) { c.cv.width = 0; c.cv.height = 0; } PCACHE.clear(); FS.ov.remove(); FS = null; document.body.style.overflow = ''; renderSide(); }
 // (user, Dec 10: turning pages was choppy - each page was drawn big while it slid in. Now every page is first drawn at
 //  screen size and kept (this page and the ones either side, drawn ahead), so a page slides in already drawn; the
 //  sharp copy for zooming in is drawn once it has stopped)
@@ -615,7 +615,7 @@ async function fsShow(i) {
 // 'Go to its elevation' (the drawings, with a way back) or 'Side by side' (the drawings beside the cut list). A list
 // whose labels carry no cabinet number opens its room - from the list's room number or its name ('R4 ...') ----------
 const LABEL = /\bR(\d{1,3})\s?([CN])(\d{1,4})\b/i;
-let LAST_FIND = null; const WORDS = new Map();
+let LAST_FIND = null, FIND3D = false; const WORDS = new Map();
 function listRoom() { const r = LISTS[CID] || {}; if (r.roomNum) return String(r.roomNum); const m = /^\s*R(\d+)\b/i.exec(r.name || ''); return m ? m[1] : ''; }
 async function findAt(F, q, ev) {
   let words = WORDS.get(F.i + '|' + SHOW);
@@ -626,6 +626,7 @@ async function findAt(F, q, ev) {
     const dx = Math.max(w.x - q[0], 0, q[0] - (w.x + w.w)), dy = Math.max(w.y - q[1], 0, q[1] - (w.y + w.h)), d = Math.hypot(dx, dy);
     if (d < bd) { bd = d; best = { code: 'R' + m[1] + m[2].toUpperCase() + m[3], room: m[1], label: m[0] }; } }
   LAST_FIND = best || { code: '', room: listRoom(), label: '' };
+  if (FIND3D && best) return fsAction('f3d');
   findPop(LAST_FIND, ev);
 }
 function findPop(f, ev) {
@@ -843,7 +844,7 @@ function fsShowFit() { const F = FS, st = $('fsStage'); if (!F || !st) return; F
 function fsMove() { const F = FS; if (F && $('fsPage')) $('fsPage').style.transform = `translate(${F.tx}px, ${F.ty}px) scale(${F.z})`; }
 function fsTools() {
   const t = $('fsTools'); if (!t || !FS) return;
-  const dw = (canCompare(CID) ? `<span class="fssep"></span><button data-a="cmp" title="The version you marked beside the new one">Versions side by side</button>` : '') + `<span class="fssep"></span><button data-a="tool" data-t="find" class="${ED.tool === 'find' ? 'on' : ''}" aria-pressed="${ED.tool === 'find'}" title="Tap a part's label to find its cabinet on the drawings">Find part</button><button data-a="split" class="${FS.split ? 'on' : ''}" title="The drawings beside the cut list">Side by side</button>`;
+  const dw = (canCompare(CID) ? `<span class="fssep"></span><button data-a="cmp" title="The version you marked beside the new one">Versions side by side</button>` : '') + `<span class="fssep"></span><button data-a="tool" data-t="find" class="${ED.tool === 'find' && !FIND3D ? 'on' : ''}" aria-pressed="${ED.tool === 'find' && !FIND3D}" title="Tap a part's label to find its cabinet on the drawings">Find part</button>${window.CREW_CAB3D ? `<button data-a="tool" data-t="find3d" class="${ED.tool === 'find' && FIND3D ? 'on' : ''}" aria-pressed="${ED.tool === 'find' && FIND3D}" title="Tap a part's label to see its cabinet in 3D">3D</button>` : ''}<button data-a="split" class="${FS.split ? 'on' : ''}" title="The drawings beside the cut list">Side by side</button>`;
   if (!canMark() || FS.n !== SHOW) { t.innerHTML = '<span class="fsro">View only</span><button data-a="fit">Fit</button>' + dw; return; }
   const cols = ED.tool === 'hi' ? HCOL : MCOL, cur = ED.tool === 'hi' ? ED.hcolor : ED.color;
   t.innerHTML = [['pen', 'Pen'], ['hi', 'Highlighter'], ['text', 'Text'], ['erase', 'Eraser']].map(([k, n]) => `<button data-a="tool" data-t="${k}" class="${ED.tool === k ? 'on' : ''}">${n}</button>`).join('')
@@ -863,7 +864,12 @@ function fsAction(a, b) {
   if (a === 'next' && FS.i < DOC.numPages) return FS.flip ? FS.flip(1, 'y') : fsShow(FS.i + 1);
   if (a === 'tool') {
     // (Find part is a switch: tapped again it goes back to the tool before it - a view-only list has no Pen to go to)
-    if (b.dataset.t === 'find') ED.tool = ED.tool === 'find' ? (ED.beforeFind || 'pen') : (ED.beforeFind = ED.tool, 'find');
+    // (user, Dec 18: '3D' - the same, but the part tapped opens its cabinet in 3D straight away)
+    if (b.dataset.t === 'find' || b.dataset.t === 'find3d') {
+      const want3d = b.dataset.t === 'find3d';
+      if (ED.tool === 'find' && FIND3D === want3d) ED.tool = ED.beforeFind || 'pen';
+      else { if (ED.tool !== 'find') ED.beforeFind = ED.tool; ED.tool = 'find'; }
+      FIND3D = want3d; }
     else ED.tool = b.dataset.t;
     fsTools(); findPop(null); return; }
   if (a === 'split') { setSplit(!FS.split, LAST_FIND); return; }

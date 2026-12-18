@@ -121,6 +121,8 @@
     if (box) { box.remove(); box = null; }
     removeEventListener('keydown', onKey, true);
   }
+  // (user, Dec 18: Solid / Lines (hidden line) / Wire - the last one picked, kept on this iPad)
+  function look() { try { const v = localStorage.getItem('crew-3d-look'); return v === 'lines' || v === 'wire' ? v : 'solid'; } catch (e) { return 'solid'; } }
   function onKey(e) { if (e.key === 'Escape' && box) { e.stopImmediatePropagation(); e.preventDefault(); close(); } }
   function say(t) { const m = box && box.querySelector('.c3msg'); if (m) { m.textContent = t; m.hidden = !t; } }
   // job: the job's key; rec: its record (models: {room: {ver, parts, enc}}); room: the Mozaik room number; tag: 'C12'
@@ -129,6 +131,7 @@
     room = /^\d+$/.test(String(room || '')) ? String(+room) : String(room || ''); tag = String(tag || '').toUpperCase();      // (R01C2 is room 1)
     box = document.createElement('div'); box.id = 'cab3d'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', tag + ' in 3D');
     box.innerHTML = `<div class="c3bar"><div class="c3t"><b>${esc(tag)}</b> <span class="c3n"></span><div class="c3s"></div></div>
+      <span class="c3seg" role="group" aria-label="How it's drawn">${[['solid', 'Solid'], ['lines', 'Lines'], ['wire', 'Wire']].map(([k, t]) => `<button type="button" data-look="${k}" aria-pressed="${k === look()}" disabled>${t}</button>`).join('')}</span>
       <button type="button" data-a="apart" aria-pressed="false" disabled>Pull apart</button><button type="button" data-a="home" disabled>Front</button><button type="button" data-a="close" class="c3x">Close</button></div>
       <div class="c3stage"></div><div class="c3msg" role="status">Loading ${esc(tag)}…</div>
       <div class="c3hint">Drag to turn · pinch to zoom · two fingers to move</div>`;
@@ -138,6 +141,9 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.a === 'close') return close();
       if (!view) return;
+      if (b.dataset.look) {
+        try { localStorage.setItem('crew-3d-look', b.dataset.look); } catch (e) {}
+        view.setLook(b.dataset.look); box.querySelectorAll('[data-look]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return; }
       if (b.dataset.a === 'home') { view.home(); return; }
       if (b.dataset.a === 'apart') {
         const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Put together' : 'Pull apart';
@@ -157,7 +163,7 @@
       box.querySelector('.c3n').textContent = cab.n || '';
       const s = cab.s || [], I = window.SSInches;
       box.querySelector('.c3s').textContent = s.length === 3 ? `${I(s[0])} W × ${I(s[1])} H × ${I(s[2])} D` : '';
-      view = new window.SSCabView(box.querySelector('.c3stage'), cab);
+      view = new window.SSCabView(box.querySelector('.c3stage'), cab); if (look() !== 'solid') view.setLook(look());
       say(''); box.querySelectorAll('button[disabled]').forEach(b => { b.disabled = false; });
     } catch (e) { if (box === me) say(String((e && e.message) || e).replace(/^Error: /, '')); }
   }
@@ -165,10 +171,11 @@
   // (its look - the same on the drawings and the cut lists)
   const st = document.createElement('style');
   st.textContent = `#cab3d{position:fixed;inset:0;z-index:200;background:#eef0f2;display:flex;flex-direction:column;color:#111418;font:15px -apple-system,system-ui,sans-serif}
-#cab3d .c3bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#1b2a3a;color:#fff}
-#cab3d .c3t{flex:1;min-width:0;line-height:1.25}#cab3d .c3t b{font-size:18px}#cab3d .c3n{opacity:.85}#cab3d .c3s{font-size:14px;opacity:.9}
+#cab3d .c3bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#1b2a3a;color:#fff}
+#cab3d .c3t{flex:1 1 240px;min-width:0;line-height:1.25}@media (max-width:600px){#cab3d .c3t{flex-basis:100%}}#cab3d .c3t b{font-size:18px}#cab3d .c3n{opacity:.85}#cab3d .c3s{font-size:14px;opacity:.9}
 #cab3d button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}
 #cab3d button[aria-pressed=true]{background:#fff;color:#1b2a3a}#cab3d button[disabled]{opacity:.45}#cab3d .c3x{background:#fff;color:#1b2a3a;border:0}
+#cab3d .c3seg{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:10px;overflow:hidden}#cab3d .c3seg button{border:0;border-radius:0}
 #cab3d .c3stage{flex:1;min-height:0;position:relative;touch-action:none}
 #cab3d .c3msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:#fff;padding:14px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
 #cab3d .c3msg[hidden]{display:none}#cab3d .c3hint{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#5b6470;font-size:13px;pointer-events:none}`;
