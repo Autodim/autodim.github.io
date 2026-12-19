@@ -425,7 +425,7 @@ async function openList(cid) {
   SHOW = SHOW || shownN(cid); DRAWN_N = r.n;
   // (opened by the foreman: the office sees he has it)
   const s = STATE[cid] || {};
-  if (foreman() && (!s.state || (s.n || 0) < r.n)) queue('cutstate', cid, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s.shopN ? { shopN: s.shopN } : {}, keepPrinted(s)));
+  if (foreman() && (!s.state || (s.n || 0) < r.n)) queue('cutstate', cid, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s.shopN ? { shopN: s.shopN } : {}, keepPrinted(s)), false, 'seen');
   $('main').innerHTML = `<div id="view"><div id="pages"><div class="vers" id="vers"></div><div class="legend" id="legend" hidden></div><div id="pgs"><div class="msg">Opening the cut list…</div></div></div><div id="side"></div></div>`;
   await drawPages();
 }
@@ -1162,7 +1162,7 @@ const qGet = () => { if (QMEM) return QMEM.slice(); try { const v = JSON.parse(l
 const qPut = q => { try { localStorage.setItem(QK, JSON.stringify(q)); QMEM = null; } catch (e) { try { localStorage.removeItem('crew-cuts:' + KEY); localStorage.setItem(QK, JSON.stringify(q)); QMEM = null; } catch (x) { QMEM = q.slice(); } } };
 const jobRef = () => db.collection('shops').doc(window.CREW_SHOP).collection('jobs').doc(KEY);
 let qBusy = false, qTimer = null;
-function queue(coll, id, data, upd) { const q = qGet(); q.push({ k: Date.now() + '-' + Math.random().toString(36).slice(2, 7), coll, id, data, upd: !!upd }); qPut(q); applyQ(); if (CID) { paintMarks(); renderSide(); } qFlush(); }
+function queue(coll, id, data, upd, how) { const q = qGet(); q.push(Object.assign({ k: Date.now() + '-' + Math.random().toString(36).slice(2, 7), coll, id, data, upd: !!upd }, how ? { how } : {})); qPut(q); applyQ(); if (CID) { paintMarks(); renderSide(); } qFlush(); }
 // (what's waiting laid over what the database says, so the screen shows it)
 function applyQ() {
   for (const it of qGet()) {
@@ -1173,19 +1173,69 @@ function applyQ() {
   const W = window.CUT_WIPE;
   if (W) { for (const id of W.gone || []) if (MARKS[id]) MARKS[id] = Object.assign({}, MARKS[id], { deleted: true }); for (const id of W.added || []) MARKS[id] = Object.assign({}, W.recs[id], { id, waiting: true }); }
 }
+// (code review Dec 18, crew H3) a cut list's state waits on the iPad and goes up later - by then another iPad or the
+// office may have put a newer version in the shop. So it is laid over what the database holds NOW, in one
+// transaction: 'In the shop' (shopN) changes only by the action that puts one in or takes it out; an automatic
+// 'seen' that is no longer news, or a change about an older version than the one there now, is dropped.
+//   how: 'seen' (opened), 'printed' (printed yes), 'shop' (put this version in the shop), 'unshop' (take the old
+//   one out), 'state' (any other answer); a change queued before this came in is read as 'shop' / 'state'.
+function cutMerge(cur, d, how) {
+  cur = cur || {}; how = how || (d.state === 'shop' ? 'shop' : d.state === 'seen' ? 'seen' : 'state');
+  // ('takeout:N' - the "Take version N out" button: only what's in the shop changes, any answer the database has on
+  //  this version stays - the iPad's own copy of it may be older; review24 M3)
+  const takeout = /^takeout:\d+$/.test(how);
+  const rm = /^(unshop|takeout):\d+$/.test(how) ? +how.split(':')[1] : null; if (rm != null) how = 'unshop';
+  const out = Object.assign({}, d); delete out.shopN;
+  if (how === 'seen') { if (cur.state && (cur.n || 0) >= d.n) return null; if (cur.state === 'shop' && cur.shopN === d.n) return null; }
+  // (an answer about an older version than the one there now: not written - the caller says so, never silently)
+  else if ((cur.n || 0) > d.n) return { stale: true, n: d.n, now: cur.n };
+  // (review N2: the very version answered went into the shop meanwhile - 'Needs changes' takes it out again, as it
+  //  would have with signal, and the foreman is told; any other answer leaves the shop as it is)
+  let note = null;
+  if (how === 'state' && cur.state === 'shop' && cur.shopN === d.n) {
+    if (d.state !== 'changes') return null;
+    note = `Version ${d.n} had been put in the shop meanwhile - your answer (${d.why === 'superseded' ? 'Superseded' : d.why === 'partial' ? 'Partly needs changes' : 'Needs changes'}) took it out again.`;
+  }
+  // (review M1: taking an old version out when a newer one is in the shop already: nothing left to do)
+  if (how === 'unshop' && rm != null && cur.state === 'shop' && cur.shopN != null && cur.shopN !== rm) return null;
+  // (review22 M4: taking an old version out changes only what's in the shop - another foreman's answer on this
+  //  version stays)
+  if (how === 'unshop' && (d.state === 'seen' || takeout) && cur.state && cur.n === d.n && cur.state !== 'shop') {
+    // (only a plain take-out (no answer of its own); by: the rule wants the writer; when stays the other's)
+    const keep = Object.assign({}, cur, { by: d.by }); delete keep.shopN; delete keep.updatedAt;
+    if (cur.shopN != null && (rm != null ? cur.shopN !== rm : cur.shopN > d.n)) keep.shopN = cur.shopN;
+    return keep;
+  }
+  if (how === 'printed' && cur.state) {
+    out.state = cur.state; out.n = cur.n; out.at = cur.at || out.at; delete out.why; if (cur.why) out.why = cur.why;
+  }
+  if (how !== 'printed') for (const k of ['printedN', 'printedAt']) { delete out[k]; if (cur[k] != null) out[k] = cur[k]; }
+  if (how === 'shop') out.shopN = d.n;
+  // ('Take version N out': only that version - one put in meanwhile stays)
+  else if (how === 'unshop') { if (cur.shopN != null && (rm != null ? cur.shopN !== rm : cur.shopN > d.n)) out.shopN = cur.shopN; }
+  // (any other answer - Needs changes, OK, printed - is written; what's in the shop stays as the database has it)
+  else if (cur.shopN != null && !note) out.shopN = cur.shopN;
+  if (note) Object.defineProperty(out, 'note', { value: note, enumerable: false });
+  return out;
+}
+window.cutMerge = cutMerge;
 async function qFlush() {
   if (qBusy || !window.CREW_SHOP) return; qBusy = true; clearTimeout(qTimer);
   try {
     for (;;) {
       const q = qGet(); if (!q.length) break; const it = q[0];
       const ref = jobRef().collection(it.coll).doc(it.id), d = Object.assign({}, it.data, { updatedAt: TS() });
-      try { await Promise.race([it.upd ? ref.update(d) : ref.set(d), new Promise((_, no) => setTimeout(() => no({ code: 'timeout' }), 20000))]); }
+      const write = it.coll !== 'cutstate' ? (it.upd ? ref.update(d) : ref.set(d))
+        : db.runTransaction(async t => { const g = await t.get(ref); const o = cutMerge(g.exists ? g.data() : null, it.data, it.how); if (o && o.stale) return o; if (o) { t.set(ref, Object.assign({}, o, { updatedAt: TS() })); if (o.note) return { note: o.note }; } });
+      let res; try { res = await Promise.race([write, new Promise((_, no) => setTimeout(() => no({ code: 'timeout' }), 20000))]); }
       catch (e) {
         // (refused by the database - not a signal problem: dropped, and said once)
         if (e && e.code && !['timeout', 'unavailable', 'deadline-exceeded', 'resource-exhausted', 'cancelled', 'unknown', 'internal', 'aborted'].includes(e.code)) { qPut(qGet().filter(x => x.k !== it.k)); alert('A change could not be saved (' + e.code + ') - it was left out.'); continue; }
         qTimer = setTimeout(qFlush, navigator.onLine === false ? 30000 : 10000); break;
       }
       qPut(qGet().filter(x => x.k !== it.k));
+      if (res && res.note) alert(res.note);
+      if (res && res.stale) alert(`Your answer on version ${res.n} of a cut list wasn't saved - the office sent version ${res.now} meanwhile. Open the cut list and answer on the new version.`);
     }
   } finally { qBusy = false; if (CID) renderSide(); }
 }
@@ -1241,14 +1291,14 @@ const printedNow = cid => { const r = LISTS[cid] || {}, s = STATE[cid] || {}; re
 //  (this print is replaced - the office uploads a corrected one). Both are state 'changes' + why, so the office still
 //  sees 'Needs changes' on an app that doesn't know them yet.
 const whyOf = s => (s && s.state === 'changes' && (s.why === 'partial' || s.why === 'superseded') ? { why: s.why } : {});
-function setState(state, keepShop, why) {
+function setState(state, keepShop, why, takeout) {
   // (only about the version on screen, with its pages drawn - a newer one that just came is checked first; review H3)
   const r = LISTS[CID]; if (!r || SHOW !== r.n || PAGES_N !== SHOW) { renderSide(); return; }
   const o = Object.assign({ state, n: r.n, by: ME, at: new Date().toISOString() }, keepPrinted(STATE[CID]));
   if (state === 'changes' && (why === 'partial' || why === 'superseded')) o.why = why;
   if (state === 'shop') o.shopN = r.n;
   else if (keepShop !== false && (STATE[CID] || {}).shopN && STATE[CID].shopN !== r.n) o.shopN = STATE[CID].shopN;
-  queue('cutstate', CID, o); renderSide();
+  queue('cutstate', CID, o, false, state === 'shop' ? 'shop' : keepShop === false ? (takeout ? 'takeout:' : 'unshop:') + ((STATE[CID] || {}).shopN || r.n) : 'state'); renderSide();
 }
 // ---------- Print (user Dec 11): the cut list PDF itself, with the foreman's marks and notes laid on it, handed to the
 // iPad's own Print (Share -> Print) - "with marks ... FAST". A web app can't send a file straight to a printer, and
@@ -1366,7 +1416,7 @@ function printedAnswer(yes) {
   if (yes && q && r && r.n === q.n) {
     const s = STATE[q.cid] || {};
     queue('cutstate', q.cid, Object.assign({ state: s.state || 'seen', n: s.n || r.n, by: ME, at: s.at || new Date().toISOString() },
-      s.shopN ? { shopN: s.shopN } : {}, whyOf(s), { printedN: q.n, printedAt: new Date().toISOString() }));
+      s.shopN ? { shopN: s.shopN } : {}, whyOf(s), { printedN: q.n, printedAt: new Date().toISOString() }), false, 'printed');
   }
   renderSide();
 }
@@ -1419,7 +1469,7 @@ function renderSide() {
     const a = b.dataset.a, inShop = s.state === 'shop' && s.shopN === r.n;
     if (a === 'print') { printList(); return; }
     if (a === 'printed-yes' || a === 'printed-no') { printedAnswer(a === 'printed-yes'); return; }
-    if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false, s.why); return; }
+    if (a === 'out-old') { if (!confirm(`Take version ${s.shopN} out of the shop? The crew won't see this cut list until you send one to the shop.`)) return; setState(s.state && s.state !== 'shop' && s.n === r.n ? s.state : 'seen', false, s.why, true); return; }
     // (the one it's at: nothing to do - but 'Needs changes' again sends the marks made since)
     if (a === 'resend') { setState('changes', undefined, s.why); return; }
     if (b.classList.contains('cur') && !(a === 'changes' && s.state === 'changes' && here.some(m => String(m.at) > String(s.at)))) return;
@@ -1459,7 +1509,7 @@ auth.onAuthStateChanged(async u => {
     const r = LISTS[CID];
     // (the office sent a newer version while it was open: shown at once)
     if (r && foreman() && r.n !== DRAWN_N) { SHOW = r.n; DRAWN_N = r.n;
-      const s0 = STATE[CID] || {}; if (!s0.state || (s0.n || 0) < r.n) queue('cutstate', CID, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s0.shopN ? { shopN: s0.shopN } : {}, keepPrinted(s0)));
+      const s0 = STATE[CID] || {}; if (!s0.state || (s0.n || 0) < r.n) queue('cutstate', CID, Object.assign({ state: 'seen', n: r.n, by: ME, at: new Date().toISOString() }, s0.shopN ? { shopN: s0.shopN } : {}, keepPrinted(s0)), false, 'seen');
       drawPages(); return; }
     paintMarks(); renderSide();
   };

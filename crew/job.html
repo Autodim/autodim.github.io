@@ -914,7 +914,25 @@ const baseName = n => { const m = /^(\d+) - .+? - ((?:E|P|3D)\d+S?)(?: - Rev \d+
 const revOf = n => +((/ - Rev (\d+)$/.exec(String(n)) || [])[1] || 0);
 const lastSameSheet = (name, keys) => keys.filter(k => k !== name && baseName(k) === baseName(name)).sort((a, b) => revOf(b) - revOf(a))[0];
 // (cabinet numbers you deleted / moved are kept by the number itself - C4 - so they're safe to carry to a Rev sheet)
-const carried = o => ({ added: clone((o && o.added) || []), removed: [], moved: {}, text: {}, nums: clone((o && o.nums) || {}), ...(o && o.cells ? { cells: clone(o.cells) } : {}) });
+// (code review Dec 18, H4: a sheet renamed 'Rev N' kept only what you added - a retyped number, a moved or deleted
+//  SheetSmith item was dropped without a word. Each of those carries with the stamp of the item it was made on, and
+//  the Rev sheet finds that item again or lists the change to check, as after any re-run (reconcile). An edit from
+//  before the stamps can't be placed safely: it is listed, never put on whatever item now has that place in the list)
+const carried = o => {
+  const c = { added: clone((o && o.added) || []), removed: [], moved: {}, text: {}, nums: clone((o && o.nums) || {}), ...(o && o.cells ? { cells: clone(o.cells) } : {}) };
+  if (!o) return c;
+  const fp = o.fp || {}, keys = EDIT_KEYS({ moved: o.moved || {}, text: o.text || {}, removed: o.removed || [] });
+  for (const k of keys) {
+    if (fp[k]) {
+      if ((o.moved || {})[k]) c.moved[k] = clone(o.moved[k]);
+      if ((o.text || {})[k] !== undefined) c.text[k] = clone(o.text[k]);
+      if ((o.removed || []).includes(+k)) c.removed.push(+k);
+      (c.fp ||= {})[k] = fp[k];
+    } else (c.lost ||= []).push({ kind: '', was: '', text: (o.text || {})[k], moved: !!(o.moved || {})[k], removed: (o.removed || []).includes(+k), at: null, mv: (o.moved || {})[k] || null });
+  }
+  if ((o.lost || []).length) c.lost = clone(o.lost).concat(c.lost || []);
+  return c;
+};
 const ovEmpty = o => !o || (!o.added.length && !o.removed.length && !Object.keys(o.moved).length && !Object.keys(o.text).length && !Object.keys(o.nums || {}).length && !(o.lost || []).length && !Object.keys(o.cells || {}).length);
 const numOf = (o, it) => it && it.grp === 'nums' && it.tag ? ((o.nums ||= {})[it.tag] ||= {}) : null;
 // (Timberline, Dec 9: C and N numbers on / off separately - C the cabinets, N the pieces Mozaik numbers apart: fillers,
@@ -2594,10 +2612,14 @@ function roundRect(x, y, w, h, r) {
 }
 // ---------- dimension style, line weights, watermark (user, Dec 13) ----------
 const SET_CHOICES = { dfmt: ['in', 'ftin'], dend: ['tick', 'arrow', 'dot'], dtext: ['above', 'inline'], lw: ['light', 'std', 'bold'],
-  wmark: ['', 'status', 'draft', 'prelim', 'superseded', 'notforconst', 'copy'], dnum: ['set', 'arch', 'plain'], printon: ['same', 'letter', 'tabloid', 'archc', 'archd'], lang: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'th', 'zh', 'ja', 'ko', 'vi'] };
+  wmark: ['', 'status', 'draft', 'prelim', 'superseded', 'notforconst', 'copy'], dnum: ['set', 'arch', 'plain'], printon: ['same', 'letter', 'tabloid', 'archc', 'archd', 'isoa4', 'isoa3', 'isoa2', 'isoa1'], lang: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'th', 'zh', 'ja', 'ko', 'vi'] };
 const SET_SEL = { dfmt: 'dfmtSel', dend: 'dendSel', dtext: 'dtextSel', lw: 'lwSel' };
 function setChoiceSync() {
   for (const k in SET_SEL) { const e = document.getElementById(SET_SEL[k]); if (e) e.value = SET[k]; }
+  // (Karun, Dec 18: a metric job's sizes are millimetres - no inch choices to pick from)
+  { const e = document.getElementById('dfmtSel');
+    if (e) { let o = e.querySelector('option[value="mm"]'); if (!o) { o = document.createElement('option'); o.value = 'mm'; o.textContent = 'Millimetres - 968 (the job is metric)'; e.appendChild(o); }
+      const mm = dsMetric(); o.hidden = !mm; for (const x of e.options) if (x !== o) x.hidden = mm; e.disabled = mm; if (mm) e.value = 'mm'; } }
   const w = document.getElementById('wmarkChk'); if (!w) return; w.checked = !!SET.wmark;
   const h = w.closest('label') && w.closest('label').querySelector('small');
   if (h) h.textContent = WMARKS[SET.wmark] ? `Shows ${WMARKS[SET.wmark]} (picked before) - switch it off and on to use the status.` : 'The status in light grey across every sheet, behind the drawing.';
@@ -4101,6 +4123,9 @@ function snap(p) {
   return best;
 }
 const isCorner = S => !!S && S.k === 'end';
+// (code review Dec 18, H3: an end snapped to an edge middle, a crossing or onto a line is recorded as 'line' - it is checked
+//  after a re-run by whether a line still passes through it; a corner as true; a free click as false - not checked)
+const snapKind = S => !S ? false : S.k === 'end' ? true : (S.k === 'mid' || S.k === 'cross' || S.k === 'line') ? 'line' : false;
 // ---------- your dimensions after a re-run (same rules as desdim/hand_check.py) ----------
 // a hand dimension whose points no longer sit on a corner of the drawing is out of date; where the corner just moved
 // along the dimension (a drawer front made taller), that corner is offered as the fix - never applied without a click
@@ -4140,13 +4165,26 @@ function hcOneEdge(pg, ax, na, nb) {
   }
   return true;
 }
+// (the drawing's line pieces, as hand_check.lines_of - kept per page)
+const HC_SEGS = new WeakMap();
+function hcSegsOf(pg) {
+  let o = HC_SEGS.get(pg); if (o) return o; o = [];
+  for (const v of pg.views || []) for (const [, f] of v.lines || []) for (let k = 0; k + 3 < f.length; k += 2) o.push([f[k], f[k + 1], f[k + 2], f[k + 3]]);
+  HC_SEGS.set(pg, o); return o;
+}
 function hcDim(pg, g, d) {
   const horiz = Math.abs(d.ea[1] - d.eb[1]) < 1e-6, ax = horiz ? 0 : 1, cr = horiz ? 1 : 0;
   // (an end snapped to a corner fits only while that corner is exactly there: a front 1/8" taller moves it 0.005")
   const on = (p, t) => { for (const q of hcNear(g, p, t)) if (Math.hypot(q[0] - p[0], q[1] - p[1]) <= t) return true; return false; };
   // (an end placed off any corner - the middle of an edge, the title block - was never on the drawing: not checked)
-  const okA = d.sa === false || on(d.a, d.sa === true ? HC_SAME : HC_ON), okB = d.sb === false || on(d.b, d.sb === true ? HC_SAME : HC_ON);
+  const onL = p => { const s0 = hcSegsOf(pg); for (const s of s0) { if (Math.abs(s[cr] - s[2 + cr]) <= 1e-6) continue; if (Math.min(s[0], s[2]) - HC_ON > p[0] || Math.max(s[0], s[2]) + HC_ON < p[0] || Math.min(s[1], s[3]) - HC_ON > p[1] || Math.max(s[1], s[3]) + HC_ON < p[1]) continue;
+      const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, t = L2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / L2));
+      if (Math.hypot(s[0] + t * dx - p[0], s[1] + t * dy - p[1]) <= HC_ON) return true; } return false; };
+  const chk = (p, k) => k === false || (k === 'line' ? onL(p) : on(p, k === true ? HC_SAME : HC_ON));
+  const okA = chk(d.a, d.sa), okB = chk(d.b, d.sb);
   if (okA && okB) return null;
+  // (an end on a line that no line passes through now: pointed out, never moved by a guess - as hand_check.check_dim)
+  if ((!okA && d.sa === 'line') || (!okB && d.sb === 'line')) return { fix: null };
   const nw = {};
   for (const [nm, p, ok] of [['a', d.a, okA], ['b', d.b, okB]]) {
     if (ok) { nw[nm] = [...p]; continue; }
@@ -4471,11 +4509,17 @@ svg.addEventListener('pointerdown', ev => {
     previewItem({ t: 'label', target: tg, box: [P[0], P[1], 0.4, 0.12], text: '', size: 8 }); return;
   }
   if (tool === 'dim') {
-    if (!draft) draft = { a: S, sa: isCorner(S0) };
-    else if (!draft.b) { if (Math.hypot(S[0] - draft.a[0], S[1] - draft.a[1]) > 1e-4) { draft.b = S; draft.sb = isCorner(S0); } }
+    if (!draft) draft = { a: S, sa: snapKind(S0) };
+    else if (!draft.b) { if (Math.hypot(S[0] - draft.a[0], S[1] - draft.a[1]) > 1e-4) { draft.b = S; draft.sb = snapKind(S0); } }
     else {
       // (which ends landed on a corner of the drawing: only those are checked after a re-run)
-      const d = dimFrom(draft.a, draft.b, P); d.sa = draft.sa; d.sb = draft.sb; draft = null; previewItem(null); addItem(d);
+      const d = dimFrom(draft.a, draft.b, P); d.sa = draft.sa; d.sb = draft.sb;
+      // (an end on a line running the way the dimension measures - a cabinet's top edge for a width - says nothing about
+      //  the size: not checked, as an end placed off the drawing. Review Dec 18 M2)
+      { const hz = Math.abs(d.ea[1] - d.eb[1]) < 1e-6, cr = hz ? 1 : 0;
+        const across = p => (SEGS || []).some(s => Math.abs(s[cr] - s[2 + cr]) > 1e-6 && (() => { const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, t = L2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / L2)); return Math.hypot(s[0] + t * dx - p[0], s[1] + t * dy - p[1]) <= HC_ON; })());
+        if (d.sa === 'line' && !across(d.a)) d.sa = false; if (d.sb === 'line' && !across(d.b)) d.sb = false; }
+      draft = null; previewItem(null); addItem(d);
     }
     return;
   }
@@ -4926,6 +4970,7 @@ function renderProps() {
   P.append(kb);
 }
 function scaleName(s) {
+  if (dsMetric()) { const r = 1 / s; return '1:' + (Math.abs(r - Math.round(r)) < 1e-6 ? String(Math.round(r)) : r.toFixed(1)); }
   const n = 12 * s, names = { 1: '1" = 1\'', 0.75: '3/4" = 1\'', 0.5: '1/2" = 1\'', 0.375: '3/8" = 1\'', 0.25: '1/4" = 1\'', 0.1875: '3/16" = 1\'', 0.125: '1/8" = 1\'' };
   for (const k in names) if (Math.abs(n - k) < 1e-4) return names[k];
   const r = 1 / s; return '1:' + (Math.abs(r - Math.round(r)) < 1e-6 ? String(Math.round(r)) : r.toFixed(1));
@@ -4968,7 +5013,9 @@ async function flush() {
   for (const [name, ver] of [...pending.entries()]) {
     const data = { page: name, markups: clone(ov(name)), updated: new Date().toISOString() };
     try {
-      if (db) { SENT[name] = mj(data.markups); await withTimeout(db.doc('markups/' + slug(name)).set(data), 20000); BASE[name] = clone(data.markups); }
+      // (code review Dec 18, H2: what this window started from goes too - the app lays this window's own changes over
+      //  a copy another window saved meanwhile, instead of the later save wiping the other's touch-ups)
+      if (db) { SENT[name] = mj(data.markups); await withTimeout(db.doc('markups/' + slug(name)).set(window.AUTODIM_DESKTOP ? Object.assign({}, data, { _base: BASE[name] === undefined ? null : BASE[name] }) : data), 20000); BASE[name] = clone(data.markups); }
       else try { localStorage.setItem('adsheet:' + DOC.job + ':' + name, JSON.stringify(data.markups)); } catch (e) {}
       if (pending.get(name) === ver) pending.delete(name);         // (changed again meanwhile: stays to be saved)
     } catch (e) { failed = e; }
@@ -5432,7 +5479,29 @@ function printPdf(src, done) {
   f.src = src; document.body.appendChild(f);
 }
 window.SheetPrint = printPdf;
+let SHEETS_STAMP = null, SHEETS_STALE = false;
+async function sheetsStale() {
+  if (SHEETS_STAMP === null || SHEETS_STALE) return SHEETS_STALE;
+  try { const r = await fetch('stamp', { cache: 'no-store' }); if (r.ok && JSON.stringify(await r.json()) !== SHEETS_STAMP) {
+    SHEETS_STALE = true;
+    let bar = document.getElementById('staleBar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'staleBar';
+      bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b45309;color:#fff;font:600 14px system-ui;padding:8px 14px;display:flex;gap:12px;align-items:center';
+      bar.innerHTML = '<span>New sheets were made for this job. This window shows the old ones - reload to see the new sheets (your touch-ups are kept).</span>';
+      const b = document.createElement('button'); b.textContent = 'Reload'; b.style.cssText = 'font:600 13px system-ui;padding:4px 12px';
+      b.onclick = async () => { try { if (window.adSaveSettled) await window.adSaveSettled(8000); } catch (e) {} location.reload(); };
+      bar.appendChild(b); document.body.appendChild(bar); }
+  } } catch (e) {}
+  return SHEETS_STALE;
+}
+setInterval(() => { sheetsStale(); }, 15000); window.addEventListener('focus', () => { sheetsStale(); });
+async function staleStop() {
+  if (!(await sheetsStale())) return false;
+  alert('New sheets were made for this job since this window opened. Reload first (the button at the top), so the PDF has the new drawing.');
+  return true;
+}
 async function printSheets() {
+  if (await staleStop()) return;
   const btn = $('printBtn'); btn.disabled = true; btn.textContent = 'Getting ready…';
   await new Promise(r => setTimeout(r, 30));
   try { await fbPrepare(); } catch (e) {}
@@ -5480,6 +5549,7 @@ function buildPdf() {
 // (drawing sets: the main Export PDF / Print are always the sheets as made; a set is exported from its preview only,
 //  with the set's name in the file name - review, Dec 12)
 async function exportPdf(asSet) {
+  if (await staleStop()) return;
   if (asSet && rpOn()) { try { await rpLoad(); } catch (e) {} }        // (room pictures in the client set)
   if (asSet && SET.dset === 'client') { const old = Object.values(RPIC).filter(p => p.stale).map(p => p.room); if (old.length) toast('Out of date: the picture of Room ' + old.join(', ') + ' was made before the room changed in Mozaik - Room pictures to make it again'); }
   // (the job's own settings in before a PDF is made - an older job with its own look shows the shop's until they come)
@@ -5490,7 +5560,7 @@ async function exportPdf(asSet) {
   try {
     const setOn = asSet === true && dsetOn();
     if (setOn) { DS_ROOMS = null; await dsLoadRooms(); }
-    if (setOn && SET.dset === 'design') { btn.textContent = 'Drawing the 3D views…'; try { await dbParAll(); } catch (e) {} btn.textContent = 'Building PDF…'; }
+    if (setOn && dsParOn(SET.dset)) { btn.textContent = 'Drawing the 3D views…'; try { await dbParAll(); } catch (e) {} btn.textContent = 'Building PDF…'; }
     try { await fbPrepare(); } catch (e) {}
     const blob = setOn ? buildSetPdf() : buildPdf();
     let name = pdfFileName(window.AD_PDFNAME, new Date());
@@ -5514,6 +5584,9 @@ const DSIZE = {
   a4: { n: 'As made', strip: 1.6 }, letter: { n: 'Letter 11 x 8-1/2', w: 11, h: 8.5, strip: 1.6 },
   tabloid: { n: 'Tabloid 11 x 17', w: 17, h: 11, strip: 2.3 }, archc: { n: 'ARCH C 18 x 24', w: 24, h: 18, strip: 2.8 },
   archd: { n: 'ARCH D 24 x 36', w: 36, h: 24, strip: 3.2 },
+  // (Karun, Dec 18: 'standard paper size like A4 A3') ISO paper, landscape, in inches
+  isoa4: { n: 'A4 297 x 210', w: 11.693, h: 8.268, strip: 1.6 }, isoa3: { n: 'A3 420 x 297', w: 16.535, h: 11.693, strip: 2.3 },
+  isoa2: { n: 'A2 594 x 420', w: 23.386, h: 16.535, strip: 2.8 }, isoa1: { n: 'A1 841 x 594', w: 33.110, h: 23.386, strip: 3.2 },
 };
 const DSET = {
   room: { n: 'Room by room', badge: 'ROOM BY ROOM SET', pre: 'A', col: '#1f2933' },
@@ -5577,8 +5650,13 @@ const dsTF = () => { const g = dsGrow(); return g > 1 ? Math.min(1.6, 0.6 + 0.5 
 const dsBand = () => (dsStyleOf() === 'K' ? 0.62 : 0.42) * dsTF();
 const dsPaper = () => { const z = (dsHas(DSIZE, SET.dsize) && DSIZE[SET.dsize]) || DSIZE.a4; return [z.w || DOC.width, z.h || DOC.height, z.strip]; };
 // shop scales, printed inches per foot
-const STD_SCALES = [[3, '3" = 1\'-0"'], [1.5, '1-1/2" = 1\'-0"'], [1, '1" = 1\'-0"'], [0.75, '3/4" = 1\'-0"'], [0.5, '1/2" = 1\'-0"'],
+const STD_SCALES_IN = [[3, '3" = 1\'-0"'], [1.5, '1-1/2" = 1\'-0"'], [1, '1" = 1\'-0"'], [0.75, '3/4" = 1\'-0"'], [0.5, '1/2" = 1\'-0"'],
   [0.375, '3/8" = 1\'-0"'], [0.25, '1/4" = 1\'-0"'], [0.1875, '3/16" = 1\'-0"'], [0.125, '1/8" = 1\'-0"'], [0.0625, '1/16" = 1\'-0"']];
+// (Karun, Dec 18: 'I selected metric, I expect not to see feet and inches') a metric job's shop scales are ratios -
+// the same numbers as the inch ones (paper inches per foot of room): 1:N = 12/N
+const STD_SCALES_MM = [[2.4, '1:5'], [1.2, '1:10'], [0.8, '1:15'], [0.6, '1:20'], [0.48, '1:25'], [0.4, '1:30'], [0.24, '1:50'], [0.16, '1:75'], [0.12, '1:100']];
+const dsMetric = () => (typeof DOC !== 'undefined' && DOC && (DOC.units || 'in') === 'mm');
+const stdScales = () => dsMetric() ? STD_SCALES_MM : STD_SCALES_IN;
 
 // a backend that moves / scales everything drawn through it (and makes it black and white for the shop set)
 function dsGrey(c) {
@@ -5711,8 +5789,8 @@ function dsTableExt(pg, set) {
 function dsScaleText(pg, k) {
   const v = (pg.views || []).find(x => !x.p3d && x.scale > 0);
   if (!v) return (pg.views || []).some(x => x.p3d) ? 'NOT TO SCALE' : '';
-  const s = v.scale * 12 * k, hit = STD_SCALES.find(([q]) => Math.abs(s - q) / q < 0.03);
-  return 'SCALE: ' + (hit ? hit[1] : `${s.toFixed(3)}" = 1'-0"`);
+  const s = v.scale * 12 * k, hit = stdScales().find(([q]) => Math.abs(s - q) / q < 0.03);
+  return 'SCALE: ' + (hit ? hit[1] : dsMetric() ? '1:' + Math.round(12 / s) : `${s.toFixed(3)}" = 1'-0"`);
 }
 // k for a drawing too big for the space: the largest shop scale that fits (or a plain fit for 3D views)
 function dsFitK(pg, ext, w, h) {
@@ -5720,7 +5798,7 @@ function dsFitK(pg, ext, w, h) {
   if (fit >= 0.999) return 1;
   const v = (pg.views || []).find(x => !x.p3d && x.scale > 0);
   if (!v) return fit;
-  const s = v.scale * 12, q = STD_SCALES.find(([q]) => q <= s * fit * 1.0001);
+  const s = v.scale * 12, q = stdScales().find(([q]) => q <= s * fit * 1.0001);
   return q ? q[0] / s : fit;
 }
 const dsKind = pg => { const r = roomOf(pg.name); if (!r) return null; const m = /^(E|P|3D|S)/.exec(r.code); return m ? m[1] : 'X'; };
@@ -5732,10 +5810,10 @@ function dsK(pg, ext, f, w, h) {
   const v = (pg.views || []).find(x => !x.p3d && x.scale > 0);
   let k = f;
   if (v) {
-    const s = v.scale * 12, q = STD_SCALES.find(([q]) => q <= s * f * 1.0001);
+    const s = v.scale * 12, q = stdScales().find(([q]) => q <= s * f * 1.0001);
     if (q) k = q[0] / s;
     // (never so small that its 7pt dimension numbers print under 5pt: then the next shop scale up)
-    if (k < DS_MINK) { const up = [...STD_SCALES].reverse().find(([q]) => q / s >= DS_MINK - 1e-9); if (up) k = up[0] / s; }
+    if (k < DS_MINK) { const up = [...stdScales()].reverse().find(([q]) => q / s >= DS_MINK - 1e-9); if (up) k = up[0] / s; }
   }
   const fit = Math.min(w / (ext[2] - ext[0]), h / (ext[3] - ext[1]));
   return k <= fit ? k : dsFitK(pg, ext, w, h);
@@ -5791,14 +5869,14 @@ function dsBestPack(list, area, pic) {
 // common floor line; dimension text never made smaller than the sheets were drawn at - a view that won't fit goes
 // to the next sheet (only paper too small for the drawing steps it down, and the print check says so).
 const DSCFG_DEF = {
-  client: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: false, d3: 'pic', lists: false, dims: 'overall', c3d: true, style: 'D', arr: 'e3d', p3: 'par', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
-  room: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: true, d3: 'all', lists: false, dims: 'all', c3d: true, style: 'A', arr: 'auto', p3: 'par', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
+  client: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: false, d3: 'pic', lists: false, dims: 'overall', c3d: true, style: 'D', arr: 'e3d', p3: 'par', p3s: 'persp', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
+  room: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: true, d3: 'all', lists: false, dims: 'all', c3d: true, style: 'A', arr: 'auto', p3: 'par', p3s: 'persp', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
   design: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: true, d3: 'none', lists: false, dims: 'all', c3d: true, style: 'K', arr: 'auto', book: true, p3: 'par', pwid: true, dnote: 'both', dnum: 'off', cel: true, celx: true, own3: true },
-  shop: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: true, d3: 'none', lists: true, dims: 'all', c3d: false, style: 'B', arr: 'one', p3: 'par', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
-  install: { secback: false, txt: '1', scale: '0.375', fill: true, plan: true, elev: true, sec: false, d3: 'none', lists: true, dims: 'all', c3d: false, style: 'C', arr: 'room', p3: 'par', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
+  shop: { secback: false, txt: '1', scale: '0.5', fill: true, plan: true, elev: true, sec: true, d3: 'none', lists: true, dims: 'all', c3d: false, style: 'B', arr: 'one', p3: 'par', p3s: 'persp', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
+  install: { secback: false, txt: '1', scale: '0.375', fill: true, plan: true, elev: true, sec: false, d3: 'none', lists: true, dims: 'all', c3d: false, style: 'C', arr: 'room', p3: 'par', p3s: 'persp', pwid: false, dnote: 'elev', dnum: 'elev', cel: false, celx: false, own3: true },
 };
 // (page styles, Dec 14: each set's own page style + view arrangement - the shop can change them, kept like the rest)
-const DSCFG_CH = { scale: ['1', '0.75', '0.5', '0.375', '0.25'], d3: ['none', 'pic', 'one', 'all'], dims: ['all', 'overall'],
+const DSCFG_CH = { p3s: ['par', 'persp'], scale: ['1', '0.75', '0.5', '0.375', '0.25', '1.2', '0.6', '0.48', '0.4', '0.24'], d3: ['none', 'pic', 'one', 'all'], dims: ['all', 'overall'],
   style: ['A', 'B', 'C', 'D', 'E', 'M', 'K'], arr: ['auto', 'one', 'room', 'grid', 'e3d'], txt: ['1', '1.15', '1.3'], p3: ['par', 'persp'],
   dnote: ['both', '3d', 'elev', 'off'], dnum: ['off', '3d', 'elev', 'both'] };
 function dsCfgClean(v) {
@@ -5851,6 +5929,11 @@ function dsCfgSave(set, key, val) {
 // headings, in the order you'd decide them - which drawings, the 3D views, colour (3D and plans / elevations side by
 // side), notes and numbers, sizes - each with a line of help on hover; a choice that can't apply right now is greyed
 // with the reason. ['#', heading] starts a group; [key, label, choices?, help?]
+// (Karun, Dec 18) a metric job picks its scale as a ratio; an inch scale kept from before shows as the nearest one
+const DS_SCALE_MM = [['1.2', '1:10'], ['0.6', '1:20'], ['0.48', '1:25 (usual)'], ['0.4', '1:30'], ['0.24', '1:50']];
+// (review: the set's scale as the job's own units read it - the nearest of its shop scales; a 1:25 picked on a metric job
+//  is 1/2" = 1' on an inch job, not 3/8")
+const dsCfgScale = cfg => { const v = +cfg.scale, qs = stdScales().map(x => x[0]); if (!(v > 0)) return v; let b = qs[0]; for (const q of qs) if (Math.abs(q - v) < Math.abs(b - v)) b = q; return b; };
 const DSCFG_UI = [
   ['#', 'Drawings in the set'],
   ['plan', 'Floor plans'], ['elev', 'Elevations'], ['sec', 'Sections'],
@@ -5859,6 +5942,8 @@ const DSCFG_UI = [
   ['lists', 'Lists (cabinets, fronts, hardware / install list)'],
   ['#', '3D views'],
   ['p3', 'Drawn as', [['par', 'Parallel (straight lines)'], ['persp', 'Perspective']], 'Parallel: upright lines stay upright and each room is drawn from the corner that shows the most fronts. Perspective: the working sheets\' own 3D views'],
+  // (Karun, Dec 18: 'the 3D in the parallel projection style - I want that instead of perspective too') every other set
+  ['p3s', 'Drawn as', [['persp', 'Perspective (as the sheets)'], ['par', 'Parallel (straight lines)']], 'Parallel: the room drawn from the corner that shows the most fronts, upright lines upright, in colour - as the Design book. Perspective: the sheets\' own 3D views'],
   ['#', 'Colour'],
   ['c3d', '3D views in colour', null, 'Off: black line 3D views'],
   ['cel', 'Plans and elevations in colour', null, 'Off: black line plans and elevations'],
@@ -5874,7 +5959,7 @@ const DSCFG_UI = [
 // (user, Dec 17: 'every drawing set should have the same settings side bar') every set shows the same options; one a
 // set can't use is greyed with the reason ('' = it can)
 //  (the one '3D views' row: on the Design book a switch for its own 3D pages, on the others how many line 3D views)
-function dsCfgShown(k, set) { return k === 'own3' ? set === 'design' : k === 'd3' ? set !== 'design' : true; }
+function dsCfgShown(k, set) { return k === 'own3' || k === 'p3' ? set === 'design' : k === 'd3' || k === 'p3s' ? set !== 'design' : true; }
 function dsCfgWhyOff(k, c, set) {
   // ('as made' sheets: only which drawings, colour and the cabinet numbers can change)
   if (k === 'dnote' && SHOW.notes === false) return 'Notes are turned off in the Sheet Editor (Show on this sheet)';
@@ -5882,6 +5967,10 @@ function dsCfgWhyOff(k, c, set) {
   if (k === 'lists' && set !== 'shop' && set !== 'install') return 'Lists go on the shop and installer sets';
   if ((k === 'p3' || k === 'pwid') && set !== 'design') return 'On the Design book for now';
   if ((k === 'p3' || k === 'pwid') && !rpOn()) return 'Made in the app, from the room files';
+  if (k === 'p3s' && !rpOn()) return 'Made in the app, from the room files';
+  if (k === 'p3s' && (c.d3 || 'none') === 'none') return '3D views are off';
+  if (k === 'p3s' && c.d3 === 'pic') return 'Set 3D views to "One per room" or "All of them"';
+  if (k === 'p3s' && !c.c3d) return 'Parallel views are colour pictures - turn on 3D views in colour';
   if (k === 'pwid' && !c.plan) return 'Floor plans are off';
   if (k === 'pwid' && c.dims === 'overall') return 'Dimensions are set to overall sizes only';
   if (k === 'cel' && !c.plan && !c.elev) return 'Plans and elevations are off';
@@ -5901,7 +5990,9 @@ function dsCfgPanel() {
     const row = el('label', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px' + (why ? ';opacity:.55' : ''), title: why || help || '' });
     row.append(el('span', {}, label));
     let ctl;
-    if (opts) { ctl = el('select', { 'data-k': k, style: 'color:#111;background:#fff;padding:2px 4px;border-radius:4px;max-width:58%' }); for (const [v, t] of opts) ctl.append(el('option', { value: v }, t)); ctl.value = c[k]; ctl.onchange = () => { dsCfgSave(set, k, ctl.value); dsSync(); };
+    if (opts) { ctl = el('select', { 'data-k': k, style: 'color:#111;background:#fff;padding:2px 4px;border-radius:4px;max-width:58%' }); for (const [v, t] of (k === 'scale' && dsMetric() ? DS_SCALE_MM : opts)) ctl.append(el('option', { value: v }, t)); ctl.value = c[k];
+      if (k === 'scale' && ctl.selectedIndex < 0) { let b = null; for (const o of ctl.options) if (!b || Math.abs(+o.value - +c[k]) < Math.abs(+b.value - +c[k])) b = o; if (b) ctl.value = b.value; }
+      ctl.onchange = () => { dsCfgSave(set, k, ctl.value); dsSync(); };
       // (notes / numbers on 3D views: the Design book's 3D pages only)
       if ((k === 'dnote' || k === 'dnum') && set !== 'design') for (const o of ctl.options) if (o.value === '3d' || o.value === 'both') { o.disabled = true; o.textContent += ' (Design book)'; } }
     else { ctl = el('input', { type: 'checkbox', 'data-k': k }); ctl.checked = k === 'cel' ? dsCel(set) : !!c[k];
@@ -5996,8 +6087,8 @@ function dsScaleRoom(list, area, cfg) {
   const floor = Math.max(...own) * 0.999;
   const fitsOne = (d, q) => { const s = dsOwnScale(d.pg); if (!s) return true; return !!dsTabSide(d, q / s, aw, ah); };
   const fits = q => list.every(d => fitsOne(d, q));
-  const qs = STD_SCALES.map(x => x[0]);
-  let q = Math.max(+cfg.scale, qs.find(x => x <= floor * 1.0001 && x >= floor * 0.97) || floor);
+  const qs = stdScales().map(x => x[0]);
+  let q = Math.max(dsCfgScale(cfg), qs.find(x => x <= floor * 1.0001 && x >= floor * 0.97) || floor);
   q = qs.find(x => x <= q * 1.0001) || q;
   // (review of Quinn, Dec 13: one drawing that won't fit - a big plan - no longer takes the whole room down a step;
   //  that drawing gets its own scale, the rest keep the room's)
@@ -6033,11 +6124,11 @@ function dsKAt(d, q, area) {
   if (!s || !q) return Math.min(1, aw / (d.ext[2] - d.ext[0]), (ah - band - (te ? (te[3] - te[1]) + 0.1 : 0)) / (d.ext[3] - d.ext[1]));
   const fit = x => !!dsTabSide(d, x / s, aw, ah);
   // (never smaller than it was drawn at when it fits - its numbers would shrink: the set's scale is a floor, not a cut)
-  const own = STD_SCALES.map(x => x[0]).find(x => x <= s * 1.0001) || s;
+  const own = stdScales().map(x => x[0]).find(x => x <= s * 1.0001) || s;
   // (the largest shop scale up to the room's scale - or its own when that's larger - that fits: a drawing too big
   //  for its own scale takes the next one down that fits, not the room's smallest)
-  const top = Math.max(q, own), pick = STD_SCALES.map(x => x[0]).find(x => x <= top * 1.0001 && fit(x));
-  return (pick || STD_SCALES[STD_SCALES.length - 1][0]) / s;
+  const top = Math.max(q, own), pick = stdScales().map(x => x[0]).find(x => x <= top * 1.0001 && fit(x));
+  return (pick || stdScales()[stdScales().length - 1][0]) / s;
 }
 // a 3D view (or the client's picture) at its own size: as big as the space given, never past it
 // (review: a 3D sheet carrying notes / tags is enlarged at most 1.5x - its words grow with it)
@@ -6099,7 +6190,7 @@ function dsLayRoom(rp, area, set, cfg) {
     const own = d => dsOwnScale(d.pg), top = (q || 0.5) * (cfg.fill ? 2 * dsGrow() : 1);
     // (the sections with them when they fit; else the plan and elevations together, the sections after)
     for (const withS of sl0.length ? [true, false] : [false]) { if (sheets) break;
-    for (const x of STD_SCALES.map(v => v[0]).filter(v => v <= top * 1.0001)) {
+    for (const x of stdScales().map(v => v[0]).filter(v => v <= top * 1.0001)) {
       const ks = main.map(d => own(d) ? x / own(d) : d.k);
       if (main.some((d, i) => own(d) && ks[i] < DS_MINK - 1e-9)) break;
       if (main.some((d, i) => !dsTabSide(d, ks[i], aw, ah))) continue;
@@ -6195,14 +6286,14 @@ function dsFell(why, room) { (DS_FALL[why] = DS_FALL[why] || new Set()).add(room
 function dsArrange(arr, main, pic, d3, area, set, cfg, q, used3, roomName) {
   const room = roomName || '';
   const [ax, ay, aw, ah] = area, band = dsBand(), auto = why => { if (why) dsFell(why, room); return dsRows((pic ? [pic] : []).concat(main), area); };
-  const own = d => dsOwnScale(d.pg), qs = STD_SCALES.map(x => x[0]);
+  const own = d => dsOwnScale(d.pg), qs = stdScales().map(x => x[0]);
   const plans = main.filter(d => dsKind(d.pg) === 'P'), elevs = main.filter(d => dsKind(d.pg) === 'E');
   if (arr === 'one') {
     const out = [];
     if (pic) out.push(...dsRows([{ ...pic, k: ds3dK(pic.pg, pic.ext, aw, ah - band, true) }], area));
     // (alone on its sheet: larger to fill it, at most two shop scales over the one it was drawn at)
     for (const d of main) {
-      const s = own(d), base = s ? qs.findIndex(v => v <= Math.max(s, +cfg.scale) * 1.0001) : -1;
+      const s = own(d), base = s ? qs.findIndex(v => v <= Math.max(s, dsCfgScale(cfg)) * 1.0001) : -1;
       const q1 = Math.min(dsScaleRoom([d], area, cfg) || 0, base >= 0 ? qs[Math.max(0, base - (cfg.fill ? 2 + (dsGrow() > 1.7 ? 1 : 0) : 0))] : 99) || q;
       d.k = dsKAt(d, q1, area); out.push(...dsRows([d], area));
     }
@@ -6399,6 +6490,20 @@ function dsDesignSheets(rp, area, room) {
 const DBPAR = {};                     // room number -> { done, views: [{ jpg, w, h, anchors, hidden }], plan, sc, prods, err }
 let DBPAR_Q = Promise.resolve();
 const dbParOn = () => SET.dset === 'design' && dsCfg('design').own3 !== false && dsCfg('design').p3 !== 'persp' && !!dsCfg('design').c3d && rpOn();
+// (Karun, Dec 18) the other sets' parallel views: the same views, in place of the sheets' own 3D views
+const dsParOn = set => set === 'design' ? dbParOn() : dsHas(DSET, set) && set === SET.dset && dsCfg(set).p3s === 'par' && !!dsCfg(set).c3d && !['none', 'pic'].includes(dsCfg(set).d3 || 'none') && dsCfg(set).style !== 'M' && rpOn();
+// a room's 3D pages as its parallel views: one page per view, named as the sheets' 3D pages in order
+function dsParPages(rp, par) {
+  const p3s = rp.filter(p => dsKind(p) === '3D'); if (!p3s.length || !par || !par.views || !par.views.length) return rp;
+  const S = 1 / 150, at = rp.indexOf(p3s[0]);
+  // (names of their own - '3D51', '3D52'... - so hand work drawn on the perspective 3D sheets never lands on them, and
+  //  every view is a 3D page of the room; review)
+  const room = (roomOf(p3s[0].name) || {}).room || '';
+  const pv = par.views.map((x, i) => ({ name: room + ' - 3D' + (51 + i), items: [], fixed: true,
+    views: [{ box: [0, 0, x.w * S, x.h * S], scale: 1, p3d: true, par: true, pkey: 'par' + i, lines: [], paint: { jpg: x.jpg, w: x.w, h: x.h },
+      anchors: (x.anchors || []).map(([t, px, py]) => [t, px * S, py * S]), hid: (x.hidden || []).map(([t, n, px, py]) => [t, n, px * S, py * S]) }] }));
+  const out = rp.filter(p => dsKind(p) !== '3D'); out.splice(Math.min(at, out.length), 0, ...pv); return out;
+}
 function dbParGet(no, planPg) {
   if (!(no > 0)) return null;
   const pv = planPg ? (planPg.views || []).find(v => Array.isArray(v.cam) && v.cam.length === 9 && Array.isArray(v.box)) : null;
@@ -6413,12 +6518,12 @@ function dbParGet(no, planPg) {
       return Promise.race([dbParMake(no, pv), new Promise((_, rej) => setTimeout(() => rej(new Error('it took too long')), 240000))]); })
     .then(x => { DBPAR[no] = Object.assign({ done: true, key }, x); },
       e => { DBPAR[no] = { done: true, key, err: String(e && e.message || e) }; toast('Room ' + no + ': the parallel 3D views could not be drawn (' + DBPAR[no].err + ') - its perspective views are used'); })
-    .then(() => { try { if (SET.dset === 'design') dsSync(); } catch (e) {} });
+    .then(() => { try { if (dsParOn(SET.dset)) dsSync(); } catch (e) {} });
   return null;
 }
 // (before the Design book's PDF: every room's views made)
 async function dbParAll() {
-  if (!dbParOn()) return;
+  if (!dsParOn(SET.dset)) return;
   // (review M3: a room that failed is tried again for the PDF)
   for (const k of Object.keys(DBPAR)) if (DBPAR[k].done && DBPAR[k].err) delete DBPAR[k];
   const seen = new Set();
@@ -7165,6 +7270,8 @@ function composeSet() {
     const n0 = sheets.length;
     // (Design book, parallel views: the plan in colour with the cabinet widths - once the room's views are made)
     if (set === 'design' && dbParOn()) { const par = dbParGet(+dsRoomNo(room), rp.find(p => dsKind(p) === 'P')); if (par && par.plan) rp = rp.map(p => dsKind(p) === 'P' ? dbPlanPage(p, par) : p); }
+    // (Karun, Dec 18: parallel 3D views in the other sets too - once the room's views are made; until then its own)
+    if (set !== 'design' && dsParOn(set)) { const par = dbParGet(+dsRoomNo(room), rp.find(p => dsKind(p) === 'P')); if (par && !par.err) rp = dsParPages(rp, par); }
     // (user, Dec 17: '3D views' off on the Design book leaves its 3D pages out)
     if (set === 'design') for (const dz of dsDesignSheets(rp, area, room)) { if (dz.design && dz.design.kind === 'tags' && dsCfg('design').own3 === false) continue; sheets.push(dz); }
     dsLayRoom(rp, area, set, back ? Object.assign({}, cfg, { sec: false }) : cfg).forEach(blocks => sheets.push({ title: room.replace(/^\d+ - /, '').toUpperCase() + (set === 'client' ? '' : '\n' + dsSheetLabel(blocks)), room, blocks, client: set === 'client' }));
@@ -7710,7 +7817,7 @@ function dsStyleOf(set, size) {
   let st = (dsCfg(set || SET.dset).style) || 'A';
   if (st === 'M' && (set || SET.dset) !== 'room') st = 'A';
   if (st === 'K' && (set || SET.dset) !== 'design') st = 'A';
-  return st === 'B' && (size || SET.dsize) === 'letter' ? 'C' : st;
+  return st === 'B' && ['letter', 'isoa4'].includes(size || SET.dsize) ? 'C' : st;
 }
 // the frame's measures on a W x H sheet: z (size factor for its text) and the drawing area [x, y, w, h]
 function dsFrameGeo(style, W, H, sw, set) {
@@ -8317,7 +8424,7 @@ function openSetPreview() {
   // (Room by room at the sheets' own size was the 'as made' choice - now a page style: opening the sets puts it on
   //  paper; only on the user's click, never from a settings echo)
   // (review: on screen only - nothing saved until the user changes something; the paper nearest the sheets' own)
-  if (SET.dset === 'room' && SET.dsize === 'a4') SET.dsize = dsHas(DSIZE, SET.dsizeSet) && SET.dsizeSet !== 'a4' ? SET.dsizeSet : (+DOC.width >= 16 ? 'tabloid' : 'letter');
+  if (SET.dset === 'room' && SET.dsize === 'a4') SET.dsize = dsHas(DSIZE, SET.dsizeSet) && SET.dsizeSet !== 'a4' ? SET.dsizeSet : dsMetric() ? (+DOC.width >= 16 ? 'isoa3' : 'isoa4') : (+DOC.width >= 16 ? 'tabloid' : 'letter');
   let pop = document.getElementById('dsPop');
   if (!pop) {
     pop = el('div', { id: 'dsPop', role: 'dialog', 'aria-label': 'Drawing set', style: 'position:fixed;inset:0;z-index:60;background:#e5e7eb;flex-direction:column' });
@@ -8357,7 +8464,7 @@ function openSetPreview() {
     const nSel = el('select', { id: 'dsNum', style: selSty, title: 'How the sheets are numbered' });
     for (const [v, t] of [['set', 'Numbers A-1, A-2'], ['arch', 'Numbers A-101 (by room)'], ['plain', 'Numbers 1, 2, 3']]) nSel.append(el('option', { value: v }, t));
     const pSel = el('select', { id: 'dsPrint', style: selSty, title: 'Print check: the paper you will print on' });
-    for (const [v, t] of [['same', 'Same size'], ['letter', 'Letter'], ['tabloid', '11 x 17'], ['archc', 'ARCH C'], ['archd', 'ARCH D']]) pSel.append(el('option', { value: v }, t));
+    for (const [v, t] of [['same', 'Same size'], ['letter', 'Letter'], ['tabloid', '11 x 17'], ['archc', 'ARCH C'], ['archd', 'ARCH D'], ['isoa4', 'A4'], ['isoa3', 'A3'], ['isoa2', 'A2'], ['isoa1', 'A1']]) pSel.append(el('option', { value: v }, t));
     const lSel = el('select', { id: 'dsLang', style: selSty, title: 'Language of the words on the sheets' });
     // (the language goes on the shop, installer and Design book sets)
     for (const v of LANG_IDS) lSel.append(el('option', { value: v }, v === 'en' ? 'English' : LANGS[v].n));
@@ -8581,7 +8688,7 @@ function dsStylePanel() {
 function fontSync() { for (const [k] of FONT_ROLES) { const e = document.getElementById(k + 'Sel'); if (e) e.value = SET[k]; } }
 // (the pickers follow a change saved from another window; the preview redrawn)
 let dsMoreAuto = false;
-const dsRoomPaper = () => dsHas(DSIZE, SET.dsizeSet) && SET.dsizeSet !== 'a4' ? SET.dsizeSet : 'letter';
+const dsRoomPaper = () => dsHas(DSIZE, SET.dsizeSet) && SET.dsizeSet !== 'a4' ? SET.dsizeSet : dsMetric() ? 'isoa4' : 'letter';
 function dsSync() {
   const pop = document.getElementById('dsPop'); if (!pop || pop.hidden) return;
   try { if (!$('dsCfgBox').hidden) dsCfgPanel(); } catch (e) {}
@@ -8598,7 +8705,7 @@ function dsSync() {
   renderSetPreview();
 }
 // ---------- print check (user, Dec 13): the smallest text on the sheets at the size they will be printed ----------
-const PRINT_PAPER = { letter: [11, 8.5], tabloid: [17, 11], archc: [24, 18], archd: [36, 24] };
+const PRINT_PAPER = { letter: [11, 8.5], tabloid: [17, 11], archc: [24, 18], archd: [36, 24], isoa4: [11.693, 8.268], isoa3: [16.535, 11.693], isoa2: [23.386, 16.535], isoa1: [33.110, 23.386] };
 function sizeBackend() {
   const o = { min: 1e9, small: 0, poly() {}, image() {}, dot() {} };
   // (only what is read on the drawing - dimensions, notes, tags, tables; the title block's small labels are left out)
@@ -9007,9 +9114,13 @@ window.addEventListener('resize', () => { if (DOC) fit(); });
 // ---------- start ----------
 (async function start() {
   buildTools(); setTool('select');
+  // (code review Dec 18, H1: in the app, the sheets' stamp when this window opened - when they are made again, the
+  //  window says so and won't print or export the old drawing until it is reloaded)
+  try { if (window.AUTODIM_DESKTOP || /\/sheets\/[^/]+\/(index\.html)?$/.test(location.pathname)) { const r = await fetch('stamp', { cache: 'no-store' }); if (r.ok) SHEETS_STAMP = JSON.stringify(await r.json()); } } catch (e) {}
   try { DOC = await (await fetch('sheets.json')).json(); }
   catch (e) { $('loading').textContent = 'The sheet data did not load. Reload the page to try again.'; return; }
   $('loading').remove(); $('printBtn').disabled = false;
+  try { setChoiceSync(); } catch (e) {}           // (a metric job: 'Sizes read as' says millimetres from the start - review)
   $('jobName').textContent = `${DOC.job} · ${DOC.room}`;
   const k = DOC.pages.findIndex(p => /E\d/.test(p.name)); PI = k >= 0 ? k : 0;
   if (!window.claude || !window.claude.use) loadLocal();

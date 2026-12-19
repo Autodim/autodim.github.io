@@ -256,7 +256,18 @@ $('out').onclick = async () => {
   await auth.signOut();
   // (the waiting changes are kept - only the copies of jobs and the sign-in's own notes go)
   try { for (const k of Object.keys(localStorage)) if (/^crew-(last|jobs|shop|cuts):/.test(k)) localStorage.removeItem(k); } catch (e) {}
-  try { if (window.caches) await caches.delete('crew-drawings'); } catch (e) {}
+  // (code review Dec 18, H4: the photos and punch PDFs waiting to go up live in this store too - deleting the whole
+  //  store lost them although the box above says they stay. Only those are kept, with their lists cut to them;
+  //  everything else - the jobs, punch items, PDFs already sent - goes, so the next person starts clean)
+  try { if (window.caches) { const c = await caches.open('crew-drawings'), keep = new Set(), lists = [];
+    for (const r of await c.keys()) { const pth = new URL(r.url).pathname, m = pth.match(/^\/crew-keep\/([^/]+)\/(photos-out|pdfs)$/); if (!m) continue;
+      let v = null; try { v = await (await c.match(r)).json(); } catch (e) {}
+      if (!Array.isArray(v)) continue;
+      const left = m[2] === 'pdfs' ? v.filter(x => x && x.sent === false) : v.filter(x => typeof x === 'string');
+      for (const x of left) keep.add(m[2] === 'pdfs' ? `/crew-pdfs/${m[1]}/${x.id}` : `/crew-photos/${m[1]}/${x}`);
+      if (left.length) { keep.add(pth); lists.push([r, left]); } }
+    for (const r of await c.keys()) if (!keep.has(new URL(r.url).pathname)) await c.delete(r);
+    for (const [r, left] of lists) await c.put(r, new Response(JSON.stringify(left), { headers: { 'Content-Type': 'application/json' } })); } } catch (e) {}
   try { await db.terminate(); await db.clearPersistence(); } catch (e) {}
   location.replace('./');
 };
