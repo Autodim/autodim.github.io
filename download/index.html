@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download SheetSmith for Windows</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="SheetSmith turns a Mozaik job into dimensioned shop drawings. For Windows, free until February 1, 2027.">
+<meta property="og:title" content="Download SheetSmith">
+<meta property="og:description" content="Turns a Mozaik job into dimensioned shop drawings. For Windows, free during the beta.">
+<meta property="og:image" content="https://autodim.github.io/img/range-wall.jpg">
+<link rel="icon" type="image/svg+xml" href="../img/sheetsmith-icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="../img/favicon-64.png">
+<style>
+  :root{--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;--bg:#ffffff;--soft:#f5f7fa;--accent:#b45309;--accent-dark:#8f4207}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:17px}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;height:60px}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:9px}
+  .brand img{border-radius:7px;display:block}
+  .brand span{color:var(--accent)}
+  main .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:20px 48px;padding-top:40px;padding-bottom:44px;align-items:start}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:40px;line-height:1.1;letter-spacing:-.03em;margin:8px 0 14px}
+  .lead{font-size:19px;color:var(--muted);margin:0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:0 14px 34px rgba(31,41,51,.10)}
+  .side{grid-column:2;grid-row:1 / span 2}
+  a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .btn{display:block;text-align:center;background:var(--accent);color:#fff;font-weight:700;font-size:18px;padding:15px 20px;border-radius:8px;text-decoration:none}
+  .btn:hover{background:var(--accent-dark)}
+  .addr{display:block;font-size:19px;font-weight:700;margin:6px 0 16px;overflow-wrap:anywhere}
+  .away{display:none}
+  .notwin .away{display:block}
+  .notwin .here{display:none}
+  .q,.steps .q{color:var(--ink);font-weight:600}
+  .fine{font-size:14px;color:var(--muted);margin:12px 0 0}
+  .steps{list-style:none;counter-reset:s;margin:0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:0 0 14px 42px}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+  .steps b{display:block}
+  .steps span{color:var(--muted)}
+  h2{font-size:22px;letter-spacing:-.01em;margin:0 0 14px}
+  .who{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .who .wrap{padding-top:26px;padding-bottom:26px}
+  .who p{margin:0 0 8px;max-width:760px}
+  .who p:last-child{margin:0;color:var(--muted);font-size:15px}
+  footer{padding:24px 0 34px;color:var(--muted);font-size:13px}
+  @media (max-width:860px){
+    main .wrap{grid-template-columns:1fr;gap:22px;padding-top:24px;padding-bottom:30px}
+    .side{grid-column:auto;grid-row:auto}
+    h1{font-size:31px}
+    .lead{font-size:18px}
+    .card{padding:20px}
+  }
+</style>
+<script>if (!/Windows NT/.test(navigator.userAgent)) document.documentElement.className = 'notwin';</script>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
+
+<main><div class="wrap">
+  <div>
+    <div class="eyebrow">For beta shops</div>
+    <h1>Download SheetSmith</h1>
+    <p class="lead">For the Windows computer you use with Mozaik. Free until February 1, 2027.</p>
+  </div>
+
+  <div class="card side">
+    <!-- the installer is always replaced in place in Drive, so this link is always the newest version -->
+    <div class="here">
+      <a class="btn" id="get" href="https://drive.usercontent.google.com/download?id=1vc4my5I88_2trk7o-zPZhBIeWufdrrD5&amp;export=download&amp;confirm=t">Download for Windows</a>
+      <p class="fine">About 70 MB. The file is called <span class="q">INTC-AutoDim-Setup.exe</span>. That's SheetSmith's old name, same app.</p>
+      <p class="fine">Nothing happening? <a href="https://drive.google.com/drive/folders/1dE2uEhjdPkRAaB3s_T30cKFDyg9fBkQ_?usp=sharing">Get it from Google Drive</a> instead.</p>
+    </div>
+    <div class="away">
+      <h2>Open this on your Windows computer</h2>
+      <p style="margin:0">SheetSmith runs on Windows, next to Mozaik. On that computer, go to:</p>
+      <span class="addr">autodim.github.io/download</span>
+      <a class="btn" id="mail" href="mailto:?subject=SheetSmith%20download&amp;body=https%3A%2F%2Fautodim.github.io%2Fdownload%2F">Email myself the link</a>
+      <p class="fine">Already on it? <a id="anyway" href="https://drive.usercontent.google.com/download?id=1vc4my5I88_2trk7o-zPZhBIeWufdrrD5&amp;export=download&amp;confirm=t">Download it here</a>.</p>
+    </div>
+  </div>
+
+  <div>
+    <h2>Setting it up</h2>
+    <ol class="steps">
+      <li><b>Open the file.</b> <span>If your browser says it isn't commonly downloaded, choose <span class="q">Keep</span>. If a blue "Windows protected your PC" box comes up, click <span class="q">More info</span>, then <span class="q">Run anyway</span>. You get those with new apps Windows hasn't seen much of yet.</span></li>
+      <li><b>Install it.</b> <span>It takes a minute or two and doesn't need an administrator password.</span></li>
+      <li><b>Type your shop's name and email.</b> <span>It asks the first time it opens. That's how I set up your free license. You can start using it right away, and the license turns on by itself.</span></li>
+      <li><b>Make your first set.</b> <span>Pick a job on the left, tick the rooms and click <span class="q">Make sheets</span>.</span></li>
+    </ol>
+    <p class="fine">SheetSmith reads your Mozaik jobs and never changes them. Your sheets go in their own folder inside the job.</p>
+  </div>
+</div></main>
+
+<div class="who"><div class="wrap">
+  <p><b>Rather not install anything?</b> <a href="../one-job/">Send me one job</a> and I'll send your drawings back.</p>
+  <p>I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC, and I built SheetSmith for our own jobs. Stuck on something? Write to me at <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a>. Not in the beta yet? <a href="https://docs.google.com/forms/d/e/1FAIpQLSe6HE5qPQ6fx3UK68RCUeDNRKdYMstlQNnyYSixBbbQhTiz1A/viewform">Sign up first</a>, it takes about 3 minutes.</p>
+</div></div>
+
+<footer><div class="wrap">&copy; <span id="yr">2026</span> International Cabinetry &middot; Hendersonville, NC &middot; <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a><br>
+SheetSmith is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.</div></footer>
+
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>
