@@ -104,9 +104,10 @@
     <h1>Mozaik room in. Finished shop drawings out.</h1>
     <p class="lead">SheetSmith reads your Mozaik job, builds the elevations, plans and 3D views, then places every dimension, note and title block for you. A full, client-ready PDF packet in minutes, not hours.</p>
     <div class="cta-row">
-      <a class="btn js-form" href="#join">Join the free beta</a>
-      <a class="btn ghost" href="#samples">See real sheets</a>
+      <a class="btn" href="one-job/">Send one job, get your drawings back</a>
+      <a class="btn ghost js-form" href="#join">Join the free beta</a>
     </div>
+    <div class="note">Not ready to install anything? Send one Mozaik job and we'll send back your shop drawings, free.</div>
     <div class="spots js-spots"></div>
     <div class="note">Free until February 1, 2027. Founding shops keep $50/month for their first seat for as long as they stay subscribed.</div>
   </div>
@@ -276,7 +277,7 @@
     <div class="card">
       <h3>What happens after you apply</h3>
       <ol>
-        <li>We get back to you with the download, a getting-started sheet and a checklist.</li>
+        <li>We get back to you with the download, a getting-started sheet and a checklist. Want to see it on your own work first? <a href="one-job/">Send one job</a> and we'll send your drawings back.</li>
         <li>You install it and run a real job.</li>
         <li>You mark up the PDF where a sheet is wrong and send it back with the job folder and the run log. We fix it.</li>
       </ol>
@@ -347,6 +348,7 @@
       if (full) { var h = document.querySelector('#join h2'); if (h) h.textContent = 'Join the launch list'; }
     }).catch(function () {});
   }
+  try { if (/[?&]fbclid=/.test(location.search)) sessionStorage.setItem('src', 'Facebook or Instagram click'); } catch (e) {}
   document.getElementById('yr').textContent = new Date().getFullYear();
   var z = document.getElementById('zoom');
   document.querySelectorAll('.gallery img, .rev img').forEach(function (img) {
