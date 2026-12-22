@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send one Mozaik job, get your shop drawings back | SheetSmith</title>
+<meta name="description" content="Mozaik shops: send one job and get your shop drawings back as a PDF. Dimensioned plans and elevations, plus 3D views. Free, and nothing to install.">
+<meta property="og:title" content="Send one Mozaik job, get your shop drawings back">
+<meta property="og:description" content="Dimensioned plans and elevations, plus 3D views, in one PDF. Free during the beta, and nothing to install.">
+<meta property="og:image" content="https://autodim.github.io/img/range-wall.jpg">
+<link rel="icon" type="image/svg+xml" href="../img/sheetsmith-icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="../img/favicon-64.png">
+<style>
+  :root{--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;--bg:#ffffff;--soft:#f5f7fa;--accent:#b45309;--accent-dark:#8f4207}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:17px}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;height:60px}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:9px}
+  .brand img{border-radius:7px;display:block}
+  .brand span{color:var(--accent)}
+  main .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:20px 48px;padding-top:40px;padding-bottom:44px;align-items:start}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:40px;line-height:1.1;letter-spacing:-.03em;margin:8px 0 14px}
+  .lead{font-size:19px;color:var(--muted);margin:0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:0 14px 34px rgba(31,41,51,.10)}
+  .side{grid-column:2;grid-row:1 / span 2}
+  label{display:block;font-weight:600;font-size:15px;margin:0 0 14px}
+  label small{font-weight:400;color:var(--muted)}
+  input,select{display:block;width:100%;margin-top:5px;padding:12px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid #7b8794;border-radius:8px}
+  input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .bad input,.bad select{border-color:#b42318}
+  .err{color:#b42318;font-size:14px;font-weight:600;margin:4px 0 0;display:none}
+  .bad .err{display:block}
+  .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  button{width:100%;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:17px;padding:14px 20px;border:0;border-radius:8px;cursor:pointer}
+  button:hover{background:var(--accent-dark)}
+  button[disabled]{opacity:.65;cursor:default}
+  .fine{font-size:14px;color:var(--muted);margin:12px 0 0}
+  .fine.fail{color:#b42318;font-size:16px;font-weight:600}
+  .steps{list-style:none;counter-reset:s;margin:0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:0 0 14px 42px}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+  .steps b{display:block}
+  .steps span{color:var(--muted)}
+  h2{font-size:22px;letter-spacing:-.01em;margin:0 0 14px}
+  figure{margin:22px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{padding:9px 14px;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+  .done{display:none}
+  .sent form{display:none}
+  .sent .done{display:block}
+  .done h2{margin-bottom:8px}
+  .who{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .who .wrap{padding-top:26px;padding-bottom:26px}
+  .who p{margin:0 0 8px;max-width:760px}
+  .who p:last-child{margin:0;color:var(--muted);font-size:15px}
+  footer{padding:24px 0 34px;color:var(--muted);font-size:13px}
+  @media (max-width:860px){
+    main .wrap{grid-template-columns:1fr;gap:22px;padding-top:24px;padding-bottom:30px}
+    .side{grid-column:auto;grid-row:auto}
+    h1{font-size:31px}
+    .lead{font-size:18px}
+    .card{padding:20px}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
+
+<main><div class="wrap">
+  <div>
+    <div class="eyebrow">For Mozaik shops</div>
+    <h1>Send me one Mozaik job. Get your shop drawings back.</h1>
+    <p class="lead">Dimensioned plans and elevations, plus 3D views, in one PDF. It's free, and there's nothing to install.</p>
+  </div>
+
+  <div class="card side" id="card">
+    <form id="f" novalidate>
+      <h2>Where should I write to you?</h2>
+      <label>Your name<input name="name" autocomplete="name" maxlength="80" required><p class="err">Please add your name.</p></label>
+      <label>Shop name<input name="shop" autocomplete="organization" maxlength="100" required><p class="err">Please add your shop's name.</p></label>
+      <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" maxlength="120" required><p class="err">Please check the email address.</p></label>
+      <label>Mobile <small>(optional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+      <label>How did you hear about SheetSmith? <small>(optional)</small>
+        <select name="heard"><option value="">Choose one</option><option>Facebook or Instagram ad</option><option>Facebook group</option><option>Reddit</option><option>YouTube</option><option>Another shop</option><option>Search</option><option>Somewhere else</option></select></label>
+      <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div>
+      <button type="button">Send me the steps</button>
+      <noscript><p class="fine">This form needs JavaScript. Email <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a> instead.</p></noscript>
+      <p class="fine" id="msg" role="status">You'll get one email with the steps. Reply to it from your shop computer with the job.</p>
+    </form>
+    <div class="done" id="done" tabindex="-1">
+      <h2>Check your email.</h2>
+      <p>I've sent the steps to <b id="to"></b>. When you're at the computer you run Mozaik on, reply to that email with one finished job, zipped.</p>
+      <p class="fine">Nothing there after a few minutes? Look in your spam folder, or write to me at <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a>.</p>
+    </div>
+  </div>
+
+  <div>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>You leave your email here.</b> <span>I send you the steps.</span></li>
+      <li><b>You reply with one Mozaik job, zipped.</b> <span>An old or finished job is fine.</span></li>
+      <li><b>I run it and send your drawings back.</b> <span>You tell me what's wrong with them, and I get it right for how your shop builds.</span></li>
+    </ol>
+    <figure><img src="../img/range-wall.jpg" alt="A kitchen range wall elevation made by SheetSmith, with widths, heights, cabinet numbers and appliance notes" width="1600" height="1131" loading="lazy"><figcaption>A real sheet, straight from a Mozaik job with no hand edits</figcaption></figure>
+  </div>
+</div></main>
+
+<div class="who"><div class="wrap">
+  <p><b>Who's "me"?</b> I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC. I built SheetSmith for our own jobs, and we use it on every one.</p>
+  <p>Your job files are used only to make your drawings and to fix and improve SheetSmith. I never share them, and I delete them when you ask. Rather run it yourself? <a href="../#join">Join the free beta</a> and install the Windows app.</p>
+</div></div>
+
+<footer><div class="wrap">&copy; <span id="yr">2026</span> International Cabinetry &middot; Hendersonville, NC &middot; <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a><br>
+SheetSmith is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.</div></footer>
+
+<script>
+  // the sign-up script's web app (the same one the beta counter reads)
+  var SEND_URL = "https://script.google.com/macros/s/AKfycbznrgj9Ou-emS2YMSwYRu097biKzSoMqkU2qakoDirZ5Dw_RY3T8MYuDx2UqJZtbfcZEQ/exec";
+  var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = f.querySelector('button'), plain = msg.textContent;
+  btn.type = 'submit';
+  function val(n) { return f.elements[n].value.trim(); }
+  function mark(n, bad) { var l = f.elements[n].closest('label'); l.classList.toggle('bad', bad); f.elements[n].setAttribute('aria-invalid', bad ? 'true' : 'false'); return bad; }
+  function check() {
+    var bad = [];
+    if (mark('name', !val('name'))) bad.push('name');
+    if (mark('shop', !val('shop'))) bad.push('shop');
+    var em = val('email').toLowerCase();
+    if (mark('email', !f.elements.email.validity.valid || !/^[^@\s,;<>"()]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(em) || /\.\.|^\.|\.@/.test(em))) bad.push('email');
+    return bad;
+  }
+  ['name', 'shop', 'email'].forEach(function (n) { f.elements[n].addEventListener('input', function () { if (f.elements[n].closest('label').classList.contains('bad')) check(); }); });
+  // (only whether the visit came from Facebook / Instagram - never the click id itself)
+  var src = '';
+  try { if (/[?&]fbclid=/.test(location.search)) sessionStorage.setItem('src', 'Facebook or Instagram click'); src = sessionStorage.getItem('src') || ''; } catch (e) {}
+  function byHand() {
+    msg.innerHTML = ''; msg.classList.add('fail');
+    var a = document.createElement('a');
+    a.href = 'mailto:internationalcabinetry@gmail.com?subject=' + encodeURIComponent('One Mozaik job for SheetSmith') + '&body=' + encodeURIComponent('Hi Billy,\n\nPlease send me the steps.\n\n' + val('name') + '\n' + val('shop'));
+    a.textContent = 'email me instead';
+    msg.appendChild(document.createTextNode("That didn't go through. Try once more, or ")); msg.appendChild(a); msg.appendChild(document.createTextNode('.'));
+  }
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var bad = check();
+    if (bad.length) { f.elements[bad[0]].focus(); return; }
+    btn.disabled = true; btn.textContent = 'Sending\u2026'; msg.textContent = plain; msg.classList.remove('fail');
+    var body = JSON.stringify({ name: val('name'), shop: val('shop'), email: val('email'), phone: val('phone'), heard: val('heard'), nt: val('nt'), src: src });
+    var stop = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (stop) stop.abort(); }, 25000);
+    fetch(SEND_URL, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: stop ? stop.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || d.ok !== true) throw new Error('refused');
+        document.getElementById('to').textContent = val('email');
+        document.getElementById('card').classList.add('sent');
+        var done = document.getElementById('done'); done.focus({ preventScroll: true }); done.scrollIntoView({ block: 'center' });
+      })
+      .catch(byHand)
+      .then(function () { clearTimeout(timer); btn.disabled = false; btn.textContent = 'Send me the steps'; });
+  });
+  document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
