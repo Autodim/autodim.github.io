@@ -126,6 +126,15 @@
   .panel p,.panel .ticks,.panel .steps{font-size:16px;color:var(--muted)}
   .price{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-bottom:8px}
   .price small{font-size:16px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .pay{width:100%;border-collapse:collapse;margin:12px 0 14px;font-size:16px;font-variant-numeric:tabular-nums}
+  .pay th{font-weight:500;color:var(--muted);text-align:left;padding:9px 10px 9px 0}
+  .pay td,.pay th[scope=col]{text-align:right;white-space:nowrap}
+  .pay td{padding:9px 0 9px 10px;font-weight:700}
+  .pay th[scope=col]{font-size:14px;padding:0 0 6px 10px}
+  .pay tr + tr > *{border-top:1px solid var(--line)}
+  .pay .you th{color:var(--ink);font-weight:700}
+  .pay .you td{font-size:19px}
+  .panel .was{margin-top:10px;font-size:14px}
   .panel .btn{margin-top:18px}
   .panel .btn + .note{margin-top:8px;font-size:14px}
 
@@ -319,7 +328,13 @@
     </div>
     <div>
       <div class="price">$50 <small>a month after that</small></div>
-      <p>For your first computer, if you take part in the beta and tell me what's off. It stays $50 for as long as you stay subscribed. Shops that joined before December 15, 2026 keep it for the whole shop. What a second computer costs gets settled when the beta ends.</p>
+      <table class="pay">
+        <tr><td></td><th scope="col">One computer</th><th scope="col">Up to three</th></tr>
+        <tr class="you"><th scope="row">Join now</th><td>$50</td><td>$75</td></tr>
+        <tr><th scope="row">Join later</th><td>$75</td><td>$99</td></tr>
+      </table>
+      <p>Take part in the beta, tell me what's off, and your price stays for as long as you stay subscribed. More than three computers? Write to me.</p>
+      <p class="was">Shops that joined before December 26, 2026 pay $50 for the whole shop.</p>
     </div>
     <div>
       <h3>How you start</h3>
@@ -345,7 +360,7 @@
   <div class="qs">
     <details><summary>Will it work with my Mozaik library?</summary><p>It reads Mozaik's own room files, so most libraries work as they are. Your own pulls, doors and appliances are drawn when they're in your library on that computer. One it can't find is drawn as a plain box, and SheetSmith lists it for you.</p></details>
     <details><summary>Do my jobs go anywhere?</summary><p>Not by themselves. Your jobs and sheets stay on your computer. For the license, SheetSmith sends your shop's name, your email, the computer's name and the version, nothing about your jobs. If a sheet is wrong you can press Report a problem, and you see what goes along before you send it.</p></details>
-    <details><summary>What does it cost after the beta?</summary><p>$50 a month for your first computer if your shop takes part in the beta, for as long as you stay subscribed. Shops that joined before December 15, 2026 keep it for the whole shop. A second computer, and the price for shops that come later, gets settled when the beta ends.</p></details>
+    <details><summary>What does it cost after the beta?</summary><p>If your shop takes part in the beta: $50 a month for one computer, or $75 for up to three, for as long as you stay subscribed. Shops that join later pay $75 or $99. Shops that joined before December 26, 2026 pay $50 for the whole shop.</p></details>
     <details><summary>Can I change the drawings?</summary><p>Yes, right on the sheet. Move things, and add your own notes, sizes and clouds. They're saved with the job and kept when you make the sheets again, and a size of yours that a Mozaik change moved is checked and pointed out.</p></details>
     <details><summary>Can I use my own title block?</summary><p>Your shop's name, address and logo, in one of seven page styles. A title block file of your own can't be loaded yet.</p></details>
     <details><summary>Which paper and scale?</summary><p>Letter, 11 x 17, 18 x 24, 24 x 36, or A4 to A1. It uses the largest scale that fits, or you pick one for the job, in inches or metric.</p></details>
