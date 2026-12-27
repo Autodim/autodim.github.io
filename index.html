@@ -3,326 +3,374 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SheetSmith | Mozaik rooms to finished shop drawings</title>
-<meta name="description" content="SheetSmith (formerly Auto-Dim) is a Windows app that turns your Mozaik jobs into fully dimensioned shop-drawing packets: elevations, plans, 3D views, notes and title blocks, in minutes. No SketchUp needed.">
+<title>Shop drawings from your Mozaik jobs | SheetSmith</title>
+<meta name="description" content="Pick one room from a Mozaik job and see its floor plan and elevations dimensioned, right in your browser. SheetSmith is a Windows app for cabinet shops.">
 <meta property="og:title" content="SheetSmith: Mozaik to finished shop drawings">
-<meta property="og:description" content="Elevations, plans, 3D views, dimensions and notes on every sheet, built for you straight from your Mozaik job.">
+<meta property="og:description" content="Floor plans, elevations and 3D views with the sizes and notes on them, drawn from your Mozaik job. The customer changes something? The new sheet marks it.">
 <link rel="icon" type="image/svg+xml" href="img/sheetsmith-icon.svg">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
-<meta property="og:image" content="https://sheetsmithapp.com/img/range-wall.jpg">
+<meta property="og:image" content="https://sheetsmithapp.com/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:url" content="https://sheetsmithapp.com/">
 <link rel="canonical" href="https://sheetsmithapp.com/">
 <style>
-  :root{--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;--bg:#ffffff;--soft:#f5f7fa;--accent:#b45309;--accent-dark:#8f4207}
+  :root{--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;--edge:#b9c2cc;--bg:#ffffff;--soft:#f5f7fa;--accent:#b45309;--accent-dark:#8f4207}
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;font-size:17px}
+  html{scroll-behavior:smooth;scroll-padding-top:60px;-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:17px}
+  h1,h2,h3,p{margin:0;text-wrap:pretty}
+  h1,h2{text-wrap:balance}
   a{color:var(--accent)}
+  a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-  header.top{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:5}
-  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+
+  header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px}
   .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:9px}
   .brand img{border-radius:7px;display:block}
-  .brand b{font-weight:800}
   .brand span{color:var(--accent)}
-  .btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:8px;font-size:16px}
+  .js header .btn{visibility:hidden}
+  .js header.on .btn{visibility:visible}
+
+  .btn{display:inline-block;background:var(--accent);color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:17px;line-height:1.35;padding:14px 19px;border-radius:8px}
   .btn:hover{background:var(--accent-dark)}
-  .btn.small{padding:9px 16px;font-size:14px}
-  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-  .hero{padding:64px 0 40px}
-  .hero .wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:44px;align-items:center}
-  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-  h1{font-size:46px;line-height:1.08;letter-spacing:-.03em;margin:10px 0 16px}
-  .lead{font-size:19px;color:var(--muted);margin:0 0 26px}
-  .cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-  .note{font-size:14px;color:var(--muted);margin-top:14px}
-  .spots{display:none;margin-top:14px;font-size:15px;font-weight:600;color:var(--ink)}
+  .btn.small{font-size:15px;padding:9px 16px}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge)}
+  .btn.ghost:hover{color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .cta-row{display:flex;gap:10px;flex-wrap:wrap}
+  .note{font-size:14px;line-height:1.5;color:var(--muted)}
+  .spots{display:none;font-size:15px;font-weight:600}
   .spots .bar{display:block;height:8px;max-width:320px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
   .spots .bar i{display:block;height:100%;background:var(--accent)}
-  .tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
-  .card ul,.card ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:16px}
-  .card li{margin:4px 0}
-  .card .btn{margin-top:18px}
-  .cta-mid{text-align:center;margin-top:32px}
-  .two + .two{margin-top:24px}
-  video{width:100%;border-radius:10px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(31,41,51,.14);background:#000;display:block}
-  .proof{background:var(--ink);color:#fff;padding:26px 0}
-  .proof .wrap{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
-  .proof q{font-size:22px;font-weight:700;quotes:"\201C" "\201D"}
-  .proof small{color:#c7ced6;display:block;font-size:14px;margin-top:4px}
-  section{padding:64px 0}
-  .yt{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-  .yt-box{max-width:800px}
-  .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+  figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  figure img{display:block;width:100%;height:auto}
+  a.sheet{display:block;position:relative;cursor:zoom-in}
+  a.sheet:focus-visible{outline-offset:-3px}
+  a.lens::after{content:"";position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 1px var(--edge);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23b45309' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='7.5' cy='7.5' r='5.2'/%3E%3Cpath d='m11.4 11.4 4.600 4.600M5.300 7.500h4.400M7.500 5.300v4.400'/%3E%3C/svg%3E") center/19px no-repeat}
+  figcaption{padding:9px 14px;font-size:14px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line)}
+
+  a.low::after{right:auto;top:auto;left:10px;bottom:10px}
+
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:42px;line-height:1.1;letter-spacing:-.03em;margin-top:8px}
+  h1 span{display:block;text-wrap:balance}
+  .hero{padding:40px 0 48px}
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.3fr);grid-template-rows:auto 1fr;gap:0 40px}
+  .hero figure{grid-column:2;grid-row:1 / span 2;align-self:start}
+  .lead{font-size:19px;color:var(--muted);margin:16px 0 22px}
+  .watch{margin-top:14px;font-size:16px;font-weight:600}
+  .watch a{display:inline-flex;align-items:center;gap:9px;padding:4px 0}
+  .watch a::before{content:"";width:0;height:0;border:7px solid transparent;border-left:11px solid var(--accent);border-right:0}
+  .hero .note{margin-top:10px}
+  .hero .note + .note{margin-top:6px}
+  .hero .spots{margin-top:20px}
+  .hero .spots + .note{margin-top:10px}
+
+  section{padding:56px 0}
   section.alt{background:var(--soft)}
-  h2{font-size:32px;letter-spacing:-.02em;margin:0 0 10px}
-  .sub{color:var(--muted);margin:0 0 34px;max-width:720px}
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-  .step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px}
-  .step b{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;align-items:center;justify-content:center;margin-bottom:10px}
-  .step h3{margin:4px 0 6px;font-size:19px}
-  .step p{margin:0;color:var(--muted);font-size:16px}
-  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
-  .gallery figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  .gallery img{width:100%;display:block;cursor:zoom-in}
-  .gallery figcaption{padding:10px 14px;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
-  .features{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 32px;padding:0;margin:0;list-style:none}
-  .features li{padding-left:28px;position:relative}
-  .features li::before{content:"";position:absolute;left:0;top:8px;width:14px;height:8px;border-left:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:rotate(-45deg)}
-  .rev{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;align-items:center}
-  .rev figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(31,41,51,.10)}
-  .rev img{width:100%;display:block;cursor:zoom-in}
-  .features.one{grid-template-columns:1fr}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px}
-  .card h3{margin:0 0 8px}
-  .price{font-size:40px;font-weight:800;letter-spacing:-.02em}
-  .price small{font-size:16px;color:var(--muted);font-weight:500}
-  details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-bottom:10px}
-  summary{font-weight:700;cursor:pointer}
-  details p{margin:10px 0 0;color:var(--muted)}
-  .final{text-align:center}
-  footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}
-  #zoom{position:fixed;inset:0;background:rgba(15,20,25,.9);display:none;align-items:center;justify-content:center;z-index:9;padding:20px;cursor:zoom-out}
-  #zoom img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
+  h2{font-size:30px;line-height:1.18;letter-spacing:-.02em}
+  h3{font-size:19px;line-height:1.3;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:660px;margin-top:10px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:16px 48px;align-items:center}
+  .words .note{margin-top:12px}
+  .words .ticks{margin-top:20px}
+  .yt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+  .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+  .ticks{list-style:none;margin:0;padding:0}
+  .ticks li{position:relative;padding-left:28px;margin-bottom:11px}
+  .ticks li:last-child{margin-bottom:0}
+  .ticks li::before{content:"";position:absolute;left:3px;top:8px;width:12px;height:6px;border-left:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg)}
+
+  .change{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px 48px;align-items:center;margin-top:26px}
+  .pair{display:grid;grid-template-columns:1fr 1fr}
+  .pair a{color:inherit;text-decoration:none}
+  .pair a + a{border-left:1px solid var(--line)}
+  .pair b{display:block;padding:8px 14px;font-size:14px;line-height:1.45;font-weight:600;border-bottom:1px solid var(--line)}
+  .wrote{border-top:1px solid var(--line)}
+  .wrote img{max-width:430px}
+
+  .sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:26px}
+  .sheets .wide{grid-column:1 / -1}
+  .swipe{display:none}
+
+  details{border:1px solid var(--line);border-radius:10px;background:#fff}
+  summary{display:flex;justify-content:space-between;gap:14px;padding:14px 18px;font-weight:700;cursor:pointer;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"";flex:none;width:9px;height:9px;margin:5px 5px 0 0;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg)}
+  details[open] > summary::after{margin-top:10px;transform:rotate(225deg)}
+  details > p{padding:0 18px 16px;color:var(--muted)}
+  .packet{margin-top:20px}
+  .packet .ticks{columns:2;column-gap:40px;padding:2px 18px 18px}
+  .packet .ticks li{break-inside:avoid}
+  .qs{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;align-items:start;margin-top:22px}
+
+  .steps{list-style:none;counter-reset:s;margin:0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:0 0 14px 42px}
+  .steps li:last-child{padding-bottom:0}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+  .steps b{display:block}
+  .steps span{color:var(--muted)}
+  .across{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px;margin-top:24px}
+  .across li{padding-bottom:0}
+  .need{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted)}
+  .need b{color:var(--ink)}
+
+  .panel{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+  .panel > div{padding:24px 26px}
+  .panel > div:nth-child(even){border-left:1px solid var(--line)}
+  .panel > div:nth-child(n+3){border-top:1px solid var(--line)}
+  .panel h3{margin-bottom:12px}
+  .panel p,.panel .ticks,.panel .steps{font-size:16px;color:var(--muted)}
+  .price{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-bottom:8px}
+  .price small{font-size:16px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .panel .btn{margin-top:18px}
+  .panel .btn + .note{margin-top:8px;font-size:14px}
+
+  .who{padding:44px 0}
+  .who p{max-width:800px;font-size:21px;line-height:1.5;letter-spacing:-.005em}
+  .who p + p{margin-top:12px;color:var(--muted);font-size:16px;letter-spacing:0}
+  .close{margin:34px 0 14px;font-weight:600}
+
+  footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);font-size:13px}
+  footer p + p{margin-top:8px}
+  .links{display:flex;flex-wrap:wrap;gap:0 24px;font-size:15px}
+  .links a{padding:10px 0}
+
+  #zoom{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;background:#fff}
+  #zoom.on{display:flex}
+  #zoom .top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 14px 8px 20px;border-bottom:1px solid var(--line);font-size:15px;color:var(--muted)}
+  #zoom button{font:inherit;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+  #zoom .pan{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab}
+  #zoom .pan img{display:block;max-width:none;width:max(100%,min(1400px,370vw));height:auto}
+
   @media (max-width:860px){
-    .hero .wrap,.two,.steps,.gallery,.features,.rev{grid-template-columns:1fr}
-    h1{font-size:34px}
-    .hero{padding-top:36px}
-    section{padding:48px 0}
+    .hero{padding:16px 0 36px}
+    .hero .wrap,.side,.change{grid-template-columns:minmax(0,1fr)}
+    .hero .wrap{grid-template-rows:none}
+    .hero figure{grid-column:auto;grid-row:auto;margin-top:12px}
+    h1{font-size:31px;margin-top:6px}
+    .lead{font-size:17px;margin:12px 0 14px}
+    .roomy{display:none}
+    section{padding:40px 0}
+    h2{font-size:25px}
+    .words{display:contents}
+    .words .note,.words .ticks{margin-top:0}
+    .side > .yt,.side > figure{order:1}
+    #video .words .note,.words .ticks{order:2}
+    #video .sub{margin-top:0}
+    .change{margin-top:18px;gap:20px}
+    .across{grid-template-columns:1fr;margin-top:18px}
+    .across li{padding-bottom:14px}
+    .need{margin-top:18px}
+    .swipe{display:inline}
+    .sheets{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;gap:12px;margin:18px -20px 0;padding:0 20px 4px}
+    .sheets figure{flex:0 0 min(84%,420px);scroll-snap-align:start}
+    .who{padding:34px 0}
+    .who p{font-size:18px}
+    .packet .ticks{columns:1}
+    .qs{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:16px}
+    .panel{grid-template-columns:minmax(0,1fr)}
+    .panel > div{padding:20px}
+    .panel > div:nth-child(even){border-left:0}
+    .panel > div:nth-child(n+2){border-top:1px solid var(--line)}
   }
+  @media (max-width:560px){
+    #zoom .pan img{width:min(1600px,410vw)}   /* on a phone the numbers come to 1.7 mm, what people over 40 pick for themselves */
+    .cta-row .btn,.panel .btn{display:block;width:100%}
+    .long{display:none}
+  }
+  @media (min-width:561px){.short{display:none}}
+  @media (min-width:561px) and (max-width:860px){.hero figure img{aspect-ratio:16/10;object-fit:cover;object-position:50% 100%}}   /* a tablet: the lower part of the wall, so the button stays on the first screen */
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<header class="top"><div class="wrap">
-  <a class="brand" href="#"><img src="img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a>
-  <a class="btn small js-form" href="#join">Join the free beta</a>
+<header id="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a>
+  <a class="btn small" href="try/"><span class="long">Try it on one of your rooms</span><span class="short">Try a room</span></a>
 </div></header>
 
+<main>
 <div class="hero"><div class="wrap">
   <div>
-    <div class="eyebrow">For Mozaik shops · Windows app · No SketchUp needed</div>
-    <h1>Mozaik room in. Finished shop drawings out.</h1>
-    <p class="lead">SheetSmith reads your Mozaik job, builds the elevations, plans and 3D views, then places every dimension, note and title block for you. A full, client-ready PDF packet in minutes, not hours.</p>
+    <div class="eyebrow">For Mozaik shops</div>
+    <h1><span>Mozaik room in.</span> <span>Finished shop drawings out.</span></h1>
+  </div>
+  <figure>
+    <a class="sheet lens" href="img/wall-rev1.png" data-at=".73 .6"><picture><source media="(max-width:560px)" srcset="img/cut-phone.png" width="1050" height="685"><img src="img/cut-wide.png" width="1240" height="1145" fetchpriority="high" alt="The right end of a kitchen range wall on a SheetSmith elevation: drawer heights, cabinet numbers, widths and heights, and an orange cloud with a 1 around the base that went from four drawers to three"></picture></a>
+    <figcaption>The customer wants three drawers, not four. The new sheet marks it.</figcaption>
+  </figure>
+  <div>
+    <p class="lead">SheetSmith reads your Mozaik job, draws the floor plans, elevations and 3D views, and puts on the sizes and notes.<span class="roomy"> You look it over and send one PDF.</span></p>
     <div class="cta-row">
       <a class="btn" href="try/">Try it on one of your rooms</a>
-      <a class="btn ghost js-form" href="#join">Join the free beta</a>
+      <a class="btn ghost" href="download/">Get the Windows app</a>
     </div>
-    <div class="note">Pick one room from a Mozaik job and see its sheets drawn, right in your browser. Nothing to install, and the file stays on your computer. Can't get to it right now? <a href="one-job/">Send one job</a> and we'll send your drawings back, free.</div>
+    <p class="watch"><a href="#video">Watch one job go through (3:23)</a></p>
+    <p class="note"><span class="long">Pick one room and see its sheets drawn, right in your browser.</span><span class="short">Your rooms are on the shop computer: you send yourself the link and pick one there.</span> Nothing to install, and the file stays on your computer.</p>
+    <p class="note">Can't get to it right now? <a href="one-job/">Send one job</a> and I'll send your drawings back, free.</p>
     <div class="spots js-spots"></div>
-    <div class="note">Free until February 1, 2027. Founding shops keep $50/month for their first seat for as long as they stay subscribed.</div>
+    <p class="note">The Windows app is free until February 1, 2027. No card. <a href="#join" style="white-space:nowrap">What it costs after that</a></p>
   </div>
-  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/kaHKh80pxKs?rel=0" title="SheetSmith: Mozaik to full shop drawings, no SketchUp needed" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 </div></div>
 
-<div class="proof"><div class="wrap">
-  <div><q>It replaced a full-time drafter in our shop.</q><small>International Cabinetry, Hendersonville NC, where SheetSmith was built and is used on every job</small></div>
-</div></div>
-
-<section class="alt" id="samples"><div class="wrap">
-  <h2>Real sheets, made by SheetSmith</h2>
-  <p class="sub">These come straight from a real kitchen job with no hand edits. Customer details are blanked out. Click any sheet to see it full size.</p>
-  <div class="gallery">
-    <figure><img src="img/range-wall.jpg" alt="Kitchen range wall elevation with full dimensions, cabinet numbers and keyed notes" loading="lazy"><figcaption>Range wall: widths, heights, drawer heights, cabinet numbers and keyed appliance notes</figcaption></figure>
-    <figure><img src="img/fridge-wall.jpg" alt="Fridge wall elevation with panel-ready Sub-Zero columns" loading="lazy"><figcaption>Fridge wall: panel-ready Sub-Zero columns noted, glass doors shaded</figcaption></figure>
-    <figure><img src="img/plan.jpg" alt="Kitchen floor plan with dimensions" loading="lazy"><figcaption>Plan: run lengths, depths and held-off cabinets called out</figcaption></figure>
-    <figure><img src="img/kitchen-3d.jpg" alt="Hidden-line 3D view of the kitchen" loading="lazy"><figcaption>Hidden-line 3D views of every wall</figcaption></figure>
-    <figure><img src="img/cover.jpg" alt="Cover sheet with approval signatures" loading="lazy"><figcaption>Cover sheet ready for client sign-off</figcaption></figure>
-    <figure><img src="img/revision.jpg" alt="Revised elevation with the change clouded and a revision triangle" loading="lazy"><figcaption>A revision: the change clouded, numbered and logged</figcaption></figure>
+<section class="alt" id="video"><div class="wrap side">
+  <div class="words">
+    <h2>"Mozaik already prints my elevations."</h2>
+    <p class="sub">It does. Then you add your notes and sizes, the customer signs, changes something, and you do it all over. SheetSmith makes the whole set, keeps what you added, and marks what changed.</p>
+    <p class="note">The video is one job from start to finish. It still says Auto-Dim: SheetSmith's old name, same app.</p>
   </div>
-  <div class="cta-mid"><a class="btn js-form" href="#join">Join the free beta</a></div>
-</div></section>
-
-<section id="whats-new"><div class="wrap">
-  <h2>What's new: client approval sets and room pictures</h2>
-  <p class="sub">Same Mozaik job, now a finished set for your homeowner with a real picture of the room to go with it.</p>
-  <div class="yt yt-box" style="margin:0 auto 28px"><iframe src="https://www.youtube-nocookie.com/embed/v52ECsnN_78?rel=0" title="SheetSmith Update: Client Approval Sets + Real Room Pictures from Your Mozaik Jobs" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-  <ul class="features" style="margin-bottom:28px">
-    <li><b>Drawing sets.</b> One panel picks who the set is for (client approval, room by room, shop or installer), the paper size, the page style and how the views are laid out.</li>
-    <li><b>Client approval set.</b> A colour picture of the room on the cover, overall sizes without the shop clutter, and a line for the customer's signature.</li>
-    <li><b>Room pictures.</b> Your Mozaik finishes are already in the room. Turn it to a good angle, hit Render, and a minute later you have a picture of the room for the cover and the room's sheets.</li>
-    <li><b>Five page styles,</b> from a simple side strip to a full CAD title block.</li>
-    <li><b>Set it up once.</b> What goes on each set is kept for every job your shop makes.</li>
-    <li><b>Stamp and send.</b> Stamp the sheets For approval, export the PDF and send it to your customer.</li>
-  </ul>
-  <div class="gallery">
-    <figure><img src="img/new-render-kitchen.jpg" alt="Rendered kitchen: walnut cabinets, stainless hood and ovens, maple island with a quartz top" loading="lazy"><figcaption>Room picture rendered from the Mozaik job: same doors, colours and appliances</figcaption></figure>
-    <figure><img src="img/new-client-cover.jpg" alt="Client approval cover sheet with a colour picture of the room, the list of sheets and a signature line" loading="lazy"><figcaption>Client approval cover: the room's picture, the sheets in the set, a line to sign</figcaption></figure>
-    <figure><img src="img/new-client-sheet.jpg" alt="Client approval sheet: the kitchen picture beside the floor plan and elevation with overall sizes" loading="lazy"><figcaption>A room's client sheet: its picture beside the drawings, overall sizes only</figcaption></figure>
-    <figure><img src="img/new-render-bar.jpg" alt="Rendered bar room with maple cabinets, a wine column and a window" loading="lazy"><figcaption>Another room picture from the same job</figcaption></figure>
-  </div>
-  <div class="cta-mid"><a class="btn js-form" href="#join">Join the free beta</a></div>
-</div></section>
-
-<section class="alt"><div class="wrap">
-  <h2>Earlier in December</h2>
-  <p class="sub">Auto-Dim is now SheetSmith. It's the same app with a new name, and your jobs, sheets and touch-ups carry over. Testers get it with Update now in the app.</p>
-  <div class="yt yt-box" style="margin:0 auto 28px"><iframe src="https://www.youtube-nocookie.com/embed/4PDXsvLzkYU?rel=0" title="SheetSmith: new settings, section views, color and metric" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-  <ul class="features" style="margin-bottom:28px">
-    <li><b>Job settings.</b> Everything grouped by sheets, floor plan, countertops and section views, set job by job.</li>
-    <li><b>Depth to the door face or to the box.</b> The plan gives base depth wall to door face as usual, or the carcass depth wall to box front, no doors.</li>
-    <li><b>Countertops on the floor plan</b> in see-through grey, with the shade you pick from 0% (outline) to 100% (solid), plus each top's depth, overhang and length if you want it.</li>
-    <li><b>Section views (test).</b> Tick cabinets on a room and each is cut through, two to a sheet. You choose the detail: box depth, toe kick, thicknesses, shelf spaces, drawer boxes, fronts and countertop.</li>
-    <li><b>Color on or off.</b> A switch in the Sheet Editor's settings: every part in its Mozaik finish, or clean black lines. The PDF matches the screen.</li>
-    <li><b>Materials box (test).</b> Whatever you write in the Room Notes in Mozaik (finish, door style, species, sheen) shows on every sheet; a cabinet whose note is a code from that list, like PL-1, is tagged with it.</li>
-    <li><b>Metric.</b> Pick millimetres in Settings: every dimension in mm and day-first dates.</li>
-    <li><b>Also:</b> a note tag on each appliance in a tall cabinet, cover picture choice (3D, floor plan or none), 3D views off for commercial jobs, and Update now in the app.</li>
-  </ul>
-  <div class="gallery">
-    <figure><img src="img/new-color-3d.jpg" alt="3D view of a kitchen in its walnut finish with stainless appliances" loading="lazy"><figcaption>3D view in color: walnut cabinets, stainless ovens and hood, quartz tops</figcaption></figure>
-    <figure><img src="img/new-color-elevation.jpg" alt="Range wall elevation in color with a tag on each oven, a PL-1 code tag and a materials box" loading="lazy"><figcaption>Elevation in color: a tag on each oven, a PL-1 material code on a base, and the materials box from the Room Notes</figcaption></figure>
-    <figure><img src="img/new-countertops-plan.jpg" alt="Kitchen floor plan with countertops shown in grey" loading="lazy"><figcaption>Floor plan: countertops in see-through grey with their depths</figcaption></figure>
-    <figure><img src="img/new-section.jpg" alt="Two section cuts on one sheet: a drawer base and a door base, with their dimensions" loading="lazy"><figcaption>Section views (test): two cabinets cut through on one sheet, every thickness and space dimensioned</figcaption></figure>
-  </div>
-  <div class="cta-mid"><a class="btn js-form" href="#join">Join the free beta</a></div>
+  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/kaHKh80pxKs?rel=0" title="SheetSmith: Mozaik to full shop drawings, no SketchUp needed" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 </div></section>
 
 <section id="revisions"><div class="wrap">
-  <h2>Customer changed something? Re-run it.</h2>
-  <p class="sub">Change the job in Mozaik and SheetSmith shows you what changed, redraws only those sheets and marks them as a revision. Your own touch-ups come along.</p>
-  <div class="rev">
-    <figure><img src="img/revision.jpg" alt="Kitchen elevation, revision 4: the hood clouded with a triangle, revision notes and the revisions box filled in" loading="lazy"></figure>
-    <ul class="features one">
+  <h2>Customer changed something?</h2>
+  <p class="sub">Change it in Mozaik and make the sheets again. SheetSmith puts a revision cloud around what changed and writes down what it was. Your own notes and sizes come along.</p>
+  <div class="change">
+    <figure>
+      <div class="pair">
+        <a class="sheet" href="img/wall.png" data-at=".76 .68"><b>Before: 4 drawers</b><img src="img/change-before.png" width="640" height="750" loading="lazy" alt="Base cabinet C12 on the first sheet, with four drawers: 6-1/2, 7-13/16, 7-13/16 and 7-13/16 inches"></a>
+        <a class="sheet" href="img/wall-rev1.png" data-at=".73 .6"><b>Rev 1: 3 drawers</b><img src="img/change-after.png" width="640" height="750" loading="lazy" alt="The same cabinet on the revised sheet, with three drawers: 6-1/2, 11-3/4 and 11-3/4 inches, inside an orange cloud with a 1 in a triangle"></a>
+      </div>
+      <div class="wrote"><img src="img/change-note.png" width="1050" height="220" loading="lazy" alt="Revisions, 1, 12/26/26. C12 Base - Drawers: drawer fronts 4 to 3"></div>
+      <figcaption>It writes down what changed, on the sheet itself.</figcaption>
+    </figure>
+    <ul class="ticks">
       <li>Lists every room you changed in Mozaik since the last sheets, down to a drawer front going from <span style="white-space:nowrap">6-1/2"</span> to 7"</li>
-      <li>Only the sheets that changed are redrawn and renamed Rev 1, Rev 2...</li>
-      <li>The change is clouded with a numbered triangle, with a note of what changed</li>
-      <li>Revisions box and reissue date filled in for you</li>
-      <li>Dimensions you drew by hand are checked against the new drawing: moved with the change when it's safe, pointed out when it isn't</li>
-      <li>A job check lists overlaps, small gaps, missing scribes and wrong finishes before the cut list</li>
+      <li>Only the sheets that changed become Rev 1, Rev 2... The others stay as they were</li>
+      <li>Marks a new finish, countertop, window or appliance too, not only sizes</li>
+      <li>Fills in the revisions box and the reissue date</li>
+      <li>Checks the sizes you drew in by hand: moves them with the change when it's safe, points them out when it isn't</li>
     </ul>
   </div>
-  <div class="cta-mid"><a class="btn js-form" href="#join">Join the free beta</a></div>
 </div></section>
 
-<section class="alt"><div class="wrap">
+<section class="alt" id="samples"><div class="wrap">
+  <h2>Real shop drawings, made by SheetSmith</h2>
+  <p class="sub">All from one of our own houses, with nothing moved by hand. The customer's and the appliance makers' names are taken out. Open a sheet to read it full size<span class="swipe">, and swipe for the floor plan and the color sheets</span>.</p>
+  <div class="sheets">
+    <figure class="wide"><a class="sheet lens" href="img/wall-key.png" data-at=".235 .5"><picture><source media="(max-width:860px)" srcset="img/wall-ovens.png" width="900" height="720"><img src="img/wall.png" width="2160" height="1353" loading="lazy" alt="Kitchen range wall elevation with its widths and heights, drawer fronts, cabinet numbers and a numbered note for every appliance"></picture></a><figcaption>Range wall: widths, heights, drawer fronts, cabinet numbers, and a numbered note for every appliance. Open it for the key</figcaption></figure>
+    <figure><a class="sheet lens" href="img/sheet-plan.jpg" data-at=".42 .4"><img src="img/cut-plan.jpg" width="900" height="720" loading="lazy" alt="Floor plan of a laundry room: wall lengths, cabinet depths, sink, washer and dryer, and a mark for each elevation"></a><figcaption>The laundry's floor plan: wall lengths, cabinet depths, and a mark for each elevation</figcaption></figure>
+    <figure><a class="sheet lens" href="img/sheet-fridge-color.jpg" data-at=".5 .42"><img src="img/cut-fridge.jpg" width="900" height="720" loading="lazy" alt="Fridge wall elevation in its walnut finish, with widths, heights, door swings and cabinet numbers"></a><figcaption>The fridge wall in color. Plain black lines are one switch away</figcaption></figure>
+    <figure><a class="sheet lens" href="img/sheet-3d-color.jpg" data-at=".6 .45"><img src="img/cut-3d.jpg" width="900" height="720" loading="lazy" alt="3D view of the kitchen's range wall in its walnut finish: oven tower, uppers, hood and drawer bases"></a><figcaption>The same kitchen in 3D, in the finishes picked in Mozaik</figcaption></figure>
+  </div>
+  <details class="packet" id="packet">
+    <summary>What's on every set of drawings</summary>
+    <p>The rules come from years of drawing kitchens by hand, so the sheets read the way you would draw them.</p>
+    <ul class="ticks">
+      <li>Widths and heights that match your Mozaik cabinets</li>
+      <li>Fillers, panels and scribes measured where you see them</li>
+      <li>Door swings, and the heights of doors and drawer fronts</li>
+      <li>Appliance and accessory notes pulled from Mozaik</li>
+      <li>Cabinet numbers on every elevation, matching Mozaik</li>
+      <li>Floor plans with wall lengths and cabinet depths</li>
+      <li>3D views, and a cover with lines to sign</li>
+      <li>A finish schedule from your Mozaik Room Notes</li>
+      <li>The notes and sizes you already drew in Mozaik</li>
+      <li>Your shop's name, address and logo</li>
+      <li>Drawing index, sheet numbers and dates, filled in</li>
+      <li>Inches or millimetres, the way Mozaik shows them</li>
+    </ul>
+  </details>
+</div></section>
+
+<section id="whats-new"><div class="wrap side">
+  <div class="words">
+    <h2>A finished set for your homeowner, too</h2>
+    <p class="sub">Same Mozaik job: a color picture of the room, overall sizes without the shop clutter, and a line for the customer's signature.</p>
+    <ul class="ticks">
+      <li>One panel picks who the set is for: client approval, room by room, shop or installer. Set it up once and it's kept for every job.</li>
+      <li>Your Mozaik finishes are already in the room. Turn it to a good angle and keep the view, or have a finished picture made, like this one. (That takes one more free program. The app gets it for you.)</li>
+      <li>Seven page styles, from a simple side strip to a full CAD title block.</li>
+    </ul>
+  </div>
+  <figure><a class="sheet lens low" href="img/client-sheet.jpg" data-at=".3 .6"><img src="img/client-sheet.jpg" width="1400" height="887" loading="lazy" alt="Client approval sheet: a color picture of the kitchen beside its floor plan with overall sizes, and a box for the customer's signature"></a><figcaption>A room's client sheet: its picture beside the drawings, overall sizes only</figcaption></figure>
+</div></section>
+
+<section class="alt" id="versions"><div class="wrap">
   <h2>How it works</h2>
-  <p class="sub">One small Windows app. It works from the jobs you already design in Mozaik.</p>
-  <div class="steps">
-    <div class="step"><b>1</b><h3>Design in Mozaik</h3><p>Design the job the way you do now. SheetSmith finds your Mozaik folders by itself, so there is nothing to export.</p></div>
-    <div class="step"><b>2</b><h3>SheetSmith sets up the views</h3><p>One elevation per wall, a plan, and 3D views, with only the cabinets that belong in each.</p></div>
-    <div class="step"><b>3</b><h3>Get the packet</h3><p>Tick the rooms and click Create sheets. Touch anything up in the Sheet Editor, then export one PDF to review and send.</p></div>
-  </div>
+  <ol class="steps across">
+    <li><b>Design in Mozaik.</b> <span>Design the job the way you do now. SheetSmith finds your Mozaik folders by itself, so there is nothing to export.</span></li>
+    <li><b>Tick the rooms and click Make sheets.</b> <span>You get a floor plan, an elevation of each cabinet wall, and 3D views. One of our own houses, 12 rooms and 59 sheets, took 52 seconds on my computer.</span></li>
+    <li><b>Look it over and send it.</b> <span>Move things and add your own notes and sizes, right on the sheet. A job check lists cabinets that overlap, small gaps, and sizes missing on a sheet. Then save one PDF.</span></li>
+  </ol>
+  <p class="need"><b>What you need:</b> Mozaik, and a Windows PC with internet for the license check. Best is the one with Mozaik installed, so windows, doors and outlets are drawn from Mozaik's own models. No SketchUp, no LayOut, no CAD.</p>
 </div></section>
 
-<section id="versions"><div class="wrap">
-  <h2>One Windows app. That's it.</h2>
-  <p class="sub">No SketchUp, no LayOut, no CAD. Install it on the PC where you run Mozaik and it does the rest.</p>
-  <div class="two">
-    <div class="card">
-      <h3>What it does</h3>
-      <ul>
-        <li>Finds your Mozaik jobs and folders by itself</li>
-        <li>Makes the whole packet as one PDF: cover, drawing index, finish schedule, plans, elevations and 3D views</li>
-        <li>Sheet Editor to move things and add your own notes, dimensions, clouds and comments, and sign the cover for approval</li>
-        <li>Your touch-ups are saved with the job and kept when you re-run</li>
-        <li>Revisions and packet updates when the job changes in Mozaik</li>
-        <li>Job check for overlaps, gaps, scribes and finishes</li>
-        <li>Inches or metric (millimetres), with dates written your country's way</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>What you need</h3>
-      <ul>
-        <li>Mozaik</li>
-        <li>A Windows PC (best on the one with Mozaik installed, so windows, doors and outlets are drawn from Mozaik's own models)</li>
-        <li>That's all. The installer is signed and sets itself up.</li>
-      </ul>
-    </div>
-  </div>
-</div></section>
+<div class="who"><div class="wrap">
+  <p><b>Who's behind this?</b> I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC. I built SheetSmith for our own jobs, and we use it on every one.</p>
+  <p>Stuck on something, or a question first? Write to me at <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a>.</p>
+</div></div>
 
-<section class="alt"><div class="wrap">
-  <h2>What's on every packet</h2>
-  <p class="sub">The rules come from years of drawing kitchens by hand, so the sheets read the way a careful drafter would draw them.</p>
-  <ul class="features">
-    <li>Width strings that match your Mozaik cabinet sizes</li>
-    <li>Height strings on one side only when they match</li>
-    <li>Fillers, panels and scribes measured where you see them</li>
-    <li>Appliance and accessory notes pulled from Mozaik</li>
-    <li>Door swings, glass doors and drawer heights shown</li>
-    <li>Cabinet numbers on every elevation, matching Mozaik</li>
-    <li>Plans with wall lengths and depths</li>
-    <li>3D views and a cover sheet for client sign-off</li>
-    <li>Finish schedule from your Mozaik Room Notes</li>
-    <li>Drawing index and title block filled in on every sheet</li>
-    <li>Your shop's name, address and logo on the title block</li>
-    <li>Revisions clouded and logged when the job changes</li>
-    <li>Inches or metric: millimetres, the way Mozaik shows them</li>
-  </ul>
-</div></section>
-<section id="join"><div class="wrap">
-  <h2>Join the free beta</h2>
-  <p class="sub">We're bringing on a small group of Mozaik shops to use SheetSmith on real jobs and tell us what to improve.</p>
-  <div class="spots js-spots" style="margin:-8px 0 22px"></div>
-  <div class="two">
-    <div class="card">
-      <h3>The beta</h3>
+<section class="alt" id="join"><div class="wrap">
+  <h2>Get SheetSmith</h2>
+  <p class="sub">It's in beta. I'm looking for Mozaik shops that use it on real jobs and tell me what's off.</p>
+  <div class="spots js-spots" style="margin-top:16px"></div>
+  <div class="panel">
+    <div>
       <div class="price">Free <small>until February 1, 2027</small></div>
-      <ul>
-        <li>Full use on real jobs, with every update</li>
-        <li>The Windows app, signed installer included</li>
-        <li>Direct help from the people who built it</li>
-        <li>A getting-started sheet and a checklist</li>
-      </ul>
-      <a class="btn js-form" href="#join">Join the free beta</a>
+      <p>Full use on real jobs, on up to three computers in your shop, with <a href="whats-new/">every update</a>. No card, and it just stops that day unless you want to keep it.</p>
+      <a class="btn" href="download/">Get the Windows app</a>
+      <p class="note">Rather hear from me first? <a class="js-form" href="#join">Sign up here</a>. It takes about 3 minutes.</p>
     </div>
-    <div class="card">
-      <h3>Founding shops</h3>
-      <div class="price">$50 <small>/ month, first seat, locked in</small></div>
-      <p>Beta shops that send feedback keep this price on their first seat for as long as they stay subscribed, after paid plans launch. Extra seats are priced at launch.</p>
-      <p>Shops that joined the beta before December 15, 2026 keep $50/month for the whole shop, as first offered.</p>
-      <p class="note">Requires Mozaik and a Windows PC. Drawings in inches or millimetres.</p>
+    <div>
+      <div class="price">$50 <small>a month after that</small></div>
+      <p>For your first computer, if you take part in the beta and tell me what's off. It stays $50 for as long as you stay subscribed. Shops that joined before December 15, 2026 keep it for the whole shop. What a second computer costs gets settled when the beta ends.</p>
     </div>
-  </div>
-  <div class="two">
-    <div class="card">
-      <h3>What happens after you apply</h3>
-      <ol>
-        <li>We get back to you with the download, a getting-started sheet and a checklist. Want to see it on your own work first? <a href="one-job/">Send one job</a> and we'll send your drawings back.</li>
-        <li>You install it and run a real job.</li>
-        <li>You mark up the PDF where a sheet is wrong and send it back with the job folder and the run log. We fix it.</li>
+    <div>
+      <h3>How you start</h3>
+      <ol class="steps">
+        <li>Download it and install it. The steps are on the download page.</li>
+        <li>Pick an old job, tick a room and click Make sheets.</li>
+        <li>Something wrong on a sheet? Press Report a problem in the app. It sends me that sheet, the room and your note, and I fix it.</li>
       </ol>
     </div>
-    <div class="card">
-      <h3>No risk to your jobs</h3>
-      <ul>
+    <div>
+      <h3>Your jobs are safe</h3>
+      <ul class="ticks">
         <li>SheetSmith only reads your Mozaik jobs and never changes them</li>
-        <li>It saves its sheets in the job's own "INTC backups" folder</li>
-        <li>An old or test job is fine</li>
-        <li>What you send us is used only to fix problems, never shared, and deleted when you ask</li>
+        <li>Its sheets go in their own folder inside the job</li>
+        <li>What you send me is used to make your drawings and to fix and test SheetSmith. Tell me and I delete it</li>
       </ul>
     </div>
   </div>
 </div></section>
 
-<section class="alt"><div class="wrap">
+<section><div class="wrap">
   <h2>Questions</h2>
-  <details><summary>Is this Auto-Dim?</summary><p>Yes. Auto-Dim is now called SheetSmith - the same app with a new name. If you have Auto-Dim installed, the next update brings the new name; your jobs, sheets and settings stay as they are.</p></details>
-  <details><summary>Do I need SketchUp?</summary><p>No. SheetSmith reads your Mozaik job directly and makes the sheets itself. No SketchUp, LayOut or CAD.</p></details>
-  <details><summary>Can I still edit the drawings?</summary><p>Yes. In the Sheet Editor you move things and add notes, dimensions, clouds and comments on top of SheetSmith's sheets. They're saved with the job and kept when you re-run, and any dimension a Mozaik change moved is checked and pointed out.</p></details>
-  <details><summary>Will it work with my Mozaik library?</summary><p>It reads Mozaik's own room data, so most libraries work as-is. The beta exists to find the ones that don't. Every problem report makes it better for everyone.</p></details>
-  <details><summary>Can I use my own title block?</summary><p>The beta uses a clean standard title block with your shop name, address and logo.</p></details>
-  <details><summary>Does my job data get sent anywhere?</summary><p>No. SheetSmith runs on your own computer. Nothing is sent unless you choose to send it: during the beta, the marked-up PDF, job folder and run log when a sheet comes out wrong. We use them only to fix the problem, never share them, and delete them when you ask.</p></details>
-  <details><summary>Does it work in metric?</summary><p>Yes. Pick inches or millimetres the first time the app opens (or later in Settings). Millimetre sheets read the way Mozaik shows them, and dates can be written day first.</p></details>
-  <details><summary>Does it run on a Mac?</summary><p>Not yet. It's a Windows app, like Mozaik.</p></details>
-  <details><summary>What does it cost after the beta?</summary><p>Founding beta shops keep $50/month for their first seat for as long as they stay subscribed; shops that joined before December 15, 2026 keep it for the whole shop. Extra seats and pricing for everyone else will be announced at launch.</p></details>
+  <div class="qs">
+    <details><summary>Will it work with my Mozaik library?</summary><p>It reads Mozaik's own room files, so most libraries work as they are. Your own pulls, doors and appliances are drawn when they're in your library on that computer. One it can't find is drawn as a plain box, and SheetSmith lists it for you.</p></details>
+    <details><summary>Do my jobs go anywhere?</summary><p>Not by themselves. Your jobs and sheets stay on your computer. For the license, SheetSmith sends your shop's name, your email, the computer's name and the version, nothing about your jobs. If a sheet is wrong you can press Report a problem, and you see what goes along before you send it.</p></details>
+    <details><summary>What does it cost after the beta?</summary><p>$50 a month for your first computer if your shop takes part in the beta, for as long as you stay subscribed. Shops that joined before December 15, 2026 keep it for the whole shop. A second computer, and the price for shops that come later, gets settled when the beta ends.</p></details>
+    <details><summary>Can I change the drawings?</summary><p>Yes, right on the sheet. Move things, and add your own notes, sizes and clouds. They're saved with the job and kept when you make the sheets again, and a size of yours that a Mozaik change moved is checked and pointed out.</p></details>
+    <details><summary>Can I use my own title block?</summary><p>Your shop's name, address and logo, in one of seven page styles. A title block file of your own can't be loaded yet.</p></details>
+    <details><summary>Which paper and scale?</summary><p>Letter, 11 x 17, 18 x 24, 24 x 36, or A4 to A1. It uses the largest scale that fits, or you pick one for the job, in inches or metric.</p></details>
+    <details><summary>Can I open it in AutoCAD?</summary><p>It saves a DXF file: every plan, elevation and section at full size, with lines, sizes and notes on their own layers. No DWG, and the 3D views stay in the PDF.</p></details>
+    <details><summary>Does it work in metric?</summary><p>Yes. Pick inches or millimetres the first time it opens, or later in Settings. Millimetre sheets read the way Mozaik shows them, and dates can be written day first.</p></details>
+    <details><summary>Do I need SketchUp? A Mac?</summary><p>No SketchUp, no LayOut, no CAD. It runs on Windows, like Mozaik. There's no Mac version yet.</p></details>
+  </div>
+  <p class="close">Pick a room you know well and hold it against your own drawings.</p>
+  <div class="cta-row">
+    <a class="btn" href="try/">Try it on one of your rooms</a>
+    <a class="btn ghost" href="download/">Get the Windows app</a>
+  </div>
 </div></section>
-
-<section class="final"><div class="wrap">
-  <h2>Stop drawing what Mozaik already knows.</h2>
-  <p class="sub" style="margin:0 auto 24px">Spend your time building cabinets, not dimension strings.</p>
-  <a class="btn js-form" href="#join">Join the free beta</a>
-</div></section>
+</main>
 
 <footer><div class="wrap">
-  © <span id="yr">2026</span> International Cabinetry · Hendersonville, NC · <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a><br>
-  SheetSmith is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.
+  <p class="links"><a href="download/">Download</a><a href="whats-new/">What's new</a><a href="one-job/">Send one job</a><a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a></p>
+  <p>&copy; <span id="yr">2026</span> International Cabinetry &middot; Hendersonville, NC<br>
+  SheetSmith is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.</p>
 </div></footer>
 
-<div id="zoom"><img alt=""></div>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="The whole sheet"><div class="top"><span>Drag it around to read it.</span><button type="button">Close</button></div><div class="pan"><img alt=""></div></div>
 
 <script>
+  document.documentElement.className = 'js';
   // ====== EDIT THIS ONE LINE: paste your Google Form share link between the quotes ======
   var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe6HE5qPQ6fx3UK68RCUeDNRKdYMstlQNnyYSixBbbQhTiz1A/viewform";
 
@@ -347,16 +395,35 @@
       if (full) document.querySelectorAll('.js-form').forEach(function (a) {
         a.textContent = 'Join the launch list';
       });
-      if (full) { var h = document.querySelector('#join h2'); if (h) h.textContent = 'Join the launch list'; }
     }).catch(function () {});
   }
   try { if (/[?&]fbclid=/.test(location.search)) sessionStorage.setItem('src', 'Facebook or Instagram click'); } catch (e) {}
   document.getElementById('yr').textContent = new Date().getFullYear();
-  var z = document.getElementById('zoom');
-  document.querySelectorAll('.gallery img, .rev img').forEach(function (img) {
-    img.addEventListener('click', function () { z.querySelector('img').src = img.src; z.style.display = 'flex'; });
+  if (matchMedia('(min-width:861px)').matches) document.getElementById('packet').open = true;
+
+  // the button in the header comes when the one on the first screen has gone: never two of the same in sight
+  var head = document.getElementById('top'), first = document.querySelector('.hero .btn');
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { head.classList.toggle('on', !e[0].isIntersecting); }).observe(first);
+  else head.classList.add('on');
+
+  // a sheet, opened at a size its numbers can be read at, on the spot that was tapped; drag it around
+  var z = document.getElementById('zoom'), pan = z.querySelector('.pan'), pic = pan.querySelector('img'), done = z.querySelector('button'), from = null;
+  function place() { var at = (from.getAttribute('data-at') || '.5 .5').split(' '); pan.scrollLeft = pic.offsetWidth * at[0] - pan.clientWidth / 2; pan.scrollTop = pic.offsetHeight * at[1] - pan.clientHeight / 2; }
+  function shut(back) { if (!z.classList.contains('on')) return; z.classList.remove('on'); document.body.style.overflow = ''; if (from) from.focus({ preventScroll: true }); if (back !== true && history.state && history.state.sheet) history.back(); }
+  document.querySelectorAll('a.sheet').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); from = a; var i = a.closest('figure').querySelector('img'); pic.onload = place; pic.alt = i ? i.alt : ''; pic.src = a.getAttribute('href');
+      try { history.pushState({ sheet: 1 }, ''); } catch (e) {} z.classList.add('on'); document.body.style.overflow = 'hidden'; done.focus({ preventScroll: true }); if (pic.complete) place();
+    });
   });
-  z.addEventListener('click', function () { z.style.display = 'none'; });
+  done.addEventListener('click', function () { shut(); });
+  addEventListener('popstate', function () { shut(true); });          // (the phone's Back closes the sheet, it doesn't leave the site)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && z.classList.contains('on')) shut(); });
+  pan.addEventListener('mousedown', function (e) {
+    var x = e.clientX + pan.scrollLeft, y = e.clientY + pan.scrollTop, move = function (m) { pan.scrollLeft = x - m.clientX; pan.scrollTop = y - m.clientY; };
+    e.preventDefault(); document.addEventListener('mousemove', move); document.addEventListener('mouseup', function () { document.removeEventListener('mousemove', move); }, { once: true });
+  });
 </script>
 </body>
 </html>

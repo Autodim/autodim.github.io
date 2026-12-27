@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nothing at this address | SheetSmith</title>
+<link rel="icon" type="image/svg+xml" href="/img/sheetsmith-icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+<script>
+  // Typed by hand from a phone: /Try, /trial, /download.html, /onejob go where they were meant to go. (GitHub Pages hands this file out for every address it doesn't have.)
+  (function () {
+    var p = location.pathname, w = p.toLowerCase().replace(/\.html?$/, '').replace(/[^a-z]/g, '');
+    var to = /^(try|trial|tryit|rooms?|sample)$/.test(w) ? '/try/' : /^(downloads?|install(er)?|app|setup)$/.test(w) ? '/download/' : /^(onejob|job|sendonejob|sendajob)$/.test(w) ? '/one-job/' : /^(whatsnew|news?|updates?)$/.test(w) ? '/whats-new/' : '';
+    if (to && p !== to) location.replace(to + location.search);
+  })();
+</script>
+<style>
+  :root{--ink:#1f2933;--muted:#5f6b7a;--line:#e3e7ec;--accent:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5;font-size:17px}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;height:60px}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:9px}
+  .brand img{border-radius:7px;display:block}
+  .brand span{color:var(--accent)}
+  main{padding:40px 0 60px}
+  h1{font-size:34px;line-height:1.1;letter-spacing:-.03em;margin:0 0 14px}
+  ul{list-style:none;margin:22px 0 0;padding:0}
+  li{border-top:1px solid var(--line)}
+  li a{display:block;padding:14px 0;font-weight:700}
+  p{margin:0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
+<main><div class="wrap">
+  <h1>There's nothing at this address.</h1>
+  <p>One of these is probably what you're after:</p>
+  <ul>
+    <li><a href="/try/">Try it on one of your rooms</a></li>
+    <li><a href="/download/">Download SheetSmith for Windows</a></li>
+    <li><a href="/one-job/">Send one job, get your drawings back</a></li>
+    <li><a href="/">The SheetSmith home page</a></li>
+  </ul>
+</div></main>
+</body>
+</html>

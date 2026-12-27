@@ -7,7 +7,9 @@
 <meta name="description" content="Mozaik shops: send one job and get your shop drawings back as a PDF. Dimensioned plans and elevations, plus 3D views. Free, and nothing to install.">
 <meta property="og:title" content="Send one Mozaik job, get your shop drawings back">
 <meta property="og:description" content="Dimensioned plans and elevations, plus 3D views, in one PDF. Free during the beta, and nothing to install.">
-<meta property="og:image" content="https://sheetsmithapp.com/img/range-wall.jpg">
+<meta property="og:image" content="https://sheetsmithapp.com/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:url" content="https://sheetsmithapp.com/one-job/">
 <link rel="canonical" href="https://sheetsmithapp.com/one-job/">
 <link rel="icon" type="image/svg+xml" href="../img/sheetsmith-icon.svg">
@@ -59,6 +61,8 @@
   .who .wrap{padding-top:26px;padding-bottom:26px}
   .who p{margin:0 0 8px;max-width:760px}
   .who p:last-child{margin:0;color:var(--muted);font-size:15px}
+  .atpc{margin:14px 0 0;font-size:16px;color:var(--muted)}
+  @media (max-width:860px),(pointer:coarse){.atpc{display:none}}
   footer{padding:24px 0 34px;color:var(--muted);font-size:13px}
   @media (max-width:860px){
     main .wrap{grid-template-columns:1fr;gap:22px;padding-top:24px;padding-bottom:30px}
@@ -77,6 +81,7 @@
     <div class="eyebrow">For Mozaik shops</div>
     <h1>Send me one Mozaik job. Get your shop drawings back.</h1>
     <p class="lead">Dimensioned plans and elevations, plus 3D views, in one PDF. It's free, and there's nothing to install.</p>
+    <p class="atpc">At the computer with your Mozaik jobs? <a href="../try/">Try one room right here</a>. It gets drawn while you watch, and the file stays on your computer.</p>
   </div>
 
   <div class="card side" id="card">
@@ -96,6 +101,7 @@
     <div class="done" id="done" tabindex="-1">
       <h2>Check your email.</h2>
       <p>I've sent the steps to <b id="to"></b>. When you're at the computer you run Mozaik on, reply to that email with one finished job, zipped.</p>
+      <p>Want to see one room first? On that computer, open <a href="../try/">sheetsmithapp.com/try</a> and pick a room file. It gets drawn right there, and the file stays on your computer.</p>
       <p class="fine">Nothing there after a few minutes? Look in your spam folder, or write to me at <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a>.</p>
     </div>
   </div>
@@ -107,13 +113,13 @@
       <li><b>You reply with one Mozaik job, zipped.</b> <span>An old or finished job is fine.</span></li>
       <li><b>I run it and send your drawings back.</b> <span>You tell me what's wrong with them, and I get it right for how your shop builds.</span></li>
     </ol>
-    <figure><img src="../img/range-wall.jpg" alt="A kitchen range wall elevation made by SheetSmith, with widths, heights, cabinet numbers and appliance notes" width="1600" height="1131" loading="lazy"><figcaption>A real sheet, straight from a Mozaik job with no hand edits</figcaption></figure>
+    <figure><picture><source media="(max-width:860px)" srcset="../img/wall-ovens.png" width="900" height="720"><img src="../img/range-wall.jpg" alt="A kitchen range wall elevation made by SheetSmith, with widths, heights, cabinet numbers and a numbered note for each appliance" width="1600" height="1132" loading="lazy"></picture><figcaption>A real sheet from one of our own kitchens</figcaption></figure>
   </div>
 </div></main>
 
 <div class="who"><div class="wrap">
   <p><b>Who's "me"?</b> I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC. I built SheetSmith for our own jobs, and we use it on every one.</p>
-  <p>Your job files are used only to make your drawings and to fix and improve SheetSmith. I never share them, and I delete them when you ask. Rather run it yourself? <a href="../#join">Join the free beta</a> and install the Windows app.</p>
+  <p>I use your job to make your drawings and to fix and test SheetSmith. I don't give it to anybody else to use, and I delete it when you tell me. Rather run it yourself? <a href="../download/">Get the Windows app</a>.</p>
 </div></div>
 
 <footer><div class="wrap">&copy; <span id="yr">2026</span> International Cabinetry &middot; Hendersonville, NC &middot; <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a><br>
