@@ -95,14 +95,14 @@
         <select name="heard"><option value="">Choose one</option><option>Facebook or Instagram ad</option><option>Facebook group</option><option>Reddit</option><option>YouTube</option><option>Another shop</option><option>Search</option><option>Somewhere else</option></select></label>
       <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div>
       <button type="button">Send me the steps</button>
-      <noscript><p class="fine">This form needs JavaScript. Email <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a> instead.</p></noscript>
+      <noscript><p class="fine">This form needs JavaScript. Email <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a> instead.</p></noscript>
       <p class="fine" id="msg" role="status">You'll get one email with the steps. Reply to it from your shop computer with the job.</p>
     </form>
     <div class="done" id="done" tabindex="-1">
       <h2>Check your email.</h2>
       <p>I've sent the steps to <b id="to"></b>. When you're at the computer you run Mozaik on, reply to that email with one finished job, zipped.</p>
       <p>Want to see one room first? On that computer, open <a href="../try/">sheetsmithapp.com/try</a> and pick a room file. It gets drawn right there, and the file stays on your computer.</p>
-      <p class="fine">Nothing there after a few minutes? Look in your spam folder, or write to me at <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a>.</p>
+      <p class="fine">Nothing there after a few minutes? Look in your spam folder, or write to me at <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a>.</p>
     </div>
   </div>
 
@@ -122,7 +122,7 @@
   <p>I use your job to make your drawings and to fix and test SheetSmith. I don't give it to anybody else to use, and I delete it when you tell me. Rather run it yourself? <a href="../download/">Get the Windows app</a>.</p>
 </div></div>
 
-<footer><div class="wrap">&copy; <span id="yr">2026</span> International Cabinetry &middot; Hendersonville, NC &middot; <a href="mailto:internationalcabinetry@gmail.com">internationalcabinetry@gmail.com</a><br>
+<footer><div class="wrap">&copy; <span id="yr">2026</span> International Cabinetry &middot; Hendersonville, NC &middot; <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a><br>
 SheetSmith is an independent product. It is not made, sponsored or endorsed by Mozaik, Cyncly, Trimble or SketchUp. Those names belong to their owners.</div></footer>
 
 <script>
@@ -147,7 +147,7 @@ SheetSmith is an independent product. It is not made, sponsored or endorsed by M
   function byHand() {
     msg.innerHTML = ''; msg.classList.add('fail');
     var a = document.createElement('a');
-    a.href = 'mailto:internationalcabinetry@gmail.com?subject=' + encodeURIComponent('One Mozaik job for SheetSmith') + '&body=' + encodeURIComponent('Hi Billy,\n\nPlease send me the steps.\n\n' + val('name') + '\n' + val('shop'));
+    a.href = 'mailto:billy@sheetsmithapp.com?subject=' + encodeURIComponent('One Mozaik job for SheetSmith') + '&body=' + encodeURIComponent('Hi Billy,\n\nPlease send me the steps.\n\n' + val('name') + '\n' + val('shop'));
     a.textContent = 'email me instead';
     msg.appendChild(document.createTextNode("That didn't go through. Try once more, or ")); msg.appendChild(a); msg.appendChild(document.createTextNode('.'));
   }
