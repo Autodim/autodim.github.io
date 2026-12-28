@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>A spot on the sample kitchen | SheetSmith</title>
+<style>body{margin:0;background:#e9edf1;font:16px/1.5 Inter,"Segoe UI",Helvetica,Arial,sans-serif;color:#1f2933}p{margin:0;padding:12px 18px;background:#1f2933;color:#fff;font-weight:700}div{position:relative;width:max(100%,1100px);max-width:1500px}img{display:block;width:100%;height:auto;background:#fff}i{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border:5px solid #c81e1e;border-radius:50%}</style></head>
+<body><p id="t">Sample kitchen</p><div id="d"></div>
+<script>
+  // where somebody tapped on a sheet of the sample kitchen (the link stands in the mail to Billy)
+  var q = new URLSearchParams(location.search), s = q.get('s'), x = parseFloat(q.get('x')), y = parseFloat(q.get('y'));
+  if (/^[ac][0-7]$/.test(s) && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+    document.getElementById('t').textContent = 'Sample kitchen, sheet ' + s.toUpperCase();
+    var m = new Image(), i = document.createElement('i'), d = document.getElementById('d'); m.alt = 'Sheet ' + s.toUpperCase(); m.onload = function () { i.scrollIntoView({ block: 'center', inline: 'center' }); }; m.src = 'set/' + s + '.webp'; i.style.left = x * 100 + '%'; i.style.top = y * 100 + '%'; d.appendChild(m); d.appendChild(i);
+  }
+</script></body></html>

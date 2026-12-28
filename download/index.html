@@ -45,6 +45,16 @@
   .steps b{display:block}
   .steps span{color:var(--muted)}
   h2{font-size:22px;letter-spacing:-.01em;margin:0 0 14px}
+  .clicks{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:12px 0 12px}
+  .clicks figure{margin:0} .clicks figcaption{font-size:14px;line-height:1.35;margin-top:6px;color:var(--ink)} .clicks figcaption b{display:inline}
+  .win{border:1px solid #b9c2cc;border-radius:8px;background:#fff;padding:11px 12px;height:132px;font-size:12.5px;line-height:1.35;color:#4b5563;overflow:hidden;box-shadow:0 4px 12px rgba(31,41,51,.08)}
+  .win p{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px} .win b{display:inline;color:var(--ink)} .win .low{font-size:11.5px;margin-top:3px;justify-content:flex-start;gap:4px} .win ul{list-style:none;margin:10px 0 0 auto;padding:4px 0;width:92px;border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 10px rgba(31,41,51,.10)} .win li{padding:3px 10px!important;margin:0;counter-increment:none!important} .win li::before{display:none!important}
+  .win .dots{flex:none;display:inline-block;width:22px;height:14px;border-radius:7px;background:radial-gradient(circle,#4b5563 1.6px,transparent 2px) 0 0/7.3px 14px repeat-x} .win .two{display:flex;gap:8px;margin-top:14px} .win .two i{font-style:normal;flex:1;text-align:center;border:1px solid #b9c2cc;border-radius:4px;padding:3px 4px} .win .two.one{justify-content:flex-end} .win .two.one i{flex:0 0 50%}
+  .win .in{display:table;padding:1px 6px;margin:9px 0 0 -6px;text-decoration:underline} .win b.in{display:inline;margin:0;text-decoration:none} .win .bars{height:18px;margin-top:9px;background:linear-gradient(#cdd6e4 0 0) 0 2px/92% 4px no-repeat,linear-gradient(#cdd6e4 0 0) 0 12px/64% 4px no-repeat}
+  .win.blue{background:#0f5a9e;border-color:#0f5a9e;color:#fff} .win.blue b{color:#fff} .win.blue .bars{opacity:.55} .win.blue .two i{border-color:#9cc3e6}
+  .win .hit{outline:2.5px solid #e8742a;outline-offset:1px;border-radius:5px;color:var(--ink);font-weight:700} .win.blue .hit{color:#fff} .win.blue b.hit{color:#fff}
+  @media (max-width:560px){.steps .clicks{margin-left:-42px} .win{height:152px} .win .two i{padding:3px 2px;white-space:nowrap;font-size:12px}}
+  .it{margin:20px 0 0;border:1px solid var(--line);border-radius:10px} .it summary{cursor:pointer;font-weight:600;font-size:16px;padding:13px 16px} .it ul{margin:0;padding:0 18px 12px 34px;font-size:15px;color:var(--muted)} .it li{margin:0 0 8px;overflow-wrap:anywhere} .it summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .who{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .who .wrap{padding-top:26px;padding-bottom:26px}
   .who p{margin:0 0 8px;max-width:760px}
@@ -75,7 +85,8 @@
     <div class="here">
       <a class="btn" id="get" href="SheetSmith-Setup.exe">Download for Windows</a>
       <p class="fine">About 70 MB. The file is called <span class="q">SheetSmith-Setup.exe</span>.</p>
-      <p class="fine">Nothing happening? <a href="https://drive.google.com/drive/folders/1dE2uEhjdPkRAaB3s_T30cKFDyg9fBkQ_?usp=sharing">Get it from Google Drive</a> instead. There it still has its old name, INTC-AutoDim-Setup.exe.</p>
+      <p class="fine">Nothing happening? <a href="mailto:billy@sheetsmithapp.com?subject=The%20download%20doesn%27t%20start">Write to me</a> and I'll get it to you another way.</p>
+      <p class="fine" style="padding-top:12px;border-top:1px solid var(--line)">Want to see one of your own rooms first? <a href="../try/">Try one right here</a>, nothing to install.</p>
     </div>
     <div class="away">
       <h2>Open this on your Windows computer</h2>
@@ -90,12 +101,27 @@
   <div>
     <h2>Setting it up</h2>
     <ol class="steps">
-      <li><b>Open the file.</b> <span>Edge may say it isn't commonly downloaded. Click the three dots beside it, then <span class="q">Keep</span>, <span class="q">Show more</span> and <span class="q">Keep anyway</span>. If a blue "Windows protected your PC" box comes up, click <span class="q">More info</span>. The publisher has to say <span class="q">William Martin</span>, that's me, Billy. Then click <span class="q">Run anyway</span>. You get both with new apps Microsoft hasn't seen much of yet.</span></li>
+      <li><b>Windows asks if you're sure. Twice.</b> <span>It does that with every new program it hasn't seen much of yet. Mine is signed with my name, William Martin. The four clicks:</span>
+        <div class="clicks">
+          <figure><div class="win" role="img" aria-label="Edge's download list: the three dots beside SheetSmith-Setup.exe, then Keep"><p><b>SheetSmith-Setup.exe</b><i class="dots hit"></i></p><p class="low">isn't commonly downloaded</p><ul><li>Delete</li><li class="hit">Keep</li></ul></div><figcaption><b>1.</b> Edge: the three dots, then <b>Keep</b></figcaption></figure>
+          <figure><div class="win" role="img" aria-label="Edge's next box: Show more, then Keep anyway"><p><b>Make sure you trust it</b></p><p class="hit in">Show more</p><p class="hit in" style="margin-top:8px">Keep anyway</p><div class="two"><i>Delete</i><i>Cancel</i></div></div><figcaption><b>2.</b> <b>Show more</b>, then <b>Keep anyway</b></figcaption></figure>
+          <figure><div class="win blue" role="img" aria-label="Windows' blue box: More info"><p><b>Windows protected your PC</b></p><p class="bars"></p><p class="hit in">More info</p><div class="two one"><i>Don't run</i></div></div><figcaption><b>3.</b> Open the file. Windows: <b>More info</b></figcaption></figure>
+          <figure><div class="win blue" role="img" aria-label="The same box: the publisher is William Martin, then Run anyway"><p><b>Windows protected your PC</b></p><p class="low">Publisher: <b class="hit in">William Martin</b></p><div class="two"><i class="hit">Run anyway</i><i>Don't run</i></div></div><figcaption><b>4.</b> William Martin is me, Billy. <b>Run anyway</b></figcaption></figure>
+        </div>
+        <span>Another browser words the first two its own way. If the publisher says anything else, don't run it, and tell me.</span></li>
       <li><b>Install it.</b> <span>It takes a minute or two and doesn't need an administrator password.</span></li>
       <li><b>Type your shop's name and email.</b> <span>It asks the first time it opens. That's how I set up your free license. You can start using it right away, and the license turns on by itself.</span></li>
       <li><b>Make your first set.</b> <span>Pick a job on the left, tick the rooms and click <span class="q">Make sheets</span>.</span></li>
     </ol>
     <p class="fine">SheetSmith reads your Mozaik jobs and never changes them. Your sheets go in their own folder inside the job.</p>
+    <details class="it"><summary>For your IT person</summary>
+      <ul>
+        <li>Installs for one user in %LOCALAPPDATA%\Programs\SheetSmith. No administrator, no service, nothing at startup. It comes off in Windows' own Apps list.</li>
+        <li>The installer and the program are signed: William Martin.</li>
+        <li>It reads the Mozaik folders. It writes a folder called INTC backups inside each job, one called _SheetSmith shop settings beside the jobs, and its own settings in %APPDATA%.</li>
+        <li>It goes online for the license (firestore.googleapis.com), to ask whether there's a newer version (docs.google.com) and for lettering (fonts.googleapis.com). Report a problem and Update now send or fetch something only when somebody presses them.</li>
+        <li>Your drawings stay on your computer. Each PDF carries a line you don't see, with the shop's name and a code for the computer, so a copy can be traced to its license.</li>
+      </ul></details>
   </div>
 </div></main>
 
