@@ -69,34 +69,15 @@
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
   button.line{background:#fff;color:var(--ink);border:1.5px solid #b9c2cc}
   button.line:hover{background:#fff;border-color:var(--accent);color:var(--accent)}
-  /* a phone: his jobs are on another machine. The red pen and the cloud on top, one button that writes to Billy, then what comes back */
-  .ph,.phone .pc{display:none} .phone .ph{display:block} .phone main .wrap{display:block;max-width:460px;padding-top:12px;padding-bottom:26px} .phone header .wrap{height:46px} header small{font-size:12.5px;color:var(--muted);margin-left:auto;text-align:right;line-height:1.2} .pc-only{display:none}
-  .phone h1{font-size:26px;line-height:1.15;margin:2px 0 10px} .phone h2{font-size:24px;line-height:1.18;letter-spacing:-.02em;margin:0 0 8px} .phone .lead{font-size:17px;line-height:1.45;color:var(--ink)} .phone section{padding:36px 0 0} .phone #top{padding:0}
-  .phone .eyebrow{font-size:12px;letter-spacing:.06em}
-  .phone #h{font-size:20px;line-height:1.2;margin:2px 0 9px} .phone.pen #h{font-size:26px;line-height:1.15} .pen #offer{display:none} #offer{padding-bottom:16px} #offer h1{margin-bottom:6px} #offer .lnk{display:inline;width:auto;padding:0;margin:0;font-size:inherit;line-height:inherit;min-height:0}
-  .phone .card{margin:34px 0 0;padding:20px} .phone .card .room,.phone .card .or{display:none} .phone #f>button.line{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .own{margin:0} .pic{position:relative;overflow:hidden;touch-action:manipulation} .pic canvas{display:block;width:100%;height:auto} #mark{position:absolute;inset:0;mix-blend-mode:multiply} .pic.wait{cursor:pointer} .pic.wait #mark{animation:beat 1.6s ease-in-out infinite} @keyframes beat{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.pic.wait #mark{animation:none}}
-  #cust{animation:in .35s ease-out} @keyframes in{from{opacity:0}} #print,#his{display:block;width:100%;height:auto} #his{max-height:60vh;object-fit:contain;background:var(--soft)}
-  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .card3{text-align:left;background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:14px 18px;font-weight:400} .card3:hover{background:var(--soft)!important;color:var(--ink)!important} .card3 b,.card3 span{display:block} .card3 span{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px} .did{opacity:1!important} .did::before{content:"\2713\00a0";color:#15803d} .chips button.did{background:#eef7f0;border-color:#bfe0c8;color:var(--ink)} .lnk{width:auto;background:none;color:var(--accent);font-weight:600;font-size:14.5px;text-decoration:underline;text-underline-offset:3px;padding:12px 0;border-radius:4px} .lnk:hover{background:none;color:var(--accent-dark)} .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px!important;min-height:0!important} .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
-  .take{margin:12px 0 0;cursor:pointer} .take input{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0} .take:focus-within{outline:3px solid var(--accent);outline-offset:2px} #shot{margin-top:14px} .ok{font-weight:600;background:#eef7f0;border:1px solid #bfe0c8;border-radius:10px;padding:13px 16px;margin:14px 0 0}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:14px 0 0;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden} .tabs button{border-radius:0;background:#fff;color:var(--ink);font-size:16px;font-weight:600;padding:11px 8px} .tabs button[aria-pressed=true]{background:var(--ink);color:#fff} .big1{font-size:25px;font-weight:800;letter-spacing:-.02em;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 10px;text-align:center}
-  .own figcaption{min-height:42px;line-height:1.35;color:var(--ink);font-size:16px;padding:9px 12px} .own figcaption b{display:block} .own figcaption #more{display:block;font-size:14.5px;color:var(--muted);margin-top:2px} .own figcaption button:hover{background:#111}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0} .chips button{width:auto;background:#fff;color:var(--ink);border:1.5px solid #7b8794;font-weight:600;font-size:15px;padding:11px 14px} .chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-  .wants{margin:0 0 10px;flex-wrap:nowrap;gap:6px!important} .wants button{flex:1 1 auto;padding:11px 6px;white-space:nowrap;font-size:14.5px} .nudge button[aria-pressed=false]{animation:beat 1.6s ease-in-out 4;border-color:var(--accent)} #cust{background:#fff}
-  .strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px -20px 0;padding:2px 20px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none} .strip::-webkit-scrollbar{display:none}
-  .sheet{all:unset;box-sizing:border-box;flex:0 0 calc(100% - 26px);scroll-snap-align:center;cursor:pointer;border:1px solid #cdd5dd;border-radius:4px;overflow:hidden;background:#fff;box-shadow:0 8px 22px rgba(31,41,51,.13)} .sheet:focus-visible{outline:3px solid var(--accent);outline-offset:2px} .sheet img{display:block;width:100%;height:auto}
-  .cap{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--muted);margin:0} .cap b{color:var(--ink)}
-  .addr{font-weight:700;color:var(--ink);white-space:nowrap} .money{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:18px 0 0}
-  .qa{border-top:1px solid var(--line);margin:10px 0 18px} .qa details{border-bottom:1px solid var(--line)} .qa summary{cursor:pointer;font-weight:600;padding:14px 26px 14px 0;list-style:none;position:relative} .qa summary::-webkit-details-marker{display:none} .qa summary::after{content:"+";position:absolute;right:4px;top:10px;font-size:22px;font-weight:400;color:var(--accent)} .qa details[open] summary::after{content:"\2013"} .qa p{margin:0 0 16px;color:var(--ink)}
-  textarea{display:block;width:100%;min-height:58px;margin-top:5px;padding:12px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid #7b8794;border-radius:8px;resize:vertical} textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .go2{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line)} .go2 button{max-width:420px;margin:0 auto;display:block;line-height:1.2;min-height:52px;padding:9px 16px} .go2 button:hover,.take:hover{background:var(--accent)} @media (hover:none){button:hover{background:var(--accent)} button.line:hover,button.way:hover,.lnk:hover{background:#fff;color:inherit;border-color:#b9c2cc} .lnk:hover{background:none;color:var(--accent)} .chips button:hover,.tabs button:hover{background:#fff} .chips button[aria-pressed=true]:hover,.tabs button[aria-pressed=true]:hover{background:var(--ink)}} .go2 small{display:block;font-weight:500;font-size:13.5px;margin-top:2px;opacity:.95} .phone footer{padding-bottom:110px}
-  .reading{overflow:hidden} .phone .mine{position:fixed;inset:0;z-index:20;background:rgba(17,24,32,.55);display:flex;align-items:flex-end} .mine .box{background:#fff;width:100%;max-width:520px;margin:0 auto;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom));position:relative} .mine h2{padding-right:44px} .mine p{margin:0 0 14px}
-  .x{all:unset;cursor:pointer;position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--soft);text-align:center;line-height:36px;font-size:22px} .x:focus-visible{outline:3px solid var(--accent)}
-  .bubble{background:#e7f0fb;border-radius:16px 16px 4px 16px;padding:11px 15px;margin:0 0 14px 34px} .way,button.way{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:17px;padding:14px 18px;border-radius:8px;margin:0 0 9px;border:1.5px solid #7b8794;color:var(--ink);background:#fff} button.way:hover{background:#fff;border-color:var(--accent)}
-  .one{display:flex;gap:8px;align-items:flex-end} .one label{flex:1;margin:0} .one button{width:auto;padding:13px 18px}
-  .phone .reader{position:fixed;inset:0;z-index:20;background:#e9edf1;display:flex;flex-direction:column} .reader .top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:10px 16px;font-weight:700} .reader .top button{width:auto;background:transparent;border:1.5px solid #9fb0c0;padding:7px 14px;font-size:15px}
-  .pan{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain} .big{position:relative;width:1180px;background:#fff;cursor:pointer} .big img{display:block;width:100%;height:auto} .red{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid #c81e1e;border-radius:50%;pointer-events:none}
-  .reader .bar{background:#fff;border-top:1px solid var(--line);padding:13px 16px calc(13px + env(safe-area-inset-bottom))} .reader .bar p{margin:0;font-size:15.5px} .two{display:flex;gap:10px;margin-top:10px} .two .line{width:auto;flex:none}
+  /* a phone: his jobs are on another machine. One drawing, the address, one button; all of it on the first screen */
+  .ph,.phone .pc{display:none} .phone .ph{display:block} .phone main .wrap{display:block;max-width:460px;padding-top:14px;padding-bottom:26px} .phone header .wrap{height:46px}
+  .phone h1{font-size:min(27px,6.85vw);line-height:1.16;margin:2px 0 14px;text-wrap:balance} .own{margin:0} .pic{overflow:hidden;touch-action:manipulation} .pic canvas{display:block;width:100%;height:auto;transition:transform .35s ease}
+  .by{margin:8px 0 0;font-size:14.5px;color:var(--muted)} .there{margin:20px 0 14px} .there p{margin:0;font-weight:700} .there .addr{font-size:min(29px,7.7vw);font-weight:800;letter-spacing:-.025em;line-height:1.25}
+  #mail{min-height:54px;font-size:min(18px,4.6vw);padding:10px 8px} .phone input:focus-visible{outline:2px solid var(--ink);outline-offset:-1px;border-color:var(--ink)} .row{display:flex;gap:8px} .row label{flex:1;margin:0} .row input{margin:0;min-height:52px} .row button{width:auto;min-height:52px;padding:0 20px} .bad .err{display:block} .phone #wMsg{margin:10px 0 0;font-size:15px} .phone .who p{margin:0 0 16px;color:var(--ink);font-size:16px} .phone .who p:last-child{margin:0}
+  .ok{font-weight:600;background:#eef7f0;border:1px solid #bfe0c8;border-radius:10px;padding:13px 16px;margin:0} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rather{margin:34px 0 0} .lnk{display:inline;width:auto;background:none;color:var(--accent);font-size:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0;border-radius:4px} .lnk:hover{background:none;color:var(--accent-dark)}
+  .phone .card{margin:26px 0 0;padding:20px} .phone .card .room,.phone .card .or{display:none} .phone #f>button.line{background:var(--accent);color:#fff;border-color:var(--accent)}
+  @media (hover:none){button:hover{background:var(--accent)} button.line:hover{background:#fff;color:inherit;border-color:#b9c2cc} .lnk:hover{background:none;color:var(--accent)}} @media (prefers-reduced-motion:reduce){.pic canvas{transition:none}}
   footer{padding:24px 0 34px;color:var(--muted);font-size:13px}
   [hidden]{display:none!important}
   @media (max-width:860px){
@@ -111,9 +92,9 @@
 <body>
 <script>
   // a phone has no Mozaik on it, and no iPad has, however large (they call themselves Macintosh; a real Mac has no touch screen): the same rule as on /try
-  if (matchMedia('(pointer:coarse)').matches && (Math.min(screen.width, screen.height) < 820 || /iPad|Macintosh/.test(navigator.userAgent))) document.body.className = 'phone' + (/[?&]pen\b/.test(location.search) ? ' pen' : '');
+  if (matchMedia('(pointer:coarse)').matches && (Math.min(screen.width, screen.height) < 820 || /iPad|Macintosh/.test(navigator.userAgent))) document.body.className = 'phone';
 </script>
-<header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a><small class="ph">Shop drawings<br>out of your Mozaik job</small></div></header>
+<header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
 
 <main><div class="wrap">
   <div class="pc">
@@ -122,59 +103,15 @@
     <p class="lead">Dimensioned plans and elevations, plus 3D views, in one PDF. It's free, and there's nothing to install.</p>
   </div>
 
-  <div class="ph">
-    <div id="offer"><h1>Send me one Mozaik job. Get your shop drawings back.</h1><p class="lead">Free, nothing to install, and you don't need the job with you. <button type="button" class="lnk" id="toForm">Fill in three boxes</button></p></div>
-    <section id="top">
-      <h2 id="h" aria-live="polite">Here's one of mine. The customer called, now they want</h2>
-      <div class="chips wants" id="wants"><button type="button" data-c="d" aria-pressed="true">3 drawers</button><button type="button" data-c="c" aria-pressed="false">48" cooktop</button><button type="button" data-c="h" aria-pressed="false">Hood up 3"</button></div>
-      <figure class="own"><div class="pic" id="pic"><canvas id="wall" width="1050" height="784" role="img" aria-label="Part of a kitchen elevation with its sizes. A red pen has written on it what the customer wants changed."></canvas><canvas id="cust" width="1050" height="784" role="img" aria-label="The same wall as the customer's sheet: in walnut, with a line to sign" hidden></canvas><canvas id="mark" aria-hidden="true"></canvas></div>
-        <figcaption aria-live="polite"><b id="says">One of my kitchens. I typed the yellow.</b><span id="more">I'm Billy. Cabinet shop, Hendersonville, NC.</span></figcaption></figure>
-    </section>
-
-    <section id="own" style="padding-top:12px" hidden>
-      <p class="lead" style="margin:0 0 8px"><b>You draw these all day. What's missing?</b></p>
-      <div class="chips wants" id="notes" style="margin:0"><button type="button">Finished end</button><button type="button">Cooktop cutout</button><button type="button" data-k="own">Type it</button></div>
-      <form id="tell" class="one" style="margin-top:10px" novalidate hidden><label><span class="sr">What's missing on the sheet</span><input name="what" maxlength="30" autocomplete="off" autocapitalize="characters" enterkeyhint="done" placeholder="What's missing"></label><button type="submit">Put it on</button><div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div></form>
-      <p class="fine" style="margin:9px 0 0">Or tap the spot on the wall. I read what gets typed here, not who typed it.</p>
-    </section>
-
-    <form id="named" style="padding-top:12px" novalidate hidden>
-      <label style="margin:0">What's your shop called?<input name="shop" maxlength="40" autocomplete="organization" enterkeyhint="done" placeholder="It goes right on the sheet"></label>
-      <button type="button" class="way" id="keep" style="margin:10px 0 0;width:100%" hidden>Keep the picture, or send it to somebody</button>
-      <p class="fine" id="hold" style="margin:12px 0 8px" hidden>Press on the picture to save it.</p><img id="shot" alt="The customer's sheet with your shop's name on it" style="width:100%;border:1px solid var(--line);border-radius:6px" hidden>
-    </form>
-
-    <section id="other" style="padding-top:6px;text-align:center"><button type="button" class="lnk" data-offer="else">Not the one who draws? Send it to whoever does.</button></section>
-
-    <section id="set">
-      <h2>One kitchen, two sets.</h2>
-      <p class="lead">Out of the same Mozaik room, and nobody typed a size. My last whole house, 12 rooms and 59 sheets, took 52 seconds on my PC. Then I look every sheet over.</p>
-      <div class="tabs" id="tabs"><button type="button" data-set="cust" aria-pressed="true">For the customer</button><button type="button" data-set="shop" aria-pressed="false">For the shop</button></div>
-      <div class="strip" id="strip" data-at="set/"></div>
-      <p class="cap"><span><b id="which">C-0  Cover</b>. Tap it to read it.</span><span id="nth">1 of 6</span></p>
-      <a class="way" href="kitchen.pdf" target="_blank" rel="noopener" id="pdf" style="margin-top:16px">Open the whole PDF</a>
-    </section>
-
-    <section id="print">
-      <h2>Got one with your pen on it?</h2>
-      <p class="lead">Take a picture of a print you wrote on and send it to me. You get it back with green round what SheetSmith puts on by itself, and red round what you'd still type.</p>
-      <a class="way" data-msg="print" target="_blank" rel="noopener" style="margin-top:14px">Send a picture on Messenger</a><a class="way" id="printMail" href="mailto:billy@sheetsmithapp.com?subject=One%20with%20my%20pen%20on%20it">Send it by email</a>
-    </section>
-
-    <section id="ask">
-      <h2>Good questions</h2>
-      <div class="qa">
-        <details><summary>Do I have to send you a job?</summary><p>No. At the computer with your Mozaik jobs, open <span class="addr">sheetsmithapp.com/try</span> and pick a room. It's drawn right there and the file stays on that computer. If you'd rather have me do a whole job, drop its folder on <span class="addr">sheetsmithapp.com/send</span>. No zipping, and every sheet comes back in one PDF within two working days.</p></details>
-        <details><summary>What does it cost?</summary><p>Trying it on one of your rooms: nothing, and I don't ask your name. The Windows app is free until February 1, 2027, no card. After that it's $50 a month for one computer, or $75 for up to three, if you want to keep it.</p></details>
-        <details><summary>Doesn't Mozaik already print elevations?</summary><p>It does. Then you add your notes and sizes, the customer signs, changes something, and you do it all over. SheetSmith makes the whole set, keeps what you added, and marks what changed.</p></details>
-        <details><summary>I finish my sheets in AutoCAD.</summary><p>You can keep doing that. It saves DXF too: every plan, elevation and section full size, on layers.</p></details>
-        <details><summary>Can they look like mine?</summary><p>Cabinet numbers on or off, filler tags on or off, your logo, a title block you pick, inches or millimeters. If your shop does it another way, tell me. That's what the beta is for.</p></details>
-        <details><summary>Only kitchens?</summary><p>Whatever you build in Mozaik: kitchens, vanities, closets, built-ins. For schools, clinics and offices it cuts sections, puts your material codes on, and clouds what the architect sent back.</p></details>
-        <details><summary>What's the catch?</summary><p>It's a beta, so you'll find things that are off, and I want to hear about them. You need a Windows PC. And you still look every sheet over before you cut.</p></details>
-      </div>
-      <p class="lead" style="margin:0 0 10px"><b>Something else?</b> It's just me on the other end.</p>
-      <div class="ways"><a class="way" id="bySms">Text Billy</a><a class="way" data-msg="ask" target="_blank" rel="noopener">Message me on Facebook</a><a class="way" id="byMail" href="mailto:billy@sheetsmithapp.com?subject=A%20question%20about%20SheetSmith">Email Billy</a></div>
-    </section>
+  <div class="ph" id="one">
+    <h1>See one of your Mozaik rooms as shop drawings.</h1>
+    <figure class="own"><div class="pic" id="pic"><canvas id="wall" width="1050" height="700" role="img" aria-label="A kitchen wall being drawn, with all its sizes"></canvas></div></figure>
+    <p class="by">I'm Billy. Cabinet shop, Hendersonville, NC.</p>
+    <div class="there" id="there"><p>On your Mozaik computer, go to</p><p class="addr">sheetsmithapp.com/try</p></div>
+    <button type="button" id="mail">Email me the link</button>
+    <form id="w" novalidate hidden><div class="row"><label><span class="sr">Your email</span><input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" enterkeyhint="send" maxlength="120" placeholder="Your email"></label><button type="submit">Send</button></div><p class="err">Please check the email address.</p><div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div></form>
+    <p class="ok" id="sent" tabindex="-1" hidden><span id="sentHow"></span> <b id="sentTo"></b>. Look for "Open this at the Mozaik computer".</p>
+    <p class="fine" id="wMsg" role="status">Free to try. Nothing to install.</p>
   </div>
 
   <div class="card side pc" id="card">
@@ -186,13 +123,13 @@
       <label>Your name<input name="name" autocomplete="name" maxlength="80" required><p class="err">Please add your name.</p></label>
       <label>Shop name<input name="shop" autocomplete="organization" maxlength="100" required><p class="err">Please add your shop's name.</p></label>
       <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" maxlength="120" required><p class="err">Please check the email address.</p></label>
-      <label>Mobile <small>(optional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
-      <label>How did you hear about SheetSmith? <small>(optional)</small>
+      <label class="pc">Mobile <small>(optional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+      <label class="pc">How did you hear about SheetSmith? <small>(optional)</small>
         <select name="heard"><option value="">Choose one</option><option>Facebook or Instagram ad</option><option>Facebook group</option><option>Reddit</option><option>YouTube</option><option>Another shop</option><option>Search</option><option>Somewhere else</option></select></label>
       <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div>
       <button type="button" class="line">Send me the steps</button>
       <noscript><p class="fine">This form needs JavaScript. Email <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a> instead.</p></noscript>
-      <p class="fine" id="msg" role="status">You'll get one email with the steps. Reply to it from your shop computer with the job.</p>
+      <p class="fine" id="msg" role="status"><span class="pc">You'll get one email with the steps. Reply to it from your shop computer with the job.</span><span class="ph">I use your job to make your drawings and to fix and test SheetSmith. Nobody else gets it, and I delete it when you tell me.</span></p>
     </form>
     <div class="done" id="done" tabindex="-1">
       <h2>Check your email.</h2>
@@ -202,7 +139,8 @@
     </div>
   </div>
 
-  <script>if (document.body.className.indexOf('phone') === 0) { document.getElementById('set').before(document.getElementById('card')); document.getElementById('card').classList.remove('pc'); }</script>
+  <script>if (document.body.className === 'phone') { var k = document.getElementById('card'); k.hidden = true; k.classList.remove('pc'); }</script>
+  <p class="ph rather"><b>Rather have me do it?</b> <button type="button" class="lnk" id="toJob">Send me one job</button> and I'll send back your shop drawings.</p>
 
   <div class="pc">
     <h2>How it works</h2>
@@ -215,31 +153,10 @@
     <figure><picture><source media="(max-width:860px)" srcset="../img/wall-ovens.png" width="900" height="720"><img src="../img/range-wall.jpg" alt="A kitchen range wall elevation made by SheetSmith, with widths, heights, cabinet numbers and a numbered note for each appliance" width="1600" height="1132" loading="lazy"></picture><figcaption>A real sheet from one of our own kitchens</figcaption></figure>
   </div>
 </div></main>
-<div class="go2 ph" id="go2"><button type="button">Change it</button></div>
-<div class="mine ph" id="mine" data-page="1471711612699443" data-sms="" role="dialog" aria-label="One of your rooms" hidden><div class="box"><button type="button" class="x" id="mClose" aria-label="Close">&times;</button>
-  <div data-view="one"><h2>Now one of your rooms.</h2><p><b>Laptop next to you?</b> Type this in, on the one with Mozaik on it:</p><p class="big1">sheetsmithapp.com/try</p><p>Pick a room. It's drawn in seconds, and <b>the file never leaves that computer.</b> No name, nothing to install.</p>
-    <p style="margin-bottom:10px"><b>Not there now?</b> Tomorrow it's forgotten. It would be for me.</p><button type="button" data-to="shop" style="margin-bottom:9px">Remind me by email</button><button type="button" class="way" data-to="else">Somebody else draws here</button><button type="button" class="way" id="whole">Do a whole job for me</button>
-    <p class="fine" style="margin:12px 0 0">What it costs: a room, nothing. The Windows app is free until February 1, no card. After that it's $50 a month for one computer, if you want to keep it.</p></div>
-  <div data-view="shop" hidden><h2 id="sTitle">One reminder, with the link.</h2><p id="sWhat">It's on top of your inbox when you sit down.</p>
-    <form id="w" novalidate><p style="margin-bottom:8px"><b id="day">Tomorrow, at</b></p><div class="chips" id="when" style="margin-bottom:14px"></div>
-      <label>Your email<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" maxlength="120"><p class="err">Please check the email address.</p></label>
-      <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div>
-      <button type="submit" id="wGo">Put it there</button><p class="fine" id="wMsg" role="status">I ask once, two days later, how it came out. That's it. No newsletter.</p></form></div>
-  <div data-view="else" hidden><h2>Send it to who draws.</h2><p>It's written already. You only pick who gets it.</p><img src="set/cloud.jpg" alt="The wall with the revision cloud" width="600" height="486" loading="lazy" style="display:block;width:44%;height:auto;border:1px solid var(--line);border-radius:10px;margin:0 0 8px auto"><p class="bubble" id="passed"></p>
-    <button type="button" id="text">Text it: pick who</button><a class="way" id="copied" style="margin:10px 0 0">Email it, with me on copy</a><p class="fine" style="margin:8px 0 0">With me on copy I take it from there: I ask them how it came out, and tell you.</p></div>
-</div></div>
-<div class="reader ph" id="reader" role="dialog" aria-label="One sheet, large" hidden>
-  <div class="top"><span id="rtitle"></span><button type="button" id="rclose">Close</button></div>
-  <div class="pan" id="pan"></div>
-  <div class="bar"><p id="tip">Drag it around to read it. <b>Something wrong or missing? Tap the spot.</b></p>
-    <div id="note" hidden><form novalidate><label style="margin:0">What's wrong or missing there?<textarea name="what" maxlength="600"></textarea></label>
-      <label style="margin:10px 0 0">Your email, if you want to hear back<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" maxlength="120"><p class="err">Please check the email address.</p></label>
-      <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div>
-      <div class="two"><button type="submit">Send it to Billy</button><button type="button" class="line" id="nno">Never mind</button></div><p class="fine" id="nmsg" role="status" style="margin:0"></p></form><p id="nthanks" hidden></p></div></div>
-</div>
-
 <div class="who"><div class="wrap">
-  <p><b>Who's "me"?</b> I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC. I built SheetSmith for our own jobs, and we use it on every one.</p>
+  <p class="pc"><b>Who's "me"?</b> I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC. I built SheetSmith for our own jobs, and we use it on every one.</p>
+  <p class="ph">I built SheetSmith for our own jobs at International Cabinetry. We use it on every one, and I still check every sheet.</p>
+  <p class="ph">Trying a room is free. The file stays on your computer, and the sheets say SAMPLE on them. For clean sheets of whole jobs there's the Windows app: free until February 1, 2027, then $50 a month for one computer.</p>
   <p class="pc">I use your job to make your drawings and to fix and test SheetSmith. I don't give it to anybody else to use, and I delete it when you tell me. Rather run it yourself? <a href="../download/">Get the Windows app</a>.</p>
 </div></div>
 
@@ -250,7 +167,7 @@ This page counts its visits. Only numbers, nothing about you.</div></footer>
 <script>
   // the sign-up script's web app (the same one the beta counter reads)
   var SEND_URL = "https://script.google.com/macros/s/AKfycbznrgj9Ou-emS2YMSwYRu097biKzSoMqkU2qakoDirZ5Dw_RY3T8MYuDx2UqJZtbfcZEQ/exec";
-  var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = f.querySelector('button'), plain = msg.textContent;
+  var f = document.getElementById('f'), msg = document.getElementById('msg'), btn = f.querySelector('button'), plain = msg.innerHTML;
   btn.type = 'submit';
   function val(n) { return f.elements[n].value.trim(); }
   function mark(n, bad) { var l = f.elements[n].closest('label'); l.classList.toggle('bad', bad); f.elements[n].setAttribute('aria-invalid', bad ? 'true' : 'false'); return bad; }
@@ -277,7 +194,7 @@ This page counts its visits. Only numbers, nothing about you.</div></footer>
     ev.preventDefault();
     var bad = check();
     if (bad.length) { f.elements[bad[0]].focus(); return; }
-    btn.disabled = true; btn.textContent = 'Sending\u2026'; msg.textContent = plain; msg.classList.remove('fail');
+    btn.disabled = true; btn.textContent = 'Sending\u2026'; msg.innerHTML = plain; msg.classList.remove('fail');
     var body = JSON.stringify({ name: val('name'), shop: val('shop'), email: val('email'), phone: val('phone'), heard: val('heard'), nt: val('nt'), src: src });
     var stop = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (stop) stop.abort(); }, 25000);
     fetch(SEND_URL, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: stop ? stop.signal : undefined })
@@ -293,11 +210,11 @@ This page counts its visits. Only numbers, nothing about you.</div></footer>
   });
   document.getElementById('yr').textContent = new Date().getFullYear();
   // (counted once a visit: opened on a phone, or on a computer. Numbers only)
-  try { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); fetch(SEND_URL, { method: 'POST', keepalive: true, body: JSON.stringify({ kind: 'adpage', what: /^phone/.test(document.body.className) ? 'phone' : 'computer' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).catch(function () {}); } } catch (e) {}
+  try { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); fetch(SEND_URL, { method: 'POST', keepalive: true, body: JSON.stringify({ kind: 'adpage', what: document.body.className === 'phone' ? 'phone' : 'computer' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).catch(function () {}); } } catch (e) {}
 
-  // ---- the phone's own way: phone.js (built from web_try/page/phone_page.js)
+  // ---- a phone: wall.js draws the wall and mails the link; if it doesn't come, a picture and his own mail do the same
   window.SEND_URL = SEND_URL;
-  if (/^phone/.test(document.body.className)) { var k = document.createElement('script'); k.src = 'phone.js'; k.onerror = function () { document.getElementById('pic').innerHTML = '<img src="../img/wall-ovens.png" alt="A kitchen wall dimensioned by SheetSmith" width="900" height="720" style="display:block;width:100%;height:auto">'; document.getElementById('sub').hidden = true; var b = document.getElementById('go2').querySelector('button'); b.textContent = 'Try one of your rooms'; b.onclick = function () { location.href = 'mailto:?subject=' + encodeURIComponent('Open this at the Mozaik computer') + '&body=' + encodeURIComponent('https://sheetsmithapp.com/try'); }; }; document.body.appendChild(k); }
+  if (document.body.className === 'phone') { var k = document.createElement('script'); k.src = 'wall.js'; k.onerror = function () { document.getElementById('pic').innerHTML = '<img src="wall.webp" alt="A kitchen wall with all its sizes" width="1400" height="937" style="display:block;width:100%;height:auto">'; document.getElementById('mail').onclick = function () { location.href = 'mailto:?subject=' + encodeURIComponent('Open this at the Mozaik computer') + '&body=' + encodeURIComponent('https://sheetsmithapp.com/try'); }; document.getElementById('toJob').onclick = function () { document.getElementById('card').hidden = false; }; }; document.body.appendChild(k); }
 </script>
 </body>
 </html>
