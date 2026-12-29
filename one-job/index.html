@@ -72,6 +72,7 @@
   /* a phone: his jobs are on another machine. One drawing, the address, one button; all of it on the first screen */
   .ph,.phone .pc{display:none} .phone .ph{display:block} .phone main .wrap{display:block;max-width:460px;padding-top:14px;padding-bottom:26px} .phone header .wrap{height:46px}
   .phone h1{font-size:min(27px,6.85vw);line-height:1.16;margin:2px 0 14px;text-wrap:balance} .own{margin:0} .pic{overflow:hidden;touch-action:manipulation} .pic canvas{display:block;width:100%;height:auto;transition:transform .35s ease}
+  .m1,[data-mailed] .m0,[data-mailed] #mail{display:none} [data-mailed] .m1{display:block}
   .by{margin:8px 0 0;font-size:14.5px;color:var(--muted)} .there{margin:20px 0 14px} .there p{margin:0;font-weight:700} .there .addr{font-size:min(29px,7.7vw);font-weight:800;letter-spacing:-.025em;line-height:1.25}
   #mail{min-height:54px;font-size:min(18px,4.6vw);padding:10px 8px} .phone input:focus-visible{outline:2px solid var(--ink);outline-offset:-1px;border-color:var(--ink)} .row{display:flex;gap:8px} .row label{flex:1;margin:0} .row input{margin:0;min-height:52px} .row button{width:auto;min-height:52px;padding:0 20px} .bad .err{display:block} .phone #wMsg{margin:10px 0 0;font-size:15px} .phone .who p{margin:0 0 16px;color:var(--ink);font-size:16px} .phone .who p:last-child{margin:0}
   .ok{font-weight:600;background:#eef7f0;border:1px solid #bfe0c8;border-radius:10px;padding:13px 16px;margin:0} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -92,7 +93,7 @@
 <body>
 <script>
   // a phone has no Mozaik on it, and no iPad has, however large (they call themselves Macintosh; a real Mac has no touch screen): the same rule as on /try
-  if (matchMedia('(pointer:coarse)').matches && (Math.min(screen.width, screen.height) < 820 || /iPad|Macintosh/.test(navigator.userAgent))) document.body.className = 'phone';
+  if (matchMedia('(pointer:coarse)').matches && (Math.min(screen.width, screen.height) < 820 || /iPad|Macintosh/.test(navigator.userAgent))) { document.body.className = 'phone'; if (/[?&]from=mail\b/.test(location.search)) document.documentElement.setAttribute('data-mailed', ''); }
 </script>
 <header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
 
@@ -107,7 +108,7 @@
     <h1>See one of your Mozaik rooms as shop drawings.</h1>
     <figure class="own"><div class="pic" id="pic"><canvas id="wall" width="1050" height="700" role="img" aria-label="A kitchen wall being drawn, with all its sizes"></canvas></div></figure>
     <p class="by">I'm Billy. Cabinet shop, Hendersonville, NC.</p>
-    <div class="there" id="there"><p>On your Mozaik computer, go to</p><p class="addr">sheetsmithapp.com/try</p></div>
+    <div class="there" id="there"><p class="m0">On your Mozaik computer, go to</p><p class="m1">This part needs your Mozaik computer. Open the same email there, or type this in:</p><p class="addr">sheetsmithapp.com/try</p></div>
     <button type="button" id="mail">Email me the link</button>
     <form id="w" novalidate hidden><div class="row"><label><span class="sr">Your email</span><input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" enterkeyhint="send" maxlength="120" placeholder="Your email"></label><button type="submit">Send</button></div><p class="err">Please check the email address.</p><div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div></form>
     <p class="ok" id="sent" tabindex="-1" hidden><span id="sentHow"></span> <b id="sentTo"></b>. Look for "Open this at the Mozaik computer".</p>
@@ -210,7 +211,7 @@ This page counts its visits. Only numbers, nothing about you.</div></footer>
   });
   document.getElementById('yr').textContent = new Date().getFullYear();
   // (counted once a visit: opened on a phone, or on a computer. Numbers only)
-  try { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); fetch(SEND_URL, { method: 'POST', keepalive: true, body: JSON.stringify({ kind: 'adpage', what: document.body.className === 'phone' ? 'phone' : 'computer' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).catch(function () {}); } } catch (e) {}
+  try { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); fetch(SEND_URL, { method: 'POST', keepalive: true, body: JSON.stringify({ kind: 'adpage', what: document.documentElement.hasAttribute('data-mailed') ? 'kept' : document.body.className === 'phone' ? 'phone' : 'computer' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).catch(function () {}); } } catch (e) {}
 
   // ---- a phone: wall.js draws the wall and mails the link; if it doesn't come, a picture and his own mail do the same
   window.SEND_URL = SEND_URL;
