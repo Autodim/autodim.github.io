@@ -63,7 +63,7 @@
   .who p:last-child{margin:0;color:var(--muted);font-size:15px}
   .price{margin:18px 0 0;font-size:15px;color:var(--muted)}
   .btn{display:block;text-align:center;text-decoration:none;background:var(--accent);color:#fff;font-weight:700;font-size:17px;padding:14px 20px;border-radius:8px}
-  .btn:hover{background:var(--accent-dark)}
+  .btn:hover{background:var(--accent-dark)} .btn.line{background:#fff;color:var(--ink);border:1.5px solid #b9c2cc;padding:12px 20px} .btn.line:hover{border-color:var(--accent);color:var(--accent)}
   .room p{margin:0 0 14px}
   .or{display:flex;align-items:center;gap:12px;margin:22px 0 16px;color:var(--muted);font-size:14px}
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -73,9 +73,9 @@
   .ph,.phone .pc{display:none} .phone .ph{display:block} .phone main .wrap{display:block;max-width:460px;padding-top:14px;padding-bottom:26px} .phone header .wrap{height:46px}
   .phone h1{font-size:min(27px,6.85vw);line-height:1.16;margin:2px 0 14px;text-wrap:balance} .own{margin:0} .pic{overflow:hidden;touch-action:manipulation} .pic canvas{display:block;width:100%;height:auto;transition:transform .35s ease}
   .m1,[data-mailed] .m0,[data-mailed] #mail{display:none} [data-mailed] .m1{display:block}
-  .by{margin:8px 0 0;font-size:14.5px;color:var(--muted)} .there{margin:20px 0 14px} .there p{margin:0;font-weight:700} .there .addr{font-size:min(29px,7.7vw);font-weight:800;letter-spacing:-.025em;line-height:1.25}
+  .by{margin:8px 0 0;font-size:14.5px;color:var(--muted)} .there{margin:20px 0 14px;scroll-margin-top:14px} #card{scroll-margin-top:10px} .there p{margin:0;font-weight:700} .there .addr{font-size:min(29px,7.7vw);font-weight:800;letter-spacing:-.025em;line-height:1.25}
   #mail{min-height:54px;font-size:min(18px,4.6vw);padding:10px 8px} .phone input:focus-visible{outline:2px solid var(--ink);outline-offset:-1px;border-color:var(--ink)} .row{display:flex;gap:8px} .row label{flex:1;margin:0} .row input{margin:0;min-height:52px} .row button{width:auto;min-height:52px;padding:0 20px} .bad .err{display:block} .phone #wMsg{margin:10px 0 0;font-size:15px} .phone .who p{margin:0 0 16px;color:var(--ink);font-size:16px} .phone .who p:last-child{margin:0}
-  .ok{font-weight:600;background:#eef7f0;border:1px solid #bfe0c8;border-radius:10px;padding:13px 16px;margin:0} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ok{font-weight:600;background:#eef7f0;border:1px solid #bfe0c8;border-radius:10px;padding:13px 16px;margin:0} #runs{margin:22px 0 0} .q{font-weight:700;margin:0 0 10px} .half button{flex:1} #rW p{margin:0 0 12px} .phone .row button.line{background:#fff;color:var(--ink);border-color:#7b8794} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .rather{margin:34px 0 0} .lnk{display:inline;width:auto;background:none;color:var(--accent);font-size:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0;border-radius:4px} .lnk:hover{background:none;color:var(--accent-dark)}
   .phone .card{margin:26px 0 0;padding:20px} .phone .card .room,.phone .card .or{display:none} .phone #f>button.line{background:var(--accent);color:#fff;border-color:var(--accent)}
   @media (hover:none){button:hover{background:var(--accent)} button.line:hover{background:#fff;color:inherit;border-color:#b9c2cc} .lnk:hover{background:none;color:var(--accent)}} @media (prefers-reduced-motion:reduce){.pic canvas{transition:none}}
@@ -111,16 +111,20 @@
     <div class="there" id="there"><p class="m0">On your Mozaik computer, go to</p><p class="m1">This part needs your Mozaik computer. Open the same email there, or type this in:</p><p class="addr">sheetsmithapp.com/try</p></div>
     <button type="button" id="mail">Email me the link</button>
     <form id="w" novalidate hidden><div class="row"><label><span class="sr">Your email</span><input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" enterkeyhint="send" maxlength="120" placeholder="Your email"></label><button type="submit">Send</button></div><p class="err">Please check the email address.</p><div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div></form>
-    <p class="ok" id="sent" tabindex="-1" hidden><span id="sentHow"></span> <b id="sentTo"></b>. Look for "Open this at the Mozaik computer".</p>
-    <p class="fine" id="wMsg" role="status">Free to try. Nothing to install.</p>
+    <p class="ok" id="sent" tabindex="-1" hidden>It&rsquo;s on its way to <b id="sentTo"></b>. Look for "Open this at the Mozaik computer". <span id="sentMore"></span></p>
+    <p class="fine" id="wMsg" role="status">Mozaik shops only. Free, nothing to install.</p>
+    <div id="runs" hidden><p class="q" id="rQ">Does your shop run Mozaik?</p>
+      <div class="row half" id="rTwo"><button type="button" class="line" id="rYes">Yes</button><button type="button" class="line" id="rNo">No</button></div>
+      <form id="rW" novalidate hidden><p>Then it can&rsquo;t read your jobs, sorry. SheetSmith only works with Mozaik. What do you draw with?</p><div class="row"><label><span class="sr">What do you draw with?</span><input name="what" enterkeyhint="send" autocomplete="off" maxlength="60" placeholder="By hand, SketchUp&hellip;"></label><button type="submit">Send</button></div></form>
+      <p class="ok" id="rOk" tabindex="-1" role="status" hidden></p></div>
   </div>
 
   <div class="card side pc" id="card">
-    <div class="room"><h2>At the computer with your Mozaik jobs?</h2><p>Then there's a quicker way, with nothing to zip. Pick one room and watch it get drawn.</p><a class="btn" href="../try/">Try one of your rooms</a></div>
+    <div class="room"><h2>At the computer with your Mozaik jobs?</h2><p>Pick one room and watch it get drawn right here.</p><a class="btn" href="../try/">Try one of your rooms</a><p style="margin:18px 0 12px">Rather have me do it? Drop the job's folder, I'll send your drawings back.</p><a class="btn line" href="../send/">Send me one job</a></div>
     <div class="or">or</div>
     <form id="f" novalidate>
-      <h2><span class="pc">Rather have me do it?</span><span class="ph">Send me one job.</span></h2>
-      <p style="margin:0 0 14px"><span class="pc">Send me one job and I'll send your drawings back. Where should I write to you?</span><span class="ph">I email you the steps. You reply from the shop computer, an old job is fine, and your drawings are back within two working days.</span></p>
+      <h2><span class="pc">Not at that computer?</span><span class="ph">Send me one job.</span></h2>
+      <p style="margin:0 0 14px"><span class="pc">I'll email you the link, so you have it there.</span><span class="ph">I email you a link. At the Mozaik computer you drop one job&rsquo;s folder on it, an old one is fine, and your drawings are back within two working days.</span></p>
       <label>Your name<input name="name" autocomplete="name" maxlength="80" required><p class="err">Please add your name.</p></label>
       <label>Shop name<input name="shop" autocomplete="organization" maxlength="100" required><p class="err">Please add your shop's name.</p></label>
       <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" maxlength="120" required><p class="err">Please check the email address.</p></label>
@@ -128,27 +132,27 @@
       <label class="pc">How did you hear about SheetSmith? <small>(optional)</small>
         <select name="heard"><option value="">Choose one</option><option>Facebook or Instagram ad</option><option>Facebook group</option><option>Reddit</option><option>YouTube</option><option>Another shop</option><option>Search</option><option>Somewhere else</option></select></label>
       <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nt" tabindex="-1" autocomplete="new-password"></label></div>
-      <button type="button" class="line">Send me the steps</button>
+      <button type="button" class="line">Email me the link</button>
       <noscript><p class="fine">This form needs JavaScript. Email <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a> instead.</p></noscript>
-      <p class="fine" id="msg" role="status"><span class="pc">You'll get one email with the steps. Reply to it from your shop computer with the job.</span><span class="ph">I use your job to make your drawings and to fix and test SheetSmith. Nobody else gets it, and I delete it when you tell me.</span></p>
+      <p class="fine" id="msg" role="status"><span class="pc">One email, and one reminder. Open it at the computer with your Mozaik jobs.</span><span class="ph">I use your job to make your drawings and to fix and test SheetSmith. Nobody else gets it, and I delete it when you tell me.</span></p>
     </form>
     <div class="done" id="done" tabindex="-1">
       <h2>Check your email.</h2>
-      <p>I've sent the steps to <b id="to"></b>. When you're at the computer you run Mozaik on, reply to that email with one finished job, zipped.</p>
+      <p>It's on its way to <b id="to"></b>. Open it at the computer you run Mozaik on, click the link and drop one job's folder on the page. No zipping.</p>
       <p>Want to see one room first? On that computer, open <a href="../try/">sheetsmithapp.com/try</a> and pick a room file. It gets drawn right there, and the file stays on your computer.</p>
       <p class="fine">Nothing there after a few minutes? Look in your spam folder, or write to me at <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a>.</p>
     </div>
   </div>
 
   <script>if (document.body.className === 'phone') { var k = document.getElementById('card'); k.hidden = true; k.classList.remove('pc'); }</script>
-  <p class="ph rather"><b>Rather have me do it?</b> <button type="button" class="lnk" id="toJob">Send me one job</button> and I'll send back your shop drawings.</p>
+  <p class="ph rather" id="rather"><b>Rather have me do it?</b> <button type="button" class="lnk" id="toJob">Send me one job</button> and I'll send back your shop drawings.</p>
 
   <div class="pc">
     <h2>How it works</h2>
     <ol class="steps">
-      <li><b>You leave your email here.</b> <span>I send you the steps.</span></li>
-      <li><b>You reply with one Mozaik job, zipped.</b> <span>An old or finished job is fine.</span></li>
-      <li><b>I run it and send your drawings back.</b> <span>You tell me what's wrong with them, and I get it right for how your shop builds.</span></li>
+      <li><b>You drop one Mozaik job on the page.</b> <span>Its folder, just as it is. An old or finished job is fine.</span></li>
+      <li><b>I run it and send your drawings back.</b> <span>Within two working days, every sheet in one PDF.</span></li>
+      <li><b>You tell me what's wrong with them.</b> <span>And I get it right for how your shop builds.</span></li>
     </ol>
     <p class="price">This one job is free, and so is the Windows app until February 1, 2027. Start it before then and it's $50 a month after that for one computer, or $75 a month for up to three, for as long as you stay subscribed. US dollars.</p>
     <figure><picture><source media="(max-width:860px)" srcset="../img/wall-ovens.png" width="900" height="720"><img src="../img/range-wall.jpg" alt="A kitchen range wall elevation made by SheetSmith, with widths, heights, cabinet numbers and a numbered note for each appliance" width="1600" height="1132" loading="lazy"></picture><figcaption>A real sheet from one of our own kitchens</figcaption></figure>
@@ -187,7 +191,7 @@ This page counts its visits. Only numbers, nothing about you.</div></footer>
   function byHand() {
     msg.innerHTML = ''; msg.classList.add('fail');
     var a = document.createElement('a');
-    a.href = 'mailto:billy@sheetsmithapp.com?subject=' + encodeURIComponent('One Mozaik job for SheetSmith') + '&body=' + encodeURIComponent('Hi Billy,\n\nPlease send me the steps.\n\n' + val('name') + '\n' + val('shop'));
+    a.href = 'mailto:billy@sheetsmithapp.com?subject=' + encodeURIComponent('One Mozaik job for SheetSmith') + '&body=' + encodeURIComponent('Hi Billy,\n\nPlease send me the link for one Mozaik job.\n\n' + val('name') + '\n' + val('shop'));
     a.textContent = 'email me instead';
     msg.appendChild(document.createTextNode("That didn't go through. Try once more, or ")); msg.appendChild(a); msg.appendChild(document.createTextNode('.'));
   }
@@ -204,10 +208,11 @@ This page counts its visits. Only numbers, nothing about you.</div></footer>
         if (!d || d.ok !== true) throw new Error('refused');
         document.getElementById('to').textContent = val('email');
         document.getElementById('card').classList.add('sent');
+        ['there', 'mail', 'w', 'wMsg'].forEach(function (i) { document.getElementById(i).hidden = true; });          // (a phone: one mail is on its way, no second button for another)
         var done = document.getElementById('done'); done.focus({ preventScroll: true }); done.scrollIntoView({ block: 'center' });
       })
       .catch(byHand)
-      .then(function () { clearTimeout(timer); btn.disabled = false; btn.textContent = 'Send me the steps'; });
+      .then(function () { clearTimeout(timer); btn.disabled = false; btn.textContent = 'Email me the link'; });
   });
   document.getElementById('yr').textContent = new Date().getFullYear();
   // (counted once a visit: opened on a phone, or on a computer. Numbers only)

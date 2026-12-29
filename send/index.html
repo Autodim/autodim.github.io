@@ -28,6 +28,7 @@
   .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 18px;margin:0 0 16px;padding:0;list-style:none} .rooms label{display:flex;gap:10px;align-items:center;cursor:pointer} .rooms input{width:20px;height:20px;accent-color:var(--accent)} .rooms small{color:var(--muted)}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0} .two label{font-weight:600;font-size:15px} .two input{display:block;width:100%;margin-top:5px;padding:12px;font:inherit;font-size:16px;border:1.5px solid #7b8794;border-radius:8px} .fine{font-size:15px;color:var(--muted);margin:14px 0 0} .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   .who{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)} .who .wrap{padding-top:24px;padding-bottom:24px} .who p{margin:0 0 8px} footer{padding:22px 0 34px;color:var(--muted);font-size:13px}
+  .ph,.phone .pc{display:none} .phone .ph{display:block} .addr{font-size:min(28px,7.2vw);font-weight:800;letter-spacing:-.025em;margin:0}
   @media (max-width:640px){h1{font-size:31px} .two{grid-template-columns:1fr} .drop{padding:30px 18px}}
 </style>
 </head>
@@ -35,11 +36,12 @@
 <header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
 <main><div class="wrap">
   <section id="start">
-    <h1>Drop one job here. I'll draw it.</h1>
-    <p class="lead">The job's folder, just as it is. No zipping. You'll find it in <code>C:\Mozaik\Jobs</code></p>
-    <div class="drop" id="drop"><p>Drag the job's folder onto this page</p><button type="button" id="pick">or choose the folder</button><small id="pc">An old job is fine. So is the one you're behind on.</small></div>
+    <div class="ph"><h1>This part needs your Mozaik computer.</h1><p class="lead">That's where your jobs are. Open the same email there, or type this in:</p><p class="addr">sheetsmithapp.com/send</p><p class="lead" style="margin:18px 0 0">You drop one job's folder on that page, no zipping, and your drawings are back within two working days.</p></div>
+    <h1 class="pc">Drop one job here. I'll draw it.</h1>
+    <p class="lead pc">The job's folder, just as it is. No zipping. You'll find it in <code>C:\Mozaik\Jobs</code></p>
+    <div class="drop pc" id="drop"><p>Drag the job's folder onto this page</p><button type="button" id="pick">or choose the folder</button><small id="pc">An old job is fine. So is the one you're behind on.</small></div>
     <input type="file" id="dir" webkitdirectory multiple hidden><p class="bad" id="no" role="alert" hidden></p>
-    <p class="fine">Rather not send it? <a href="../try/">Pick one room and watch it get drawn</a> right here. That way nothing leaves your computer.</p>
+    <p class="fine pc">Rather not send it? <a href="../try/">Pick one room and watch it get drawn</a> right here. That way nothing leaves your computer.</p>
   </section>
   <section id="job" class="card" hidden>
     <h2 id="name"></h2>
@@ -61,7 +63,8 @@
   var SEND_URL = "https://script.google.com/macros/s/AKfycbznrgj9Ou-emS2YMSwYRu097biKzSoMqkU2qakoDirZ5Dw_RY3T8MYuDx2UqJZtbfcZEQ/exec";
   var $ = function (i) { return document.getElementById(i); }, picked = null, MOST = 34e6;
   var no = function (t) { $('no').textContent = t || ''; $('no').hidden = !t; };
-  if (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820) { $('pick').hidden = true; document.querySelector('#drop p').textContent = 'Open this page on the computer with your Mozaik jobs:'; $('pc').innerHTML = '<b style="font-size:20px;color:#1f2933">sheetsmithapp.com/send</b>'; }
+  // a phone or an iPad (it calls itself Macintosh) has no Mozaik jobs on it: the address for the computer that has, and nothing to drop or pick (the same rule as on /try)
+  if (matchMedia('(pointer:coarse)').matches && (Math.min(screen.width, screen.height) < 820 || /iPad|Macintosh/.test(navigator.userAgent))) document.body.className = 'phone';
   var name1 = function (t) { var d = document.createElement('textarea'), m = /<Room\s[^>]*?\sName="([^"]*)"/.exec(t); d.innerHTML = m ? m[1] : ''; return d.value; };
   // what may go along: the rooms and the job's settings. JobDat.dat (the customer's name and address) never does
   async function take(list, job) {

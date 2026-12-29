@@ -37,6 +37,8 @@
   .away{display:none}
   .notwin .away{display:block}
   .notwin .here{display:none}
+  .touch .desk,.w0,.notwin .w1{display:none}
+  .notwin .w0{display:inline}
   .q,.steps .q{color:var(--ink);font-weight:600}
   .fine{font-size:14px;color:var(--muted);margin:12px 0 0}
   .steps{list-style:none;counter-reset:s;margin:0;padding:0}
@@ -68,7 +70,7 @@
     .card{padding:20px}
   }
 </style>
-<script>if (!/Windows NT/.test(navigator.userAgent)) document.documentElement.className = 'notwin';</script>
+<script>if (!/Windows NT/.test(navigator.userAgent)) document.documentElement.className = 'notwin' + (matchMedia('(pointer:coarse)').matches ? ' touch' : '');</script>
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="../"><img src="../img/sheetsmith-icon.svg" alt="" width="30" height="30"><b>Sheet<span>Smith</span></b></a></div></header>
@@ -94,7 +96,7 @@
       <span class="addr">sheetsmithapp.com/download</span>
       <a class="btn" id="mail" href="mailto:?subject=SheetSmith%20download&amp;body=https%3A%2F%2Fsheetsmithapp.com%2Fdownload%2F">Email myself the link</a>
       <p class="fine">Came from my email? Then you have the link already: open that same email on the shop computer.</p>
-      <p class="fine">Already on it? <a id="anyway" href="SheetSmith-Setup.exe">Download it here</a>.</p>
+      <p class="fine desk">Already on it? <a id="anyway" href="SheetSmith-Setup.exe">Download it here</a>.</p>
     </div>
   </div>
 
@@ -126,7 +128,7 @@
 </div></main>
 
 <div class="who"><div class="wrap">
-  <p><b>Rather not install anything?</b> <a href="../one-job/">Send me one job</a> and I'll send your drawings back.</p>
+  <p><b>Rather not install anything?</b> <a class="w1" href="../send/">Send me one job</a><a class="w0" href="../one-job/#job">Send me one job</a> and I'll send your drawings back.</p>
   <p>I'm Billy. I run International Cabinetry, a cabinet shop in Hendersonville, NC, and I built SheetSmith for our own jobs. Stuck on something? Write to me at <a href="mailto:billy@sheetsmithapp.com">billy@sheetsmithapp.com</a>. Never signed up? You don't have to. Your shop's name and email, typed in when it first opens, are the sign-up.</p>
 </div></div>
 
